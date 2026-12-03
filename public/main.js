@@ -1,17 +1,24 @@
 import * as THREE from '/vendor/three.module.js';
+import { clamp, toThree } from './coords.js';
+import { createCameraRig, PITCH_MIN, PITCH_MAX } from './camera.js';
+import { createInput } from './input.js';
 
 // ---------------------------------------------------------------------------
 // Prototype region client.
 //
 // Everything simulates in Second Life coordinates: metres, Z up, x east,
-// y north, region origin at a corner. Only the renderer converts to three's
-// Y-up space, in one place, so the physics never gets confused.
+// y north, region origin at a corner. coords.js converts to three's Y-up space
+// in one place, so the physics never gets confused.
+//
+// This file is the viewer: the region, the scene, the avatar and what its
+// presses mean. The screen interaction layer lives in input.js and the camera
+// in camera.js, so neither the gestures nor the viewpoint have to be read
+// through the world simulation.
 // ---------------------------------------------------------------------------
 
 const REGION_PATH = '/regions/0-0';
 const EYE_HEIGHT = 1.72;
 const CROUCH_EYE_HEIGHT = 1.15;
-const CLICK_SENS = 0.0022;
 
 const WALK_SPEED = 3.2;
 const RUN_SPEED = 6.0;
@@ -19,20 +26,6 @@ const CROUCH_SPEED = 1.6;
 const FLY_SPEED = 10.0;
 const GRAVITY = 9.8;
 const JUMP_SPEED = 4.9;
-
-// Third person camera, the way SL's default view works: parked behind the
-// avatar, orbitable by dragging, and pulled back there by movement.
-const CAM_DISTANCE = 4.2;
-const PITCH_MIN = -0.45;
-const PITCH_MAX = 1.15;
-
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-
-// sl (x, y, z) -> three (x, z, -y)
-const _out = new THREE.Vector3();
-function toThree(p, out = _out) {
-  return out.set(p.x, p.z, -p.y);
-}
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -305,9 +298,7 @@ scene.add(bounds);
 // camera and the crouch already use.
 // ---------------------------------------------------------------------------
 
-const _camTarget = new THREE.Vector3();
 const avatar = new THREE.Group();
-const cam = { orbit: 0 };
 {
   const bodyMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#aadbd0'), roughness: 0.75, metalness: 0.05 });
   const headMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#f4fbf9'), roughness: 0.6 });
@@ -351,8 +342,9 @@ const cam = { orbit: 0 };
 const agent = {
   pos: { x: meta.spawn.x, y: meta.spawn.y, z: 0 },
   yaw: Math.PI,
-  // Positive pitch lifts the camera above the avatar, so the default looks down
-  // at it from just behind its shoulders.
+  // Positive pitch lifts the camera above the avatar in the third person view,
+  // and is read inverted as a look direction in mouselook. One number, so the
+  // two views cannot drift apart.
   pitch: 0.22,
   vy: 0,
   fly: false,
@@ -396,14 +388,30 @@ if (!restored) {
 }
 
 let grounded = false;
-let dragging = false;
 // How hard the sticks are pushing, so the camera knows when you are moving.
 let moveMag = 0;
 
-const keys = new Set();
-
 const EDGE_MIN = 0.4;
 const EDGE_MAX = size - 0.4;
+
+// ---------------------------------------------------------------------------
+// Screen, camera. The gestures report, the rig parks the camera, and this file
+// decides what a press means.
+// ---------------------------------------------------------------------------
+
+const input = createInput({ canvas, startEl });
+const keys = input.keys;
+const held = input.held;
+const movePad = input.move;
+const lookPad = input.look;
+
+const rig = createCameraRig({
+  camera,
+  avatar,
+  agent,
+  heightAt,
+  waterHeight: meta.waterHeight,
+});
 
 // ---------------------------------------------------------------------------
 // Tile hooks. One region for now; these become the sim handoff later.
@@ -594,9 +602,7 @@ function setChatOpen(open) {
   else chatInput.blur();
 }
 
-tool.chat.addEventListener('click', () =>
-  setChatOpen(!document.body.classList.contains('chat-open'))
-);
+tool.chat.addEventListener('click', () => setChatOpen(!document.body.classList.contains('chat-open')));
 
 tool.people.addEventListener('click', () => toast('1 in region: you'));
 
@@ -690,7 +696,10 @@ tool.map.addEventListener('click', () => setMapOpen(!mapOpen));
 mapPanel.addEventListener('click', () => setMapOpen(!mapOpen));
 
 // ---------------------------------------------------------------------------
-// Input
+// What a press means.
+//
+// The input layer reports presses without knowing the world; this is the only
+// place that turns them into things happening.
 // ---------------------------------------------------------------------------
 
 let toastTimer = 0;
@@ -701,361 +710,45 @@ function toast(text) {
   toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1200);
 }
 
-// Drag to look. No pointer lock: the same code path drives a mouse drag and a
-// finger drag, and lock's synthetic movement events are unreliable.
-startEl.addEventListener('pointerdown', () => {
-  startEl.classList.add('hidden');
-});
-
-// Browser gestures that would otherwise steal a drag from the view: long-press
-// callouts, right-click menus, two-finger pinch and double-tap zoom.
-addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
-document.addEventListener('gesturestart', (e) => e.preventDefault());
-
-let lookPrev = null;
-
-canvas.addEventListener('pointerdown', (e) => {
-  dragging = true;
-  lookPrev = { x: e.clientX, y: e.clientY };
-  // Touching the world means you are done talking: put the input and its
-  // keyboard away rather than leaving them over the view.
-  if (document.body.classList.contains('chat-open')) setChatOpen(false);
-});
-
-addEventListener('pointerup', () => {
-  dragging = false;
-  lookPrev = null;
-});
-
-addEventListener('pointercancel', () => {
-  dragging = false;
-  lookPrev = null;
-});
-
-addEventListener('pointermove', (e) => {
-  if (!dragging || !lookPrev) return;
-  // A drag orbits the camera rather than turning the avatar, which is what SL's
-  // mouse does in its default view; moving swings the view back behind you.
-  cam.orbit += (e.clientX - lookPrev.x) * CLICK_SENS;
-  agent.pitch = clamp(agent.pitch + (e.clientY - lookPrev.y) * CLICK_SENS, PITCH_MIN, PITCH_MAX);
-  lookPrev = { x: e.clientX, y: e.clientY };
-});
-
-// ---------------------------------------------------------------------------
-// Touch controls: left stick walks and strafes, right stick turns the head,
-// buttons for jump/rise and crouch/descend. Two independent pointers, so a
-// thumb on each side works at the same time the way it does on a gamepad.
-// ---------------------------------------------------------------------------
-
-const held = new Set();
-
-// Full-deflection look speed in radians per second.
-const LOOK_YAW_RATE = 2.6;
-const LOOK_PITCH_RATE = 1.7;
-
-// Android first: touch controls are the default on anything with a touchscreen,
-// and a keyboard or mouse plugged in adds to them instead of replacing them.
-// `pointer: coarse` only describes the primary pointer, so a tablet with a
-// trackpad attached would be missed; maxTouchPoints catches that case.
-function showTouchControls() {
-  document.body.classList.add('touch');
-}
-
-if (
-  navigator.maxTouchPoints > 0 ||
-  'ontouchstart' in window ||
-  matchMedia('(any-pointer: coarse)').matches ||
-  matchMedia('(pointer: coarse)').matches
-) {
-  showTouchControls();
-}
-
-// Belt and braces: several Android browsers report no touch points at all until
-// something is actually touched, and in-app webviews can hide even that. The
-// first real contact turns the controls on, so a missed detection costs one tap
-// rather than leaving the viewer with no sticks.
-addEventListener('touchstart', showTouchControls, { once: true, passive: true });
-addEventListener(
-  'pointerdown',
-  (e) => {
-    if (e.pointerType === 'touch') showTouchControls();
-  },
-  { passive: true }
-);
-
-// One analogue pad. Writes normalised deflection into a shared object: x right,
-// y forward, both in [-1, 1]. Captures its own pointer, so both pads can be
-// held at once and each ignores the other's finger.
-function makePad(id, { onTap } = {}) {
-  const padEl = $(id);
-  const knobEl = padEl.querySelector('.knob');
-  const out = { x: 0, y: 0 };
-  let touchId = null;
-  let mouseId = null;
-
-  // A tap is not a drag: down and up in nearly the same place, quickly. The
-  // left pad turns that into a click so it can latch running, which means the
-  // gesture has to be told apart from a short push of the stick.
-  const TAP_MS = 280;
-  const TAP_SLOP = 12;
-  let tapAt = null;
-
-  const beginTap = (x, y) => {
-    tapAt = { x, y, t: performance.now() };
-  };
-
-  const endTap = (x, y) => {
-    if (!tapAt) return;
-    const still = Math.hypot(x - tapAt.x, y - tapAt.y) < TAP_SLOP;
-    const quick = performance.now() - tapAt.t < TAP_MS;
-    tapAt = null;
-    if (still && quick) onTap?.();
-  };
-
-  const place = (dx, dy) => {
-    const r = padEl.getBoundingClientRect();
-    knobEl.style.transform = `translate(calc(-50% + ${dx * r.width * 0.3}px), calc(-50% + ${dy * r.height * 0.3}px))`;
-  };
-
-  const apply = (clientX, clientY) => {
-    const r = padEl.getBoundingClientRect();
-    if (!r.width) return;
-    let dx = (clientX - (r.left + r.width / 2)) / (r.width / 2);
-    let dy = (clientY - (r.top + r.height / 2)) / (r.height / 2);
-    const len = Math.hypot(dx, dy);
-    if (len > 1) {
-      dx /= len;
-      dy /= len;
-    }
-    out.x = dx;
-    out.y = -dy;
-    place(dx, dy);
-  };
-
-  const hold = () => padEl.classList.add('active');
-
-  const release = () => {
-    touchId = null;
-    mouseId = null;
-    out.x = 0;
-    out.y = 0;
-    padEl.classList.remove('active');
-    place(0, 0);
-  };
-
-  // Touch goes through the Touch Events API, not pointer capture: it is the path
-  // every Android browser gets right, it keeps tracking a thumb that slides off
-  // the ring, and two thumbs are just two identifiers.
-  padEl.addEventListener(
-    'touchstart',
-    (e) => {
-      e.preventDefault();
-      hold();
-      const t = e.changedTouches[0];
-      if (touchId === null) {
-        touchId = t.identifier;
-        beginTap(t.clientX, t.clientY);
+function handleIntent({ type }) {
+  switch (type) {
+    case 'run':
+      toggleRun();
+      break;
+    case 'jump':
+      if (!agent.fly && grounded) {
+        // Jumping stands you up first, the way a viewer does.
+        setCrouch(false);
+        agent.vy = JUMP_SPEED;
+        grounded = false;
       }
-      apply(t.clientX, t.clientY);
-    },
-    { passive: false }
-  );
-
-  padEl.addEventListener(
-    'touchmove',
-    (e) => {
-      if (touchId === null) return;
-      e.preventDefault();
-      for (const t of e.changedTouches) {
-        if (t.identifier === touchId) apply(t.clientX, t.clientY);
-      }
-    },
-    { passive: false }
-  );
-
-  const endTouch = (e) => {
-    for (const t of e.changedTouches) {
-      if (t.identifier !== touchId) continue;
-      // A cancelled touch is never a tap.
-      if (e.type === 'touchend') endTap(t.clientX, t.clientY);
-      else tapAt = null;
-      release();
-    }
-  };
-  padEl.addEventListener('touchend', endTouch);
-  padEl.addEventListener('touchcancel', endTouch);
-
-  // A mouse (desktop testing) drives the same pad through pointer events.
-  padEl.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') return;
-    e.preventDefault();
-    hold();
-    mouseId = e.pointerId;
-    beginTap(e.clientX, e.clientY);
-    apply(e.clientX, e.clientY);
-  });
-  addEventListener('pointermove', (e) => {
-    if (e.pointerId !== mouseId) return;
-    apply(e.clientX, e.clientY);
-  });
-  for (const type of ['pointerup', 'pointercancel']) {
-    addEventListener(type, (e) => {
-      if (e.pointerId !== mouseId) return;
-      // Mouse testing gets the same tap-to-run as a thumb does.
-      if (type === 'pointerup') endTap(e.clientX, e.clientY);
-      else tapAt = null;
-      release();
-    });
+      break;
+    // The down arrow crouches on the ground and descends in the air; only the
+    // first is a mode change, so the flying case does nothing here.
+    case 'down':
+      if (!agent.fly) toggleCrouch();
+      break;
+    case 'crouch':
+      toggleCrouch();
+      break;
+    case 'fly':
+      toggleFly();
+      break;
+    case 'bounds':
+      bounds.visible = !bounds.visible;
+      toast(bounds.visible ? 'bounds shown' : 'bounds hidden');
+      break;
+    case 'chat':
+      setChatOpen(true);
+      break;
+    case 'escape':
+    case 'tap-world':
+      if (document.body.classList.contains('chat-open')) setChatOpen(false);
+      break;
+    default:
+      break;
   }
-
-  return out;
 }
-
-const movePad = makePad('pad-move', { onTap: toggleRun });
-const lookPad = makePad('pad-look');
-
-{
-  const holdButton = (id, name, onPress) => {
-    const el = $(id);
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      held.add(name);
-      onPress?.();
-    });
-    const release = () => held.delete(name);
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('pointerleave', release);
-  };
-
-  holdButton('btn-up', 'up', () => {
-    if (!agent.fly && grounded) {
-      // Jumping stands you up first, the way a viewer does.
-      setCrouch(false);
-      agent.vy = JUMP_SPEED;
-      grounded = false;
-    }
-  });
-
-  // The down arrow is a crouch switch on the ground and the descent control in
-  // the air, so it is wired by hand instead of through holdButton.
-  const downBtn = $('btn-down');
-  downBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    if (agent.fly) {
-      held.add('down');
-      return;
-    }
-    toggleCrouch();
-  });
-  const endDown = () => held.delete('down');
-  downBtn.addEventListener('pointerup', endDown);
-  downBtn.addEventListener('pointercancel', endDown);
-  downBtn.addEventListener('pointerleave', endDown);
-
-  // The fly toggle lives in the utility bar now; see toggleFly below.
-}
-
-addEventListener('keydown', (e) => {
-  // While the caret is in the chat bar, keys are text, not controls.
-  if (e.target instanceof HTMLInputElement || e.target?.isContentEditable) {
-    if (e.code === 'Escape') setChatOpen(false);
-    return;
-  }
-  if (e.code === 'Enter' || e.code === 'NumpadEnter') {
-    e.preventDefault();
-    setChatOpen(true);
-    return;
-  }
-  if (e.code === 'Space') e.preventDefault();
-  if (e.repeat && e.code === 'Space') return;
-  keys.add(e.code);
-
-  if (e.code === 'KeyF') {
-    toggleFly();
-  }
-  if (e.code === 'KeyB') {
-    bounds.visible = !bounds.visible;
-    toast(bounds.visible ? 'bounds shown' : 'bounds hidden');
-  }
-  if (e.code === 'KeyC' && !e.repeat) {
-    // Walking this is the crouch switch; flying, KeyC is read as "descend" a
-    // few times a second by the movement code.
-    toggleCrouch();
-  }
-  if (e.code === 'Space' && !agent.fly && grounded) {
-    agent.vy = JUMP_SPEED;
-    grounded = false;
-  }
-});
-
-addEventListener('keyup', (e) => {
-  keys.delete(e.code);
-});
-
-addEventListener('blur', () => keys.clear());
-
-addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
-});
-
-// The soft keyboard shrinks the visual viewport instead of the layout viewport
-// on Android, so everything that lives near the bottom lifts by its height and
-// the view stays playable underneath. --kb is read by the sticks, buttons and
-// chat bar in style.css.
-const viewport = window.visualViewport;
-function syncKeyboardInset() {
-  const raw = viewport
-    ? Math.round(window.innerHeight - viewport.height - viewport.offsetTop)
-    : 0;
-  // Never let a bad measurement shove the controls off the screen: anything over
-  // half the viewport is nonsense, not a keyboard.
-  const hidden = Number.isFinite(raw) ? clamp(raw, 0, Math.round(window.innerHeight * 0.5)) : 0;
-  document.documentElement.style.setProperty('--kb', `${hidden}px`);
-}
-if (viewport) {
-  viewport.addEventListener('resize', syncKeyboardInset);
-  viewport.addEventListener('scroll', syncKeyboardInset);
-}
-addEventListener('resize', syncKeyboardInset);
-addEventListener('orientationchange', syncKeyboardInset);
-syncKeyboardInset();
-
-// ---------------------------------------------------------------------------
-// Browser chrome. Some mobile browsers — in-app viewers especially — float the
-// back button, keyboard button, tab counter and address bar *over* the page
-// instead of shrinking it, so they land across the viewer's own controls. Those
-// buttons cannot be moved or drawn over from a page. What the page can do is
-// hand them a strip of their own and make it look like part of the viewer: the
-// space is reserved, painted near-black, and the tool bar sits immediately above
-// it, so the browser's row reads as the bottom row of the same bar.
-// Installed or fullscreen there is no browser, so both reservations are 0.
-// ---------------------------------------------------------------------------
-
-const CHROME_TOP = 54;
-const CHROME_BOTTOM = 92;
-
-function syncBrowserChrome() {
-  const standalone =
-    matchMedia('(display-mode: standalone)').matches ||
-    matchMedia('(display-mode: fullscreen)').matches ||
-    navigator.standalone === true;
-  const screenHeight = window.screen?.height || 0;
-  // A browser that made room for its own chrome leaves the page much shorter than
-  // the screen. A page that is nearly screen-height is one being floated over.
-  const floated = !standalone && screenHeight > 0 && screenHeight - window.innerHeight < 70;
-  document.body.classList.toggle('chrome-overlay', floated);
-  const root = document.documentElement.style;
-  root.setProperty('--chrome-top', floated ? `${CHROME_TOP}px` : '0px');
-  root.setProperty('--chrome-bottom', floated ? `${CHROME_BOTTOM}px` : '0px');
-}
-
-addEventListener('resize', syncBrowserChrome);
-addEventListener('orientationchange', syncBrowserChrome);
-syncBrowserChrome();
 
 // ---------------------------------------------------------------------------
 // Loop
@@ -1133,18 +826,22 @@ let fps = 0;
 let hudAt = 0;
 // Eye height eases between standing and crouching instead of snapping.
 let eye = EYE_HEIGHT;
+const _avatarPos = new THREE.Vector3();
 
+// The right stick turns you, and the camera comes with it, the way SL's arrow
+// keys turn you in its default view rather than orbiting the view.
 function updateLook(dt) {
   if (!lookPad.x && !lookPad.y) return;
-  // The stick turns the avatar and the camera comes with it, the way SL's arrow
-  // keys turn you in its default view rather than orbiting the view.
-  agent.yaw += lookPad.x * LOOK_YAW_RATE * dt;
-  // Push the right stick up to look up: the camera drops toward the ground.
-  agent.pitch = clamp(agent.pitch - lookPad.y * LOOK_PITCH_RATE * dt, PITCH_MIN, PITCH_MAX);
+  agent.yaw += lookPad.x * 2.6 * dt;
+  // Push the right stick up to look up: the view drops toward the ground.
+  agent.pitch = clamp(agent.pitch - lookPad.y * 1.7 * dt, PITCH_MIN, PITCH_MAX);
 }
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
+
+  for (const press of input.takeIntents()) handleIntent(press);
+
   updateLook(dt);
   updateAgent(dt);
 
@@ -1153,28 +850,16 @@ function frame() {
 
   // The body follows the agent, and squashes a little when crouched so the mode
   // is visible from outside, not just from the lower viewpoint.
-  toThree(agent.pos, camera.position);
-  avatar.position.copy(camera.position);
+  toThree(agent.pos, _avatarPos);
+  avatar.position.copy(_avatarPos);
   avatar.rotation.y = -agent.yaw;
   avatar.scale.y = 0.55 + 0.45 * (eyeTarget / EYE_HEIGHT);
 
-  // SL's default view: a third person camera behind the avatar that returns
-  // there as soon as you move, so a drag to orbit is a look, not a turn.
-  if (moveMag > 0.05) cam.orbit *= Math.max(0, 1 - dt * 6);
-  const camYaw = agent.yaw + cam.orbit;
-  const lookZ = agent.pos.z + eye - 0.12;
-  const back = CAM_DISTANCE * Math.cos(agent.pitch);
-  const cx = agent.pos.x - Math.sin(camYaw) * back;
-  const cy = agent.pos.y - Math.cos(camYaw) * back;
-  // The camera keeps itself off the ground and out of the water, the way SL's
-  // camera is deflected by the world instead of clipping through it.
-  const cz = Math.max(
-    agent.pos.z + eye - 0.12 + CAM_DISTANCE * Math.sin(agent.pitch),
-    heightAt(cx, cy) + 0.45,
-    meta.waterHeight + 0.3
-  );
-  toThree({ x: cx, y: cy, z: cz }, camera.position);
-  camera.lookAt(toThree({ x: agent.pos.x, y: agent.pos.y, z: lookZ }, _camTarget));
+  // Pinch is the zoom, and zooming all the way in is how you get to mouselook.
+  rig.zoom(input.takePinch());
+  const look = input.takeDrag();
+  if (look.dx || look.dy) rig.drag(look.dx, look.dy);
+  rig.update(dt, eye, moveMag);
 
   sky.position.copy(camera.position);
 
@@ -1201,7 +886,7 @@ function frame() {
     const ago = lastSavedAt ? `${Math.round((Date.now() - lastSavedAt) / 1000)}s ago` : 'not yet';
     const bearing = Math.round((((agent.yaw * 180) / Math.PI) % 360 + 360) % 360);
     mapMetaEl.textContent = `x ${p.x.toFixed(1)} · y ${p.y.toFixed(1)} · z ${p.z.toFixed(1)} · facing ${bearing}°`;
-    mapStatsEl.textContent = `${fps} fps · ${agent.fly ? 'fly' : 'walk'}`;
+    mapStatsEl.textContent = `${fps} fps · ${agent.fly ? 'fly' : 'walk'}${rig.state.mouselook ? ' · first person' : ''}`;
     saveEl.textContent = saving ? 'saving…' : `saved ${ago}`;
   }
 
@@ -1209,6 +894,22 @@ function frame() {
 }
 
 // Prototype debug handle, so the scene can be inspected from the console.
-window.__dbg = { THREE, scene, camera, renderer, agent, avatar, cam, heightAt, meta, movePad, lookPad, setMapOpen, drawMap, toggleFly, syncBrowserChrome };
+window.__dbg = {
+  THREE,
+  scene,
+  camera,
+  renderer,
+  agent,
+  avatar,
+  rig,
+  input,
+  heightAt,
+  meta,
+  movePad,
+  lookPad,
+  setMapOpen,
+  drawMap,
+  toggleFly,
+};
 
 frame();
