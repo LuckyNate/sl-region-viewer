@@ -1,0 +1,103 @@
+name: Android Release APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sl-region-viewer-release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      SIGNING_PASSWORD: ${{ secrets.SLVIEWER_SIGNING_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Initialize or restore persistent release key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_PASSWORD" ] || [ "${#SIGNING_PASSWORD}" -lt 16 ]; then
+            echo "::error::Set SLVIEWER_SIGNING_PASSWORD to a strong password of at least 16 characters under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          cd android
+          mkdir -p signing
+          if [ -f signing/SLRegionViewer.jks.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 250000 -in signing/SLRegionViewer.jks.enc -out "$RUNNER_TEMP/SLRegionViewer.jks" -pass env:SIGNING_PASSWORD
+          else
+            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/SLRegionViewer.jks" -alias slregionviewer -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=SLRegionViewer, OU=Development, O=SLRegionViewer, C=US" -storepass "$SIGNING_PASSWORD" -keypass "$SIGNING_PASSWORD"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 250000 -salt -in "$RUNNER_TEMP/SLRegionViewer.jks" -out signing/SLRegionViewer.jks.enc -pass env:SIGNING_PASSWORD
+            git config user.name github-actions[bot]
+            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git add signing/SLRegionViewer.jks.enc
+            git commit -m "Store encrypted viewer signing identity"
+            git push origin HEAD:main
+          fi
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/SLRegionViewer.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=slregionviewer" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build the web app the APK carries
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/vendor-three.mjs
+          node tools/make-icons.mjs
+          node tools/gen-region.mjs
+
+      - name: Stage the web app and the region inside the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf android/app/src/main/assets
+          mkdir -p android/app/src/main/assets/regions
+          cp -R public/. android/app/src/main/assets/
+          cp -R regions/0-0 android/app/src/main/assets/regions/0-0
+
+      - name: Build signed release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android
+          gradle :app:assembleRelease -PappVersionCode=${{ github.run_number }} --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../SLRegionViewer.apk
+          cd ..
+          jarsigner -verify -certs SLRegionViewer.apk >/dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SLRegionViewer-release
+          path: SLRegionViewer.apk
+
+      - name: Publish in-app update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: SLRegionViewer v${{ github.run_number }}
+          target_commitish: main
+          files: SLRegionViewer.apk
+          make_latest: true
+          generate_release_notes: true
