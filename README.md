@@ -73,14 +73,37 @@ duplicated in a corner label.
 
 ## How it fits together
 
+Each file owns one thing. `main.js` builds them and runs the loop; everything
+else is asked a question or handed a job, and none of them know about each
+other's insides.
+
 - `server.mjs` — static host for `public/` and `regions/`, plus `POST /api/journal`
   and `GET /api/state`. No dependencies.
 - `tools/gen-region.mjs` — writes `regions/0-0/`: a 257×257 heightfield, the
   region description, an empty prim document and the directories a real region
   will fill later.
-- `public/main.js` — the viewer: loads the region files, builds the scene, runs
-  the avatar, saves through the journal, owns the tool bar, and decides what a
-  press means.
+- `public/main.js` — the wiring: builds the pieces below, hands each one what it
+  needs, and runs one loop that steps the simulation and draws the picture. It
+  holds no rules of its own.
+- `public/stage.js` — the picture: renderer and its frame budget, camera, sky
+  gradient, sun and shadow map, tone mapping.
+- `public/world.js` — the region: loading `region.json` and the heightfield, the
+  bilinear `heightAt`, and the terrain, sea and bounds meshes.
+- `public/sim.js` — the simulation: agent state, walk/run/crouch/fly speeds,
+  gravity, jumps, the region edge and the tile handoff seam. No DOM, no camera.
+- `public/avatar.js` — the body: the stand-in capsule, where it stands, and the
+  eye heights the camera and the crouch share.
+- `public/modes.js` — the switches: crouch, run queued, fly, inventory, and the
+  tool bar buttons that flip them.
+- `public/intents.js` — what a press means: the one switch that turns reported
+  presses into things happening.
+- `public/hud.js` — the readouts: the map chip, the toast and the edge note.
+- `public/minimap.js` — the map: the heightfield painted once, the dot and the
+  bearing on top, the panel and its folded state.
+- `public/chat.js` — local chat: the line list and the input bar.
+- `public/save.js` — the journal: agent ops, once a second and on page hide.
+- `public/quality.js` — the frame budget governor: gives up resolution and then
+  shadows until frames clear 20 fps.
 - `public/sticks.js` — the on-screen controls: the two analogue sticks and the
   jump/crouch arrows. Reads pointers and writes deflection numbers; never moves
   anything itself. The left stick's tap queues running. The sticks are always on
