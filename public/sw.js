@@ -8,7 +8,7 @@
 // The journal API is never cached: agent state has to be the host's, or the
 // "always saved" promise means nothing.
 
-const CACHE = 'region-shell-v14';
+const CACHE = 'region-shell-v15';
 
 // Only the viewer's own files may enter the cache. Anything else — an error page
 // from a tunnel, a proxy notice, an API reply — must never be served back later
@@ -19,6 +19,18 @@ const SHELL = new Set([
   '/style.css',
   '/dpad.css',
   '/build.css',
+  '/script.css',
+  '/script/index.js',
+  '/script/documents.js',
+  '/script/assets.js',
+  '/script/language.js',
+  '/script/check.js',
+  '/script/editor.js',
+  '/script/panels.js',
+  '/script/taskinventory.js',
+  '/script/agentinventory.js',
+  '/script/runtime.js',
+  '/script/diagnostics.js',
   '/manifest.webmanifest',
   '/main.js',
   '/coords.js',
