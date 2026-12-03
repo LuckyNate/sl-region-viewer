@@ -83,12 +83,12 @@ duplicated in a corner label.
   press means.
 - `public/sticks.js` — the on-screen controls: the two analogue sticks and the
   jump/crouch arrows. Reads pointers and writes deflection numbers; never moves
-  anything itself. The left stick's tap queues running.
+  anything itself. The left stick's tap queues running. The sticks are always on
+  the page: nothing decides to hide them.
 - `public/input.js` — the rest of the screen interaction layer: drag, pinch,
-  wheel, keyboard, whether the sticks should be shown at all (they are on by
-  default and hidden only on a desktop), and the two phone-only pieces of screen
-  furniture (the floating browser chrome strip and the soft keyboard inset). It
-  reports presses and never acts on them.
+  wheel, keyboard, and the two phone-only pieces of screen furniture (the
+  floating browser chrome strip and the soft keyboard inset). It reports presses
+  and never acts on them.
 - `public/camera.js` — the camera rig: the third person orbit, the pinch walk in
   to mouselook and back out, and turning rather than orbiting once you are
   inside the head.
