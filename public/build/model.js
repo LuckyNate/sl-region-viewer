@@ -22,6 +22,7 @@ export const AXIS = {
   z: new THREE.Vector3(0, 1, 0),
 };
 
+const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _box = new THREE.Box3();
 
@@ -178,6 +179,9 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
       quat: o.quat.toArray(),
       color: o.color,
       alpha: o.alpha,
+      // A prim's contents are part of the object, the way they are in Second
+      // Life: the scripts inside a prim travel with its record.
+      contents: (o.contents || []).map((item) => ({ ...item })),
     }));
   }
 
@@ -189,6 +193,7 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
       const rec = make({ ...o, quat: o.quat && o.quat.length === 4 ? new THREE.Quaternion().fromArray(o.quat) : undefined });
       rec.id = o.id || rec.id;
       if (o.name) rec.name = o.name;
+      rec.contents = Array.isArray(o.contents) ? o.contents.map((item) => ({ ...item })) : [];
       rec.mesh.name = rec.name;
     }
   }
