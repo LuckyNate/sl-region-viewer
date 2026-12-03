@@ -69,7 +69,19 @@ export function createControls({ onPress, onTap, onRelease } = {}) {
     return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
 
-  const controlAt = (x, y) => controls.find((c) => inRect(c.el, x, y)) || null;
+  // A press belongs to whatever is drawn over the controls. Build mode's toolbar
+  // and its sheets are laid over the sticks on a phone screen, so a point the
+  // builder covers is not a point any pad may take: the button under the thumb has
+  // to be the button that hears about it.
+  const coveredByBuild = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    return !!el && !!el.closest('#build');
+  };
+
+  const controlAt = (x, y) => {
+    if (coveredByBuild(x, y)) return null;
+    return controls.find((c) => inRect(c.el, x, y)) || null;
+  };
   const claimedBy = (key) => controls.find((c) => c.claim && c.claim.keys.has(key)) || null;
 
   // Drop every name from a press whose finger is gone, so the only names left
