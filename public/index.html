@@ -17,12 +17,6 @@
     <canvas id="view"></canvas>
     <div id="chromebar" aria-hidden="true"></div>
 
-    <div id="hud">
-      <div id="coords">&lt;0, 0, 0&gt;</div>
-      <div id="stats">region 0-0 &middot; -- fps</div>
-      <div id="save">saved --</div>
-    </div>
-
     <div id="edge-note">edge of region 0-0 &mdash; no neighbour loaded</div>
     <div id="toast"></div>
 
@@ -53,7 +47,8 @@
       <canvas id="map" width="320" height="320"></canvas>
       <div id="mapcaption">
         <div id="mapregion">region 0-0 &middot; 256 m</div>
-        <div id="mapmeta">x 0.0 &middot; y 0.0 &middot; facing 0&deg;</div>
+        <div id="mapmeta">x 0.0 &middot; y 0.0 &middot; z 0.0 &middot; facing 0&deg;</div>
+        <div id="mapfoot"><span id="mapstats">-- fps</span> &middot; <span id="mapsave">saved --</span></div>
       </div>
     </div>
 
