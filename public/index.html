@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#10181c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="region 0-0" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Prototype region 0-0</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="chromebar" aria-hidden="true"></div>
+
+    <div id="hud">
+      <div id="coords">&lt;0, 0, 0&gt;</div>
+      <div id="stats">region 0-0 &middot; -- fps</div>
+      <div id="save">saved --</div>
+    </div>
+
+    <div id="edge-note">edge of region 0-0 &mdash; no neighbour loaded</div>
+    <div id="toast"></div>
+
+    <div class="pad" id="pad-move"><div class="knob"></div></div>
+    <div class="pad" id="pad-look"><div class="knob"></div></div>
+    <div id="btns">
+      <button id="btn-up" type="button" aria-label="jump or rise">&uarr;</button>
+      <button id="btn-down" type="button" aria-label="descend">&darr;</button>
+    </div>
+
+    <div id="chatlog" aria-live="polite"></div>
+    <form id="chatbar" autocomplete="off">
+      <input
+        id="chatinput"
+        type="text"
+        name="say"
+        placeholder="Say something&hellip;"
+        maxlength="240"
+        enterkeyhint="send"
+        autocapitalize="sentences"
+        spellcheck="false"
+        aria-label="local chat"
+      />
+      <button id="chatsend" type="submit">say</button>
+    </form>
+
+    <div id="mappanel" class="compact" title="region map">
+      <canvas id="map" width="320" height="320"></canvas>
+      <div id="mapcaption">
+        <div id="mapregion">region 0-0 &middot; 256 m</div>
+        <div id="mapmeta">x 0.0 &middot; y 0.0 &middot; facing 0&deg;</div>
+      </div>
+    </div>
+
+    <div id="invpanel" hidden>
+      <div class="invhead">inventory</div>
+      <div class="invbody">Nothing carried yet. Objects arrive with the sim loader.</div>
+    </div>
+
+    <nav id="tools" aria-label="viewer tools">
+      <button type="button" id="tool-chat">chat</button>
+      <button type="button" id="tool-people">people</button>
+      <button type="button" id="tool-inv">inventory</button>
+      <button type="button" id="tool-map">map</button>
+      <button type="button" id="tool-fly">fly</button>
+    </nav>
+
+    <div id="start">
+      <h1>Prototype region 0-0</h1>
+      <p>256 &times; 256 m, terrain and water from <code>regions/0-0/</code></p>
+      <p class="keys">
+        <b>W A S D</b> move &middot; <b>Shift</b> run &middot; <b>Space</b> jump &middot;
+        <b>F</b> fly &middot; <b>B</b> bounds &middot; mouse drag to look
+      </p>
+      <p class="keys">
+        touch: left stick walks, right stick looks, &uarr; jumps, <b>fly</b> flies
+      </p>
+      <p class="keys">
+        <b>Enter</b> or <b>chat</b> in the tool bar to talk &middot; tap the view to dismiss
+      </p>
+      <p class="cta">tap or click to start</p>
+      <p class="hint">
+        Add to home screen to run on the whole screen, with none of the
+        browser's own buttons over the viewer.
+      </p>
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
