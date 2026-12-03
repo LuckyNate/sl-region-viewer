@@ -508,6 +508,22 @@ function toggleCrouch() {
   setCrouch(!agent.crouch);
 }
 
+// Running is latched on the pad rather than held: a tap on the left stick queues
+// it, the ring lights up, and moving now runs. Another tap is back to walking.
+let runQueued = false;
+
+function setRun(on) {
+  const next = !!on;
+  if (next === runQueued) return;
+  runQueued = next;
+  $('pad-move').classList.toggle('run', next);
+  toast(next ? 'run queued' : 'walking');
+}
+
+function toggleRun() {
+  setRun(!runQueued);
+}
+
 tool.fly.classList.toggle('on', agent.fly);
 tool.fly.addEventListener('click', toggleFly);
 
@@ -711,12 +727,31 @@ addEventListener(
 // One analogue pad. Writes normalised deflection into a shared object: x right,
 // y forward, both in [-1, 1]. Captures its own pointer, so both pads can be
 // held at once and each ignores the other's finger.
-function makePad(id) {
+function makePad(id, { onTap } = {}) {
   const padEl = $(id);
   const knobEl = padEl.querySelector('.knob');
   const out = { x: 0, y: 0 };
   let touchId = null;
   let mouseId = null;
+
+  // A tap is not a drag: down and up in nearly the same place, quickly. The
+  // left pad turns that into a click so it can latch running, which means the
+  // gesture has to be told apart from a short push of the stick.
+  const TAP_MS = 280;
+  const TAP_SLOP = 12;
+  let tapAt = null;
+
+  const beginTap = (x, y) => {
+    tapAt = { x, y, t: performance.now() };
+  };
+
+  const endTap = (x, y) => {
+    if (!tapAt) return;
+    const still = Math.hypot(x - tapAt.x, y - tapAt.y) < TAP_SLOP;
+    const quick = performance.now() - tapAt.t < TAP_MS;
+    tapAt = null;
+    if (still && quick) onTap?.();
+  };
 
   const place = (dx, dy) => {
     const r = padEl.getBoundingClientRect();
@@ -758,7 +793,10 @@ function makePad(id) {
       e.preventDefault();
       hold();
       const t = e.changedTouches[0];
-      if (touchId === null) touchId = t.identifier;
+      if (touchId === null) {
+        touchId = t.identifier;
+        beginTap(t.clientX, t.clientY);
+      }
       apply(t.clientX, t.clientY);
     },
     { passive: false }
@@ -778,7 +816,11 @@ function makePad(id) {
 
   const endTouch = (e) => {
     for (const t of e.changedTouches) {
-      if (t.identifier === touchId) release();
+      if (t.identifier !== touchId) continue;
+      // A cancelled touch is never a tap.
+      if (e.type === 'touchend') endTap(t.clientX, t.clientY);
+      else tapAt = null;
+      release();
     }
   };
   padEl.addEventListener('touchend', endTouch);
@@ -790,6 +832,7 @@ function makePad(id) {
     e.preventDefault();
     hold();
     mouseId = e.pointerId;
+    beginTap(e.clientX, e.clientY);
     apply(e.clientX, e.clientY);
   });
   addEventListener('pointermove', (e) => {
@@ -798,14 +841,18 @@ function makePad(id) {
   });
   for (const type of ['pointerup', 'pointercancel']) {
     addEventListener(type, (e) => {
-      if (e.pointerId === mouseId) release();
+      if (e.pointerId !== mouseId) return;
+      // Mouse testing gets the same tap-to-run as a thumb does.
+      if (type === 'pointerup') endTap(e.clientX, e.clientY);
+      else tapAt = null;
+      release();
     });
   }
 
   return out;
 }
 
-const movePad = makePad('pad-move');
+const movePad = makePad('pad-move', { onTap: toggleRun });
 const lookPad = makePad('pad-look');
 
 {
@@ -963,7 +1010,7 @@ function showEdge() {
 
 function updateAgent(dt) {
   const flying = agent.fly;
-  const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const running = keys.has('ShiftLeft') || keys.has('ShiftRight') || runQueued;
   const speed = flying ? FLY_SPEED : running ? RUN_SPEED : agent.crouch ? CROUCH_SPEED : WALK_SPEED;
 
   let fwd = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) + movePad.y;
