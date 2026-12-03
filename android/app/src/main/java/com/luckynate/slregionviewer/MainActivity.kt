@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -56,6 +57,10 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
+        // The page recognises this suffix and stops reserving room for browser
+        // buttons: inside the app the viewer owns the whole screen.
+        web.settings.userAgentString =
+            "${web.settings.userAgentString} SLRegionViewer/${BuildConfig.VERSION_CODE}"
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?) =
                 request?.url?.let { assetLoader.shouldInterceptRequest(it) }
@@ -75,6 +80,13 @@ class MainActivity : Activity() {
     // navigation bars (so no dead strip sits along the bottom edge), and both
     // bars are hidden, coming back only for a swipe and sliding away again.
     private fun hideSystemUi() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // Draw into the camera cutout too, so nothing black sits at the top.
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
         window.statusBarColor = Color.TRANSPARENT
