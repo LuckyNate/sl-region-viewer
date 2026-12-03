@@ -278,3 +278,34 @@ body.build-mode .pad,
 body.build-mode #btns {
   transform: translateY(calc(var(--build-lift, 0px) * -1));
 }
+
+/* The chat log sat over the sticks too, a few lines of world that a thumb
+   could press. It goes in the same band as the pads: above them and under the
+   tools, and clipped to what that band holds, so it lands on neither. A log
+   clipped from the top still shows its newest line, which is the line read. */
+body.build-mode #chatlog {
+  bottom: calc(var(--bar) + 8px + var(--pad-lift) + var(--build-lift) + 132px + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
+  max-height: calc(100vh - var(--build-top, 62px) - 200px - var(--kb) - var(--chrome-bottom, 0px) - env(safe-area-inset-bottom, 0px) - var(--pad-lift) - var(--build-lift));
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+/* Turned on its side the screen is squeezed: the pads are lifted to just under
+   the tool rows, so there is no band above them to move the chat into. It goes
+   between the two pads instead, where the world is, clear of them and of the
+   arrows; the readout moves to the other top corner so it keeps its own air. */
+@media (orientation: landscape) {
+  body.build-mode #chatlog {
+    left: 150px;
+    top: calc(var(--build-top, 62px) + 8px);
+    bottom: auto;
+    max-width: min(260px, 28vw);
+    max-height: calc(100vh - 6px - var(--build-sheet-max, 0px) - var(--build-top, 62px) - 16px);
+  }
+
+  body.build-mode #build-hint {
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    transform: none;
+  }
+}
