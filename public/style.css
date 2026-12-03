@@ -141,13 +141,9 @@ body {
   font-weight: 600;
 }
 
-/* Touch controls: on by default, and hidden only when input.js has marked the
-   page as a desktop with `no-touch`. Gating them on "this device has touch" is
-   what left a phone with no sticks at all. */
-body.no-touch .pad,
-body.no-touch #btns {
-  display: none;
-}
+/* The sticks are always on the page. Nothing hides them: not a touch check, not
+   a desktop check. A viewer with no controls is useless, and guessing wrong
+   about the device is how that happened twice. */
 
 .pad {
   display: block;
@@ -402,10 +398,6 @@ body.chat-open #chatbar {
   max-width: min(300px, 52vw);
 }
 
-/* With no sticks to clear, the lines come back down to the bar. */
-body.no-touch #chatlog {
-  bottom: calc(var(--bar) + 8px + var(--pad-lift) + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
-}
 
 /* Everything down here slides rather than jumps when chat or the keyboard
    changes how much room it needs. */

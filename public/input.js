@@ -29,39 +29,6 @@ export function createInput({ canvas, startEl }) {
   const intent = (type) => intents.push({ type });
 
   // -------------------------------------------------------------------------
-  // When the sticks are not wanted.
-  //
-  // The sticks are on by default, and that is deliberate: a phone browser that
-  // misreports its own capabilities must never end up with no controls at all,
-  // which is what "has touch" as the thing that shows them leads to. They are
-  // hidden only on a machine that says all at once that it has no touch points,
-  // no touch events, a fine pointer and real hover — a desktop.
-  // -------------------------------------------------------------------------
-
-  function looksLikeDesktop() {
-    return (
-      navigator.maxTouchPoints === 0 &&
-      !('ontouchstart' in window) &&
-      matchMedia('(pointer: fine)').matches &&
-      matchMedia('(hover: hover)').matches
-    );
-  }
-
-  if (looksLikeDesktop()) document.body.classList.add('no-touch');
-
-  // If a touch ever arrives the sticks were wanted after all: take the desktop
-  // rule back off, and leave it off.
-  const showTouchControls = () => document.body.classList.remove('no-touch');
-  addEventListener('touchstart', showTouchControls, { once: true, passive: true });
-  addEventListener(
-    'pointerdown',
-    (e) => {
-      if (e.pointerType === 'touch') showTouchControls();
-    },
-    { passive: true }
-  );
-
-  // -------------------------------------------------------------------------
   // The start card.
   // -------------------------------------------------------------------------
 
