@@ -13,6 +13,7 @@ import { createModes } from './modes.js';
 import { createIntents } from './intents.js';
 import { createQuality } from './quality.js';
 import { createBuild } from './build/editor.js';
+import { createScripting } from './script/index.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -86,6 +87,10 @@ const build = createBuild({
   waterHeight: region.meta.waterHeight,
 });
 $('tool-build').addEventListener('click', () => build.toggle());
+
+// Scripting rides on the builder: it reads the selected prim's contents, writes
+// them back through the same model, and owns its own editor and lists.
+createScripting({ build, hud, saver });
 
 const chat = createChat({
   input: $('chatinput'),
