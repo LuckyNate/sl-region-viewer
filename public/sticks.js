@@ -93,7 +93,30 @@ export function createSticks({ intent }) {
 
   function padZone(id, { onTap } = {}) {
     const el = document.getElementById(id);
-    const out = { x: 0, y: 0 };
+
+    // A deflection is not cleared the instant the thumb lifts. The viewer reads
+    // the stick once per frame, and on a slow frame (a phone webview can sit at
+    // 5 fps) a push that begins and ends between two frames would never be seen
+    // at all — which is a stick that does nothing while the buttons, whose
+    // presses are queued, still work. So the release leaves one reading behind,
+    // and the next frame consumes it. One frame's worth, never more: no tail to
+    // slide you on after you have let go.
+    const state = { x: 0, y: 0, held: false, pendingX: false, pendingY: false };
+    const out = {
+      get x() {
+        if (state.held) return state.x;
+        if (!state.pendingX) return 0;
+        state.pendingX = false;
+        return state.x;
+      },
+      get y() {
+        if (state.held) return state.y;
+        if (!state.pendingY) return 0;
+        state.pendingY = false;
+        return state.y;
+      },
+    };
+
     if (!el) return out;
     const knobEl = el.querySelector('.knob');
 
@@ -119,8 +142,8 @@ export function createSticks({ intent }) {
         dx /= len;
         dy /= len;
       }
-      out.x = dx;
-      out.y = -dy;
+      state.x = dx;
+      state.y = -dy;
       place(dx, dy);
     };
 
@@ -129,6 +152,9 @@ export function createSticks({ intent }) {
       grab: null,
       start(x, y) {
         el.classList.add('active');
+        state.held = true;
+        state.pendingX = false;
+        state.pendingY = false;
         apply(x, y);
       },
       move(x, y) {
@@ -140,8 +166,12 @@ export function createSticks({ intent }) {
           const quick = performance.now() - ended.t < TAP_MS;
           if (still && quick) onTap?.();
         }
-        out.x = 0;
-        out.y = 0;
+        // Leave the last deflection for the next frame to read; the knob still
+        // snaps back immediately, because the knob is about the thumb, not the
+        // avatar.
+        state.held = false;
+        state.pendingX = true;
+        state.pendingY = true;
         el.classList.remove('active');
         place(0, 0);
       },
