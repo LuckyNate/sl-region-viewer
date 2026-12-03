@@ -172,6 +172,10 @@ export function createBuildUI(cb) {
 
   let padLift = 0;
   let banded = false;
+  // Sheets that live outside this file — the script list is one — so a panel
+  // built elsewhere still counts towards the band instead of being drawn over a
+  // stick by whoever added it.
+  const extraSheets = [];
 
   function keepPadsClear() {
     const style = document.body.style;
@@ -200,7 +204,7 @@ export function createBuildUI(cb) {
 
     // Both sheets hang off the bottom edge with the same left and right, so where
     // they are both open they overlap: the taller one is what the sticks clear.
-    const sheet = [palette, props]
+    const sheet = [palette, props, ...extraSheets]
       .filter((el) => !el.hidden)
       .reduce((tallest, el) => Math.max(tallest, el.offsetHeight), 0);
 
@@ -228,10 +232,15 @@ export function createBuildUI(cb) {
   // reflowing its grid, a selection arriving through a door that never called
   // sync — has to carry the sticks with it, or they end up under it again. The
   // observer watches the sheets themselves, so no caller can forget.
-  if (typeof ResizeObserver === 'function') {
-    const watcher = new ResizeObserver(() => keepPadsClear());
-    watcher.observe(palette);
-    watcher.observe(props);
+  const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(() => keepPadsClear()) : null;
+  watcher?.observe(palette);
+  watcher?.observe(props);
+
+  function observeSheet(el) {
+    if (!el || extraSheets.includes(el)) return;
+    extraSheets.push(el);
+    watcher?.observe(el);
+    keepPadsClear();
   }
 
   // -------------------------------------------------------------------------
@@ -418,6 +427,7 @@ export function createBuildUI(cb) {
   return {
     setActive,
     sync,
+    observeSheet,
     showProps,
     hideProps,
     showMenu,
