@@ -22,7 +22,6 @@ export function createStage({ canvas, meta }) {
   // Capped at 1.5, not at the device pixel ratio: a phone at ratio 3 would draw
   // 2.9 million pixels a frame through a surface that is also sampling shadows.
   renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.shadowMap.enabled = true;
   // PCF, not PCF-soft: soft costs seventeen shadow lookups per pixel instead of
   // nine, on every lit fragment of a 131k-triangle terrain.
@@ -34,19 +33,22 @@ export function createStage({ canvas, meta }) {
   const horizon = new THREE.Color(env.skyHorizon);
   scene.fog = new THREE.FogExp2(horizon, env.fogDensity);
 
-  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1200);
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1200);
 
-  // Turning the phone changes what you can see, not how the world is stretched:
-  // when the surface changes shape both the drawing buffer and the lens are
-  // measured again, so a wider screen shows more of the region rather than the
-  // same picture pulled sideways.
+  // The canvas's own box is the picture, not the window: build mode docks its
+  // tools in bands and the world's box is cut short by them, so what reshapes the
+  // lens is a change to that box. Turning the phone changes what you can see, not
+  // how the world is stretched: a wider surface shows more of the region rather
+  // than the same picture pulled sideways.
   function resize() {
-    const width = Math.max(1, Math.round(window.innerWidth));
-    const height = Math.max(1, Math.round(window.innerHeight));
+    const box = canvas.getBoundingClientRect();
+    const width = Math.max(1, Math.round(box.width));
+    const height = Math.max(1, Math.round(box.height));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
+  if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(canvas);
   addEventListener('resize', resize);
   addEventListener('orientationchange', resize);
   resize();

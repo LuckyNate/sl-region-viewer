@@ -1,10 +1,15 @@
 /* ---------------------------------------------------------------------------
    Build mode.
 
-   The builder's furniture sits above everything the viewer draws: tools and
-   modifiers along the top, the property panel and the primitive palette along the
-   bottom, and a small numerical readout while a handle is being dragged. The walk
-   controls stay where they are, because a builder still has to get around.
+   The builder's furniture is docked, never floated: the tools and modifiers have
+   a band along the top, the property panel and the primitive palette have one
+   along the bottom, and style.css cuts both bands out of the world's own box. So
+   opening a palette makes the world shorter instead of covering its bottom, and
+   no tool is ever drawn over any part of the world.
+
+   The walk controls stay where they are, because a builder still has to get
+   around: the sticks stand on the bottom edge of the world, which is where the
+   tools now begin.
 --------------------------------------------------------------------------- */
 
 body.build-mode #mappanel,
@@ -269,14 +274,13 @@ body.build-mode #pad-move {
   opacity: 0.35;
 }
 
-/* The sticks stand in the band of world between the tools bar and the bottom
-   sheets: ui.js measures it and sets --build-lift, and they slide up into it
-   rather than sitting under a palette. A transform, not a `bottom`, because the
-   pads already animate their bottom for the keyboard and the chat bar, and a
-   position still in flight is a position the measurement would get wrong. */
+/* The sticks stand on the bottom edge of the world rather than being lifted into
+   the middle of it: ui.js measures the docked bands and sets --world-bottom, the
+   world's box ends there (style.css), and this puts the pads against that edge so
+   they stay at the bottom of what you can see however tall the tools get. */
 body.build-mode .pad,
 body.build-mode #btns {
-  transform: translateY(calc(var(--build-lift, 0px) * -1));
+  bottom: calc(var(--world-bottom, 0px) + 12px + var(--kb) + env(safe-area-inset-bottom, 0px));
 }
 
 /* The chat log sat over the sticks too, a few lines of world that a thumb
@@ -284,8 +288,8 @@ body.build-mode #btns {
    tools, and clipped to what that band holds, so it lands on neither. A log
    clipped from the top still shows its newest line, which is the line read. */
 body.build-mode #chatlog {
-  bottom: calc(var(--bar) + 8px + var(--pad-lift) + var(--build-lift) + 132px + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
-  max-height: calc(100vh - var(--build-top, 62px) - 200px - var(--kb) - var(--chrome-bottom, 0px) - env(safe-area-inset-bottom, 0px) - var(--pad-lift) - var(--build-lift));
+  bottom: calc(var(--world-bottom, 0px) + 140px + var(--kb) + env(safe-area-inset-bottom, 0px));
+  max-height: calc(100vh - var(--world-top, 62px) - var(--world-bottom, 0px) - 200px);
   justify-content: flex-end;
   overflow: hidden;
 }
@@ -297,10 +301,10 @@ body.build-mode #chatlog {
 @media (orientation: landscape) {
   body.build-mode #chatlog {
     left: 150px;
-    top: calc(var(--build-top, 62px) + 8px);
+    top: calc(var(--world-top, 62px) + 8px);
     bottom: auto;
     max-width: min(260px, 28vw);
-    max-height: calc(100vh - 6px - var(--build-sheet-max, 0px) - var(--build-top, 62px) - 16px);
+    max-height: calc(100vh - var(--world-top, 62px) - var(--world-bottom, 0px) - 16px);
   }
 
   body.build-mode #build-hint {

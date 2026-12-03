@@ -24,7 +24,10 @@ export function createQuality({ renderer, scene }) {
   function apply(index) {
     const q = STEPS[index];
     renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), q.ratio));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    // The canvas's box, not the window: the world is shorter than the screen
+    // whenever build mode has a band of tools docked in it.
+    const box = renderer.domElement.getBoundingClientRect();
+    renderer.setSize(Math.max(1, Math.round(box.width)), Math.max(1, Math.round(box.height)), false);
     if (renderer.shadowMap.enabled !== q.shadows) {
       renderer.shadowMap.enabled = q.shadows;
       // Shadow code is compiled into every program, so they have to rebuild.
