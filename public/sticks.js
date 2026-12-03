@@ -1,35 +1,69 @@
 // ---------------------------------------------------------------------------
 // The on-screen controls: the two analogue sticks and the two arrow buttons.
 //
-// This is the only file that knows a thumb exists. It reads pointers and writes
+// This is the only file that knows a thumb exists. It reads presses and writes
 // deflection numbers; it does not move the avatar, does not know where the
 // camera is, and does not decide what a button means. main.js reads the pads
 // every frame, and input.js turns the arrows into intents.
 //
-// Pointer Events, not Touch Events. A phone reports a thumb as a pointer with
-// pointerType 'touch', a mouse as 'mouse', and a webview that never delivers
-// touch events at all still delivers these — which is exactly the bug that left
-// the sticks drawing but dead. Each pad captures its own pointer, so it keeps
-// tracking a thumb that slides off the ring, and two thumbs are two pointers.
+// The presses are hit-tested here, at the window, against the rectangles of the
+// controls rather than listened for on the controls themselves. Two rounds of
+// "the sticks are there but dead" on a device whose events would not reach the
+// elements is enough: if a press arrives at the page at all, and it lands inside
+// a stick or a button, this drives it. Both event families are accepted — a
+// webview may deliver pointers, or only touches — and whichever one turns up
+// first owns the session, so nothing is handled twice.
 // ---------------------------------------------------------------------------
 
 export function createSticks({ intent }) {
   // 'up' and 'down' while an arrow button is held; read by the viewer.
   const held = new Set();
 
+  const zones = [];
+  // Which control each finger is holding, by 'p<pointerId>' or 't<touchId>'.
+  const grabs = new Map();
+  // 'pointer' or 'touch' once something has actually been pressed.
+  let mode = null;
+
+  const zoneAt = (x, y) => zones.find((z) => z.hit(x, y)) || null;
+
+  const grab = (key, x, y) => {
+    if (grabs.has(key)) return false;
+    const zone = zoneAt(x, y);
+    if (!zone) return false;
+    grabs.set(key, zone);
+    zone.start(x, y);
+    return true;
+  };
+
+  const drag = (key, x, y) => {
+    const zone = grabs.get(key);
+    if (zone) zone.move(x, y);
+  };
+
+  const drop = (key, x, y, cancelled) => {
+    const zone = grabs.get(key);
+    if (!zone) return;
+    grabs.delete(key);
+    zone.end(x, y, cancelled);
+  };
+
+  const inRect = (el, x, y) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+
   // -------------------------------------------------------------------------
   // One analogue pad. Writes normalised deflection into an object: x right,
-  // y forward, both in [-1, 1]. Each pad tracks its own pointer, so both can be
+  // y forward, both in [-1, 1]. Each pad tracks its own finger, so both can be
   // held at once and each ignores the other's thumb.
   // -------------------------------------------------------------------------
 
-  function makePad(id, { onTap } = {}) {
-    const padEl = document.getElementById(id);
-    if (!padEl) return { x: 0, y: 0 };
-    const knobEl = padEl.querySelector('.knob');
+  function padZone(id, { onTap } = {}) {
+    const el = document.getElementById(id);
     const out = { x: 0, y: 0 };
-    let activeId = null;
-    let activeType = null;
+    if (!el) return out;
+    const knobEl = el.querySelector('.knob');
 
     // A tap is not a drag: down and up in nearly the same place, quickly. The
     // left pad turns that into a press so it can queue running, which means the
@@ -38,26 +72,14 @@ export function createSticks({ intent }) {
     const TAP_SLOP = 12;
     let tapAt = null;
 
-    const beginTap = (x, y) => {
-      tapAt = { x, y, t: performance.now() };
-    };
-
-    const endTap = (x, y) => {
-      if (!tapAt) return;
-      const still = Math.hypot(x - tapAt.x, y - tapAt.y) < TAP_SLOP;
-      const quick = performance.now() - tapAt.t < TAP_MS;
-      tapAt = null;
-      if (still && quick) onTap?.();
-    };
-
     const place = (dx, dy) => {
       if (!knobEl) return;
-      const r = padEl.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       knobEl.style.transform = `translate(calc(-50% + ${dx * r.width * 0.3}px), calc(-50% + ${dy * r.height * 0.3}px))`;
     };
 
     const apply = (clientX, clientY) => {
-      const r = padEl.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       if (!r.width) return;
       let dx = (clientX - (r.left + r.width / 2)) / (r.width / 2);
       let dy = (clientY - (r.top + r.height / 2)) / (r.height / 2);
@@ -71,93 +93,29 @@ export function createSticks({ intent }) {
       place(dx, dy);
     };
 
-    const release = () => {
-      activeId = null;
-      activeType = null;
-      out.x = 0;
-      out.y = 0;
-      padEl.classList.remove('active');
-      place(0, 0);
-    };
-
-    padEl.addEventListener('pointerdown', (e) => {
-      // A second finger on the same ring is ignored: one thumb, one stick.
-      if (activeId !== null) return;
-      e.preventDefault();
-      activeId = e.pointerId;
-      activeType = e.pointerType;
-      // Capture so a thumb that slides off the ring keeps steering it.
-      try {
-        padEl.setPointerCapture(e.pointerId);
-      } catch (err) {
-        /* a webview without capture still gets the moves over the pad */
-      }
-      padEl.classList.add('active');
-      beginTap(e.clientX, e.clientY);
-      apply(e.clientX, e.clientY);
-    });
-
-    padEl.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== activeId) return;
-      e.preventDefault();
-      apply(e.clientX, e.clientY);
-    });
-
-    const endPointer = (e) => {
-      if (e.pointerId !== activeId) return;
-      // A cancelled pointer is never a tap.
-      if (e.type === 'pointerup') endTap(e.clientX, e.clientY);
-      else tapAt = null;
-      try {
-        padEl.releasePointerCapture(e.pointerId);
-      } catch (err) {
-        /* already released */
-      }
-      release();
-    };
-    padEl.addEventListener('pointerup', endPointer);
-    padEl.addEventListener('pointercancel', endPointer);
-    padEl.addEventListener('lostpointercapture', endPointer);
-
-    // Old engines with no Pointer Events at all still get a working stick.
-    if (!window.PointerEvent) {
-      let touchId = null;
-      padEl.addEventListener(
-        'touchstart',
-        (e) => {
-          e.preventDefault();
-          const t = e.changedTouches[0];
-          if (touchId !== null) return;
-          touchId = t.identifier;
-          padEl.classList.add('active');
-          beginTap(t.clientX, t.clientY);
-          apply(t.clientX, t.clientY);
-        },
-        { passive: false }
-      );
-      padEl.addEventListener(
-        'touchmove',
-        (e) => {
-          if (touchId === null) return;
-          e.preventDefault();
-          for (const t of e.changedTouches) {
-            if (t.identifier === touchId) apply(t.clientX, t.clientY);
-          }
-        },
-        { passive: false }
-      );
-      const endTouch = (e) => {
-        for (const t of e.changedTouches) {
-          if (t.identifier !== touchId) continue;
-          if (e.type === 'touchend') endTap(t.clientX, t.clientY);
-          else tapAt = null;
-          touchId = null;
-          release();
+    zones.push({
+      hit: (x, y) => inRect(el, x, y),
+      start(x, y) {
+        el.classList.add('active');
+        tapAt = { x, y, t: performance.now() };
+        apply(x, y);
+      },
+      move(x, y) {
+        apply(x, y);
+      },
+      end(x, y, cancelled) {
+        if (!cancelled && tapAt) {
+          const still = Math.hypot(x - tapAt.x, y - tapAt.y) < TAP_SLOP;
+          const quick = performance.now() - tapAt.t < TAP_MS;
+          if (still && quick) onTap?.();
         }
-      };
-      padEl.addEventListener('touchend', endTouch);
-      padEl.addEventListener('touchcancel', endTouch);
-    }
+        tapAt = null;
+        out.x = 0;
+        out.y = 0;
+        el.classList.remove('active');
+        place(0, 0);
+      },
+    });
 
     return out;
   }
@@ -168,25 +126,93 @@ export function createSticks({ intent }) {
   // press and holds the direction.
   // -------------------------------------------------------------------------
 
-  for (const [id, name] of [
-    ['btn-up', 'up'],
-    ['btn-down', 'down'],
-  ]) {
+  function buttonZone(id, name) {
     const el = document.getElementById(id);
-    if (!el) continue;
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      held.add(name);
-      intent(name);
+    if (!el) return;
+    zones.push({
+      hit: (x, y) => inRect(el, x, y),
+      start() {
+        el.classList.add('pressed');
+        held.add(name);
+        intent(name);
+      },
+      move() {},
+      end() {
+        el.classList.remove('pressed');
+        held.delete(name);
+      },
     });
-    const release = () => held.delete(name);
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('pointerleave', release);
   }
 
-  const move = makePad('pad-move', { onTap: () => intent('run') });
-  const look = makePad('pad-look');
+  const move = padZone('pad-move', { onTap: () => intent('run') });
+  const look = padZone('pad-look');
+  buttonZone('btn-up', 'up');
+  buttonZone('btn-down', 'down');
+
+  // -------------------------------------------------------------------------
+  // The dispatcher. Capture phase, so it sees the press before anything above
+  // it can swallow it, and it never cares which element the press landed on.
+  // -------------------------------------------------------------------------
+
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      if (mode === 'touch') return;
+      mode = 'pointer';
+      if (grab('p' + e.pointerId, e.clientX, e.clientY)) e.preventDefault();
+    },
+    { capture: true }
+  );
+
+  addEventListener(
+    'pointermove',
+    (e) => {
+      if (mode !== 'pointer') return;
+      drag('p' + e.pointerId, e.clientX, e.clientY);
+    },
+    { capture: true }
+  );
+
+  const dropPointer = (e) => {
+    if (mode !== 'pointer') return;
+    drop('p' + e.pointerId, e.clientX, e.clientY, e.type !== 'pointerup');
+  };
+  addEventListener('pointerup', dropPointer, { capture: true });
+  addEventListener('pointercancel', dropPointer, { capture: true });
+
+  addEventListener(
+    'touchstart',
+    (e) => {
+      if (mode === 'pointer') return;
+      mode = 'touch';
+      for (const t of e.changedTouches) {
+        if (grab('t' + t.identifier, t.clientX, t.clientY)) e.preventDefault();
+      }
+    },
+    { capture: true, passive: false }
+  );
+
+  addEventListener(
+    'touchmove',
+    (e) => {
+      if (mode !== 'touch') return;
+      for (const t of e.changedTouches) {
+        if (!grabs.has('t' + t.identifier)) continue;
+        e.preventDefault();
+        drag('t' + t.identifier, t.clientX, t.clientY);
+      }
+    },
+    { capture: true, passive: false }
+  );
+
+  const dropTouch = (e) => {
+    if (mode !== 'touch') return;
+    for (const t of e.changedTouches) {
+      drop('t' + t.identifier, t.clientX, t.clientY, e.type !== 'touchend');
+    }
+  };
+  addEventListener('touchend', dropTouch, { capture: true });
+  addEventListener('touchcancel', dropTouch, { capture: true });
 
   return { move, look, held };
 }
