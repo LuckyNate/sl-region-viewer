@@ -16,6 +16,12 @@ export function createIntents({ modes, sim, scenery, chat, hud }) {
         // Jumping stands you up first, the way a viewer does.
         if (sim.jump()) modes.setCrouch(false);
         break;
+      // The up arrow jumps, the way a tap of SL's jump key does. Holding it is
+      // handled by the simulation: an arrow still down once you are airborne
+      // takes you off the ground rather than letting you drop.
+      case 'up':
+        if (sim.jump()) modes.setCrouch(false);
+        break;
       // The down arrow crouches on the ground and descends in the air; only the
       // first is a mode change, so the flying case does nothing here.
       case 'down':

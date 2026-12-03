@@ -16,6 +16,8 @@ export const CROUCH_SPEED = 1.6;
 export const FLY_SPEED = 10.0;
 export const GRAVITY = 9.8;
 export const JUMP_SPEED = 4.9;
+// How long the up control has to be held, in the air, before it becomes flight.
+const TAKEOFF_MS = 400;
 
 export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
   const size = meta.size;
@@ -43,6 +45,12 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     moveMag: 0,
     // Set for one frame when a step was stopped by the region edge.
     edgeHit: false,
+    // When the up control went down, so holding it can take you off the ground.
+    upHeldAt: 0,
+    // Set for one frame when a hold turned into flight, or a descent into a
+    // landing; main.js turns the fly button on and off to match.
+    tookOff: false,
+    landed: false,
   };
 
   let currentTile = { gx: meta.handle.gridX, gy: meta.handle.gridY };
@@ -110,6 +118,18 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
   }
 
   function step(dt, { movePad, keys, held, running }) {
+    // SL's jump key is also its fly key: hold it after you leave the ground and
+    // you take off instead of dropping back down. The same is true of the up
+    // arrow on the screen, which is why a tap and a hold mean different things.
+    const upKey = keys.has('Space') || held.has('up');
+    if (upKey && !state.upHeldAt) state.upHeldAt = performance.now();
+    if (!upKey) state.upHeldAt = 0;
+    if (upKey && !agent.fly && !state.grounded && performance.now() - state.upHeldAt > TAKEOFF_MS) {
+      agent.fly = true;
+      agent.vy = 0;
+      state.tookOff = true;
+    }
+
     const flying = agent.fly;
     const speed = flying ? FLY_SPEED : running ? RUN_SPEED : agent.crouch ? CROUCH_SPEED : WALK_SPEED;
 
@@ -150,9 +170,20 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
 
     if (flying) {
       const up = (keys.has('Space') || held.has('up') ? 1 : 0) - (keys.has('KeyC') || held.has('down') ? 1 : 0);
-      agent.pos.z = Math.max(floor + EYE_HEIGHT * 0.1, agent.pos.z + up * speed * dt);
-      agent.vy = 0;
-      state.grounded = false;
+      const next = agent.pos.z + up * speed * dt;
+      if (up < 0 && next <= floor) {
+        // Straight down onto the ground: that is a landing, not a hover a hand's
+        // width above it, so flying ends where your feet do.
+        agent.pos.z = floor;
+        agent.fly = false;
+        agent.vy = 0;
+        state.grounded = true;
+        state.landed = true;
+      } else {
+        agent.pos.z = Math.max(floor + EYE_HEIGHT * 0.1, next);
+        agent.vy = 0;
+        state.grounded = false;
+      }
     } else {
       agent.vy -= GRAVITY * dt;
       agent.pos.z += agent.vy * dt;

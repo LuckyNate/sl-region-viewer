@@ -10,14 +10,26 @@
 export function createModes({ agent, hud, chat, tool, invPanel, movePadEl, crouchEl }) {
   let runQueued = false;
 
-  function toggleFly() {
-    agent.fly = !agent.fly;
+  // Flying is switched by the fly button, but also by holding the up arrow until
+  // you leave the ground and by coming down onto it, so it has to be settable to
+  // a known state rather than only toggled.
+  function setFly(on) {
+    const next = !!on;
+    // Set the button and the crouch even when the state already agrees: taking
+    // off by holding the up arrow is decided in the simulation, which flips the
+    // agent first, and the button still has to catch up with it.
+    const changed = next !== agent.fly;
+    agent.fly = next;
     agent.vy = 0;
-    tool.fly.classList.toggle('on', agent.fly);
+    tool.fly.classList.toggle('on', next);
     // There is no crouching in the air: up there the down arrow is the descent
     // control, so switch the crouch off on the way up.
-    if (agent.fly) setCrouch(false);
-    hud.toast(agent.fly ? 'flying' : 'walking');
+    if (next) setCrouch(false);
+    if (changed) hud.toast(next ? 'flying' : 'walking');
+  }
+
+  function toggleFly() {
+    setFly(!agent.fly);
   }
 
   // Crouch switches on with one press and off with the next, and the down arrow
@@ -64,6 +76,7 @@ export function createModes({ agent, hud, chat, tool, invPanel, movePadEl, crouc
 
   return {
     toggleFly,
+    setFly,
     setCrouch,
     toggleCrouch,
     setRun,
