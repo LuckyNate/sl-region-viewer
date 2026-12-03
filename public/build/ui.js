@@ -39,13 +39,11 @@ const TABS = [
 
 const SPACES = { world: 'World', local: 'Local', reference: 'Reference' };
 
-// The walk sticks are the builder's feet, so they belong to the world and never
-// under the furniture. These are the measurements the band below the tools bar is
-// worked out from, and they match style.css: the pad is a 124px circle and the
-// bottom sheets keep 6px off the screen edge.
-const PAD_SIZE = 124;
-const SHEET_MARGIN = 6;
-const PAD_GAP = 10;
+// How much air the world keeps between itself and the bands its tools are docked
+// in, and the shortest world worth looking at: past this a sheet stops growing
+// and scrolls instead of squeezing the picture away.
+const DOCK_GAP = 6;
+const MIN_WORLD = 180;
 
 function button(text, onclick, id) {
   const b = document.createElement('button');
@@ -160,79 +158,74 @@ export function createBuildUI(cb) {
   root.append(bar, palette, props, menu, hint);
 
   // -------------------------------------------------------------------------
-  // Keeping the sticks out of the furniture.
+  // Docking the tools, never floating them.
   //
-  // The tools bar runs along the top and the palette or property panel rises
-  // from the bottom, which leaves a band of world in between. The sticks are put
-  // in that band: the sheets are capped so the band is never shorter than a pad,
-  // and the pads and arrow buttons are slid up into it whenever a sheet is open.
-  // A pad half behind a palette is a thumb that presses a primitive when it meant
-  // to walk, which is the same bug as a stolen touch, only quieter.
+  // The furniture does not sit over the world: the world's own box is cut short
+  // by the two bands it is docked in (style.css takes --world-top and
+  // --world-bottom off #view), so a palette opening pushes the bottom of the
+  // world up rather than covering it. The sticks then stand on the bottom edge of
+  // what is left, which is where a thumb already is.
+  //
+  // The top band is measured here because only this file knows how many rows the
+  // tool bar wrapped to. The bottom band is the tallest thing docked there: an
+  // open sheet, or the viewer's own tool bar when the builder has none open.
   // -------------------------------------------------------------------------
 
-  let padLift = 0;
-  let banded = false;
+  let docked = false;
   // Sheets that live outside this file — the script list is one — so a panel
-  // built elsewhere still counts towards the band instead of being drawn over a
-  // stick by whoever added it.
+  // built elsewhere is docked like the rest instead of being drawn over the world
+  // by whoever added it.
   const extraSheets = [];
 
-  function keepPadsClear() {
+  function dock() {
     const style = document.body.style;
 
     if (root.hidden) {
-      if (!banded) return;
-      banded = false;
-      padLift = 0;
-      style.setProperty('--build-lift', '0px');
-      style.removeProperty('--build-sheet-max');
+      if (!docked) return;
+      docked = false;
+      style.removeProperty('--world-top');
+      style.removeProperty('--world-bottom');
       style.removeProperty('--build-top');
+      style.removeProperty('--build-sheet-max');
       return;
     }
-    banded = true;
+    docked = true;
 
     const vh = window.innerHeight;
     const tools = bar.getBoundingClientRect();
-    // Read by the hint, so it hangs under the tool rows instead of over the pads.
+    // Read by the hint, so it hangs just inside the top of the world.
     style.setProperty('--build-top', `${Math.round(tools.bottom)}px`);
+    style.setProperty('--world-top', `${Math.round(tools.bottom + DOCK_GAP)}px`);
 
-    // A sheet may use everything under the tools bar except one pad and the air
-    // around it. Short screens get a short sheet, which scrolls, rather than one
-    // that eats the band and leaves the sticks nowhere to stand.
-    const room = vh - tools.bottom - PAD_SIZE - PAD_GAP * 3;
+    // A sheet may use everything under the tool bar except a world worth seeing:
+    // a short screen gets a short sheet, which scrolls, rather than one that
+    // squeezes the picture away.
+    const room = vh - tools.bottom - DOCK_GAP - MIN_WORLD;
     style.setProperty('--build-sheet-max', `${Math.round(Math.max(88, Math.min(vh * 0.52, room)))}px`);
 
     // Both sheets hang off the bottom edge with the same left and right, so where
-    // they are both open they overlap: the taller one is what the sticks clear.
-    const sheet = [palette, props, ...extraSheets]
-      .filter((el) => !el.hidden)
-      .reduce((tallest, el) => Math.max(tallest, el.offsetHeight), 0);
-
-    const pad = document.getElementById('pad-move');
-    // How far the pads already stand off the bottom edge, lift included. The rest
-    // of that number is the stylesheet's business — the tool bar, the keyboard,
-    // the browser's own chrome — so it is measured rather than worked out twice.
-    const standing = pad ? vh - pad.getBoundingClientRect().bottom : SHEET_MARGIN + 52;
-    const natural = Math.max(0, standing - padLift);
-
-    // Clear the tallest open sheet, but never climb into the tools bar: when the
-    // two cannot both be had, the sticks win and the sheet scrolls.
-    const clear = sheet ? Math.max(natural, SHEET_MARGIN + sheet + PAD_GAP) : natural;
-    const ceiling = vh - tools.bottom - PAD_GAP - PAD_SIZE;
-    padLift = Math.max(0, Math.min(clear, Math.max(ceiling, natural)) - natural);
-    style.setProperty('--build-lift', `${Math.round(padLift)}px`);
+    // they are both open they overlap: the tallest one is the band. The viewer's
+    // own tool bar owns that edge whenever no sheet is covering it.
+    let bottom = 0;
+    for (const el of [document.getElementById('tools'), palette, props, ...extraSheets]) {
+      if (!el || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height > 0) bottom = Math.max(bottom, vh - r.top + DOCK_GAP);
+    }
+    style.setProperty('--world-bottom', `${Math.round(bottom)}px`);
   }
 
-  const reband = () => keepPadsClear();
+  const reband = () => dock();
   addEventListener('resize', reband);
   addEventListener('orientationchange', reband);
   window.visualViewport?.addEventListener('resize', reband);
 
   // A sheet that grows or shrinks — a tab with more fields in it, a rotation
   // reflowing its grid, a selection arriving through a door that never called
-  // sync — has to carry the sticks with it, or they end up under it again. The
-  // observer watches the sheets themselves, so no caller can forget.
-  const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(() => keepPadsClear()) : null;
+  // sync — has to carry the world's edge with it, or the tools end up over the
+  // picture again. The observer watches the sheets themselves, so no caller can
+  // forget.
+  const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(() => dock()) : null;
   watcher?.observe(palette);
   watcher?.observe(props);
 
@@ -240,7 +233,7 @@ export function createBuildUI(cb) {
     if (!el || extraSheets.includes(el)) return;
     extraSheets.push(el);
     watcher?.observe(el);
-    keepPadsClear();
+    dock();
   }
 
   // -------------------------------------------------------------------------
@@ -258,7 +251,7 @@ export function createBuildUI(cb) {
       props.hidden = true;
       palette.hidden = true;
     }
-    keepPadsClear();
+    dock();
   }
 
   function sync(state) {
@@ -281,8 +274,8 @@ export function createBuildUI(cb) {
     props.hidden = !(state.propsOpen && records.length > 0);
     if (!props.hidden) renderProps(records);
 
-    // A sheet just opened or closed, so the band under the tools bar changed.
-    keepPadsClear();
+    // A sheet just opened or closed, so the bands the world is cut by changed.
+    dock();
   }
 
   // -------------------------------------------------------------------------
@@ -374,17 +367,17 @@ export function createBuildUI(cb) {
     records = sel;
     if (!sel.length) {
       props.hidden = true;
-      keepPadsClear();
+      dock();
       return;
     }
     props.hidden = false;
     renderProps(sel);
-    keepPadsClear();
+    dock();
   }
 
   function hideProps() {
     props.hidden = true;
-    keepPadsClear();
+    dock();
   }
 
   function showMenu(items) {

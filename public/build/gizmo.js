@@ -9,7 +9,7 @@ import { AXIS } from './model.js';
 // Handles are hit-tested against generous invisible geometry: the visible arrow is
 // thin, the thing your finger has to find is not.
 //
-// The drag maths live here too, so that a transform is a few vectors and an
+// The drag maths lives here too, so that a transform is a few vectors and an
 // angle rather than a subject the editor has to be an expert in.
 // ---------------------------------------------------------------------------
 
@@ -56,7 +56,11 @@ function addHit(group, geometry, handle, position) {
   return m;
 }
 
-export function createGizmo({ scene }) {
+export function createGizmo({ scene, viewRect }) {
+  // A handle's place on the glass is measured against the world's box, which is
+  // the window minus the bands the tools are docked in. A finger's own coordinates
+  // are the same space, so a drag and the handle agree even when the world has
+  // been pushed up by an open palette.
   const group = new THREE.Group();
   group.name = 'gizmo';
   group.visible = false;
@@ -117,7 +121,7 @@ export function createGizmo({ scene }) {
   }
 
   // --- rotate ---------------------------------------------------------------
-  
+
   function buildRotate() {
     for (const name of ['x', 'y', 'z']) {
       const a = AXIS[name];
@@ -134,7 +138,7 @@ export function createGizmo({ scene }) {
     addHit(group, new THREE.SphereGeometry(0.2, 12, 10), free);
   }
 
-  // --- scale ---------------------------------------------------------------
+  // --- scale ----------------------------------------------------------------
 
   function buildScale() {
     const cube = (size, color, handle, pos) => {
@@ -316,9 +320,10 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     // its own plane and the maths falls apart. So a ring is turned by the angle
     // of the finger around the gizmo on screen, which works from every angle.
     const p = origin.clone().project(camera);
+    const box = viewRect();
     drag.screenCentre = {
-      x: (p.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-p.y * 0.5 + 0.5) * window.innerHeight,
+      x: box.left + (p.x * 0.5 + 0.5) * box.width,
+      y: box.top + (-p.y * 0.5 + 0.5) * box.height,
     };
     const s = screen || drag.screenCentre;
     drag.screen0 = Math.atan2(-(s.y - drag.screenCentre.y), s.x - drag.screenCentre.x);
