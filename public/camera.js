@@ -67,6 +67,12 @@ export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }
     agent.pitch = state.pitch;
   }
 
+  // One step of turning, for the arrow that swings you where you stand: the
+  // same yaw the stick drives, applied once instead of held.
+  function turnBy(radians) {
+    state.yaw += radians;
+  }
+
   function update(dt, eye) {
     const eyeZ = agent.pos.z + eye;
 
@@ -104,5 +110,5 @@ export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }
     camera.lookAt(eyePoint);
   }
 
-  return { state, update, turn, zoom, setDist };
+  return { state, update, turn, turnBy, zoom, setDist };
 }
