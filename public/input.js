@@ -1,5 +1,5 @@
 import { clamp } from './coords.js';
-import { createSticks } from './sticks.js';
+import { createControls } from './controls.js';
 
 // ---------------------------------------------------------------------------
 // The screen interaction layer.
@@ -7,12 +7,13 @@ import { createSticks } from './sticks.js';
 // Everything you can touch or type that is not a pad lives here: dragging the
 // view, pinching, the keyboard, and the two pieces of screen furniture that
 // exist because of a phone — the strip a floating browser chrome takes, and the
-// soft keyboard. The pads and arrow buttons are their own module, sticks.js.
+// soft keyboard. The pads and arrow buttons are their own module, controls.js.
 //
 // It reports, it does not act. main.js reads the deflection objects, drains the
 // intents and decides what a press means, so a gesture can be changed without
 // touching the viewer, and the viewer can be reasoned about with no DOM events
-// in it at all.
+// in it at all. What this layer reports reaches the view only through camera.js:
+// turning and zooming are decided there, and nowhere else.
 // ---------------------------------------------------------------------------
 
 export function createInput({ canvas, startEl }) {
@@ -228,7 +229,7 @@ export function createInput({ canvas, startEl }) {
   // ready to take touches.
   // -------------------------------------------------------------------------
 
-  const sticks = createSticks({
+  const controls = createControls({
     onPress: (name) => {
       // An arrow acts on the press, so one press always does something even if
       // the finger never lifts the way the system expected.
@@ -243,9 +244,9 @@ export function createInput({ canvas, startEl }) {
   });
 
   return {
-    move: sticks.move,
-    look: sticks.look,
-    held: sticks.held,
+    move: controls.move,
+    look: controls.look,
+    held: controls.held,
     keys,
     takePinch() {
       const p = pinch;
