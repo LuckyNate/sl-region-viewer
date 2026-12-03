@@ -2,7 +2,7 @@
 
 A walkable Second Life region prototype that runs in a phone browser, Android
 first, with no bundler and no dependencies. One region tile of terrain and water,
-a first-person avatar you can walk, crouch, run or fly, local chat, a region map,
+an avatar you can walk, crouch, run or fly, local chat, a region map,
 and a save journal that keeps your position between visits.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
@@ -32,7 +32,8 @@ one; the keyboard is there for the desktop tests.
 | --- | --- | --- |
 | walk | left stick | W A S D |
 | run | tap the left stick, then move | Shift |
-| look | right stick, or drag the view | mouse drag |
+| turn | right stick | mouse drag (orbits instead) |
+| orbit the camera | drag the view | mouse drag |
 | jump / rise | ↑ | Space |
 | crouch on / off | ↓ | C |
 | descend (while flying) | ↓ | C |
@@ -45,6 +46,16 @@ RUN, and pushing the stick now runs. Tap it again to walk. Crouch works the same
 way: one press crouches, the next stands you up, and the down arrow stays lit
 while you are down. Jumping stands you up. Taking off clears the crouch, and up
 there the same arrow descends.
+
+The camera is Second Life's default view rather than a shooter camera: it sits
+behind the avatar, and moving pulls it back behind you, so drag to orbit is a
+temporary look and the stick is what turns you. Its height follows the crouch,
+and it lifts off the ground and out of the water instead of clipping through.
+The body in front of it is a capsule with a head, a chest panel and a stripe down
+its back, so the facing reads from any angle while there is no avatar mesh yet.
+
+Mouselook (`M` in SL) and the scroll-wheel zoom are not wired up yet: the whole
+view is the third-person one for now, which is what makes the body worth having.
 
 The tool bar along the bottom holds **chat**, **people**, **inventory**, **map**
 and **fly**. Chat opens an input and the keyboard together and puts both away
@@ -81,6 +92,10 @@ place, so the movement maths never has to think about it.
 - Chat shows only your own lines, because nothing is listening to a sim.
 - Saving assumes one client. Two clients on one region share a journal with no
   ownership.
+- The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
+  animation, and the crouch is a small squash rather than a pose.
+- No mouselook and no camera zoom, so a viewer cannot yet switch to the avatar's
+  own eyes or pull the camera in and out the way SL does.
 - The keyboard map is first-person-shooter shaped (A/D strafe, Shift run, Space
   jump) rather than Second Life's, and is deliberately not being touched while
   the phone is the only thing being tested.
