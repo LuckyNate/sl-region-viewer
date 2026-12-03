@@ -6,46 +6,78 @@
 // camera is, and does not decide what a button means. main.js reads the pads
 // every frame, and input.js turns the arrows into intents.
 //
-// The presses are hit-tested here, at the window, against the rectangles of the
-// controls rather than listened for on the controls themselves. Two rounds of
-// "the sticks are there but dead" on a device whose events would not reach the
-// elements is enough: if a press arrives at the page at all, and it lands inside
-// a stick or a button, this drives it. Both event families are accepted — a
-// webview may deliver pointers, or only touches — and whichever one turns up
-// first owns the session, so nothing is handled twice.
+// Presses are hit-tested here at the window, against the rectangles of the
+// controls, not listened for on the controls themselves: a press that lands
+// inside a stick or a button works no matter which element receives it.
+//
+// Both event families are accepted, separately for the beginning and the rest
+// of a press. Touch events and pointer events describe the same finger, and a
+// webview may send one family for the press and another while it moves, or only
+// one of them at all — that is a stick that lights up and never moves. So a
+// finger is tracked by every name the page gives it, and the stick follows
+// whichever name moves.
 // ---------------------------------------------------------------------------
 
 export function createSticks({ intent }) {
   // 'up' and 'down' while an arrow button is held; read by the viewer.
   const held = new Set();
 
+  // Each control. `grab` is the finger holding it: every name that finger has
+  // shown up under, plus where and when it landed.
   const zones = [];
-  // Which control each finger is holding, by 'p<pointerId>' or 't<touchId>'.
-  const grabs = new Map();
-  // 'pointer' or 'touch' once something has actually been pressed.
-  let mode = null;
 
   const zoneAt = (x, y) => zones.find((z) => z.hit(x, y)) || null;
+  const zoneOf = (key) => zones.find((z) => z.grab && z.grab.keys.has(key)) || null;
 
-  const grab = (key, x, y) => {
-    if (grabs.has(key)) return false;
-    const zone = zoneAt(x, y);
-    if (!zone) return false;
-    grabs.set(key, zone);
+  const family = (key) => key[0]; // 'p' for pointer, 't' for touch
+
+  const endZone = (zone, x, y, cancelled) => {
+    const ended = zone.grab;
+    zone.grab = null;
+    zone.end(x, y, cancelled, ended);
+  };
+
+  const grab = (zone, key, x, y) => {
+    if (zone.grab) {
+      // A press already holds this control. If it came from the other family it
+      // is a previous gesture whose end never arrived: take the control over
+      // rather than staying stuck on it. Two fingers of one family are just one
+      // more name on the same press.
+      const stale = [...zone.grab.keys].every((held) => family(held) !== family(key));
+      if (!stale) {
+        zone.grab.keys.add(key);
+        return;
+      }
+      endZone(zone, zone.grab.x, zone.grab.y, true);
+    }
+    zone.grab = { keys: new Set([key]), x, y, t: performance.now() };
     zone.start(x, y);
-    return true;
   };
 
-  const drag = (key, x, y) => {
-    const zone = grabs.get(key);
-    if (zone) zone.move(x, y);
+  const follow = (key, x, y) => {
+    // Movement may arrive under a different name than the press did, so a move
+    // with no name of its own still drives whichever control is held under it.
+    const zone = zoneOf(key) || zoneAt(x, y);
+    if (zone && zone.grab) zone.move(x, y);
   };
 
-  const drop = (key, x, y, cancelled) => {
-    const zone = grabs.get(key);
-    if (!zone) return;
-    grabs.delete(key);
-    zone.end(x, y, cancelled);
+  const release = (key, x, y, cancelled) => {
+    const zone = zoneOf(key) || zoneAt(x, y);
+    if (!zone || !zone.grab) return;
+    // Whichever family reports the end first lets the control go. Waiting for
+    // every name to end would leave a stick held forever whenever the press and
+    // the release arrive under different names, which is the whole reason this
+    // file exists in this shape.
+    const tracked = zone.grab.keys.has(key);
+    const sameFamilyHeld = [...zone.grab.keys].some((name) => family(name) === family(key));
+    if (!tracked && sameFamilyHeld) return;
+    endZone(zone, x, y, cancelled);
+  };
+
+  const reset = () => {
+    for (const zone of zones) {
+      if (zone.grab) endZone(zone, zone.grab.x, zone.grab.y, true);
+    }
   };
 
   const inRect = (el, x, y) => {
@@ -70,7 +102,6 @@ export function createSticks({ intent }) {
     // gesture has to be told apart from a short push of the stick.
     const TAP_MS = 280;
     const TAP_SLOP = 12;
-    let tapAt = null;
 
     const place = (dx, dy) => {
       if (!knobEl) return;
@@ -95,21 +126,20 @@ export function createSticks({ intent }) {
 
     zones.push({
       hit: (x, y) => inRect(el, x, y),
+      grab: null,
       start(x, y) {
         el.classList.add('active');
-        tapAt = { x, y, t: performance.now() };
         apply(x, y);
       },
       move(x, y) {
         apply(x, y);
       },
-      end(x, y, cancelled) {
-        if (!cancelled && tapAt) {
-          const still = Math.hypot(x - tapAt.x, y - tapAt.y) < TAP_SLOP;
-          const quick = performance.now() - tapAt.t < TAP_MS;
+      end(x, y, cancelled, ended) {
+        if (!cancelled && ended) {
+          const still = Math.hypot(x - ended.x, y - ended.y) < TAP_SLOP;
+          const quick = performance.now() - ended.t < TAP_MS;
           if (still && quick) onTap?.();
         }
-        tapAt = null;
         out.x = 0;
         out.y = 0;
         el.classList.remove('active');
@@ -131,6 +161,7 @@ export function createSticks({ intent }) {
     if (!el) return;
     zones.push({
       hit: (x, y) => inRect(el, x, y),
+      grab: null,
       start() {
         el.classList.add('pressed');
         held.add(name);
@@ -150,16 +181,17 @@ export function createSticks({ intent }) {
   buttonZone('btn-down', 'down');
 
   // -------------------------------------------------------------------------
-  // The dispatcher. Capture phase, so it sees the press before anything above
-  // it can swallow it, and it never cares which element the press landed on.
+  // The dispatcher. Capture phase, so it sees a press before anything above it
+  // can swallow it, and it never cares which element the press landed on.
   // -------------------------------------------------------------------------
 
   addEventListener(
     'pointerdown',
     (e) => {
-      if (mode === 'touch') return;
-      mode = 'pointer';
-      if (grab('p' + e.pointerId, e.clientX, e.clientY)) e.preventDefault();
+      const zone = zoneAt(e.clientX, e.clientY);
+      if (!zone) return;
+      e.preventDefault();
+      grab(zone, 'p' + e.pointerId, e.clientX, e.clientY);
     },
     { capture: true }
   );
@@ -167,15 +199,15 @@ export function createSticks({ intent }) {
   addEventListener(
     'pointermove',
     (e) => {
-      if (mode !== 'pointer') return;
-      drag('p' + e.pointerId, e.clientX, e.clientY);
+      // A mouse only drives the sticks while a button is down.
+      if (e.pointerType === 'mouse' && e.buttons === 0) return;
+      follow('p' + e.pointerId, e.clientX, e.clientY);
     },
     { capture: true }
   );
 
   const dropPointer = (e) => {
-    if (mode !== 'pointer') return;
-    drop('p' + e.pointerId, e.clientX, e.clientY, e.type !== 'pointerup');
+    release('p' + e.pointerId, e.clientX, e.clientY, e.type !== 'pointerup');
   };
   addEventListener('pointerup', dropPointer, { capture: true });
   addEventListener('pointercancel', dropPointer, { capture: true });
@@ -183,10 +215,11 @@ export function createSticks({ intent }) {
   addEventListener(
     'touchstart',
     (e) => {
-      if (mode === 'pointer') return;
-      mode = 'touch';
       for (const t of e.changedTouches) {
-        if (grab('t' + t.identifier, t.clientX, t.clientY)) e.preventDefault();
+        const zone = zoneAt(t.clientX, t.clientY);
+        if (!zone) continue;
+        e.preventDefault();
+        grab(zone, 't' + t.identifier, t.clientX, t.clientY);
       }
     },
     { capture: true, passive: false }
@@ -195,24 +228,24 @@ export function createSticks({ intent }) {
   addEventListener(
     'touchmove',
     (e) => {
-      if (mode !== 'touch') return;
       for (const t of e.changedTouches) {
-        if (!grabs.has('t' + t.identifier)) continue;
-        e.preventDefault();
-        drag('t' + t.identifier, t.clientX, t.clientY);
+        if (zoneOf('t' + t.identifier)) e.preventDefault();
+        follow('t' + t.identifier, t.clientX, t.clientY);
       }
     },
     { capture: true, passive: false }
   );
 
   const dropTouch = (e) => {
-    if (mode !== 'touch') return;
     for (const t of e.changedTouches) {
-      drop('t' + t.identifier, t.clientX, t.clientY, e.type !== 'touchend');
+      release('t' + t.identifier, t.clientX, t.clientY, e.type !== 'touchend');
     }
   };
   addEventListener('touchend', dropTouch, { capture: true });
   addEventListener('touchcancel', dropTouch, { capture: true });
+
+  // Nothing may stay held if the page loses focus mid-press.
+  addEventListener('blur', reset);
 
   return { move, look, held };
 }
