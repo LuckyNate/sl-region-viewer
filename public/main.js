@@ -29,9 +29,10 @@ function toThree(p, out = _out) {
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const startEl = $('start');
-const coordsEl = $('coords');
-const statsEl = $('stats');
-const saveEl = $('save');
+// Position, bearing, frame rate and save state all read out in the map chip, so
+// nothing is printed twice.
+const mapStatsEl = $('mapstats');
+const saveEl = $('mapsave');
 const edgeEl = $('edge-note');
 const toastEl = $('toast');
 
@@ -1018,14 +1019,15 @@ function frame() {
     drawMap();
   }
 
+  // One readout, in the map chip: where you are, which way you face, how the
+  // frame rate is doing and whether your position has been written yet.
   if (now - hudAt > 120) {
     hudAt = now;
     const p = agent.pos;
-    coordsEl.textContent = `<${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}>`;
     const ago = lastSavedAt ? `${Math.round((Date.now() - lastSavedAt) / 1000)}s ago` : 'not yet';
     const bearing = Math.round((((agent.yaw * 180) / Math.PI) % 360 + 360) % 360);
-    mapMetaEl.textContent = `x ${p.x.toFixed(1)} · y ${p.y.toFixed(1)} · facing ${bearing}°`;
-    statsEl.textContent = `region ${meta.handle.gridX}-${meta.handle.gridY} · ${fps} fps · ${agent.fly ? 'fly' : 'walk'}`;
+    mapMetaEl.textContent = `x ${p.x.toFixed(1)} · y ${p.y.toFixed(1)} · z ${p.z.toFixed(1)} · facing ${bearing}°`;
+    mapStatsEl.textContent = `${fps} fps · ${agent.fly ? 'fly' : 'walk'}`;
     saveEl.textContent = saving ? 'saving…' : `saved ${ago}`;
   }
 
