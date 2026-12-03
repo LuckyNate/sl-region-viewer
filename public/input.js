@@ -77,87 +77,116 @@ export function createInput({ canvas, startEl }) {
 
   // -------------------------------------------------------------------------
   // Dragging the view, and pinching it.
+  //
+  // Pointer Events, not Touch Events: a phone reports a thumb as a pointer with
+  // pointerType 'touch', a mouse as 'mouse', and a webview that never delivers
+  // touch events still delivers these. One pointer down is a look, two are a
+  // pinch, and a stick owns its own pointer so it never appears here.
   // -------------------------------------------------------------------------
 
+  // Every pointer down on the world, by id: { x, y }.
+  const pointers = new Map();
   let dragging = false;
   let lookPrev = null;
   let twoFinger = false;
   let pinchSpacing = 0;
 
-  canvas.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    lookPrev = { x: e.clientX, y: e.clientY };
-    // Touching the world means you are done talking.
-    intent('tap-world');
-  });
-
-  addEventListener('pointerup', () => {
-    dragging = false;
-    lookPrev = null;
-  });
-
-  addEventListener('pointercancel', () => {
-    dragging = false;
-    lookPrev = null;
-  });
-
-  addEventListener('pointermove', (e) => {
-    if (!dragging || !lookPrev || twoFinger) return;
-    drag = { dx: drag.dx + (e.clientX - lookPrev.x), dy: drag.dy + (e.clientY - lookPrev.y) };
-    lookPrev = { x: e.clientX, y: e.clientY };
-  });
-
-  const spacing = (touches) => {
-    const [a, b] = touches;
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const spacing = () => {
+    const [a, b] = [...pointers.values()];
+    if (!a || !b) return 0;
+    return Math.hypot(a.x - b.x, a.y - b.y);
   };
-
-  canvas.addEventListener(
-    'touchstart',
-    (e) => {
-      if (e.touches.length < 2) return;
-      e.preventDefault();
-      // Two fingers are a zoom, not a look: drop any drag in progress so the
-      // view does not swing while the fingers spread.
-      twoFinger = true;
-      dragging = false;
-      lookPrev = null;
-      pinchSpacing = spacing(e.touches);
-    },
-    { passive: false }
-  );
-
-  canvas.addEventListener(
-    'touchmove',
-    (e) => {
-      if (e.touches.length < 2) return;
-      e.preventDefault();
-      const now = spacing(e.touches);
-      if (pinchSpacing > 0 && now > 0) pinch *= now / pinchSpacing;
-      pinchSpacing = now;
-    },
-    { passive: false }
-  );
 
   const endPinch = () => {
     twoFinger = false;
     pinchSpacing = 0;
   };
-  canvas.addEventListener('touchend', (e) => {
-    if (e.touches.length < 2) endPinch();
+
+  canvas.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // Touching the world means you are done talking.
+    intent('tap-world');
+    if (pointers.size >= 2) {
+      // Two fingers are a zoom, not a look: drop any drag in progress so the
+      // view does not swing while the fingers spread.
+      twoFinger = true;
+      dragging = false;
+      lookPrev = null;
+      pinchSpacing = spacing();
+      return;
+    }
+    dragging = true;
+    lookPrev = { x: e.clientX, y: e.clientY };
   });
-  canvas.addEventListener('touchcancel', endPinch);
 
-  // Desktop: the wheel is the same gesture as a pinch, and it is how SL zooms.
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      pinch *= Math.exp(-e.deltaY * 0.0018);
-    },
-    { passive: false }
-  );
+  addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size >= 2) {
+      twoFinger = true;
+      dragging = false;
+      lookPrev = null;
+      const now = spacing();
+      if (pinchSpacing > 0 && now > 0) pinch *= now / pinchSpacing;
+      pinchSpacing = now;
+      return;
+    }
+    if (!dragging || !lookPrev) return;
+    drag = { dx: drag.dx + (e.clientX - lookPrev.x), dy: drag.dy + (e.clientY - lookPrev.y) };
+    lookPrev = { x: e.clientX, y: e.clientY };
+  });
 
+  const releasePointer = (e) => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size < 2) endPinch();
+    if (pointers.size === 0) {
+      dragging = false;
+      lookPrev = null;
+      return;
+    }
+    // One finger left after a pinch: it starts a drag from where it is now.
+    const [only] = pointers.values();
+    dragging = true;
+    lookPrev = { x: only.x, y: only.y };
+  };
+  addEventListener('pointerup', releasePointer);
+  addEventListener('pointercancel', releasePointer);
+
+  // Old engines with no Pointer Events at all keep the touch path, so a pinch
+  // still works there.
+  if (!window.PointerEvent) {
+    const touchSpacing = (touches) => {
+      const [a, b] = touches;
+      return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    };
+    canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length < 2) return;
+        e.preventDefault();
+        twoFinger = true;
+        dragging = false;
+        lookPrev = null;
+        pinchSpacing = touchSpacing(e.touches);
+      },
+      { passive: false }
+    );
+    canvas.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length < 2) return;
+        e.preventDefault();
+        const now = touchSpacing(e.touches);
+        if (pinchSpacing > 0 && now > 0) pinch *= now / pinchSpacing;
+        pinchSpacing = now;
+      },
+      { passive: false }
+    );
+    canvas.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) endPinch();
+    });
+    canvas.addEventListener('touchcancel', endPinch);
+  }
   // -------------------------------------------------------------------------
   // Keyboard. Movement keys are read as state; the rest are presses, and are
   // reported like any other intent.
