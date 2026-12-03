@@ -314,6 +314,10 @@ export function createBuildUI(cb) {
     hint.hidden = false;
   }
 
+  function hideHint() {
+    hint.hidden = true;
+  }
+
   function toastPrim(type) {
     showHint(`${primLabel(type)} — tap the world to place`);
     setTimeout(() => {
@@ -329,6 +333,7 @@ export function createBuildUI(cb) {
     showMenu,
     hideMenu,
     showHint,
+    hideHint,
     toastPrim,
     get tab() {
       return currentTab;
