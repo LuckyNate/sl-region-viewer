@@ -39,6 +39,14 @@ const TABS = [
 
 const SPACES = { world: 'World', local: 'Local', reference: 'Reference' };
 
+// The walk sticks are the builder's feet, so they belong to the world and never
+// under the furniture. These are the measurements the band below the tools bar is
+// worked out from, and they match style.css: the pad is a 124px circle and the
+// bottom sheets keep 6px off the screen edge.
+const PAD_SIZE = 124;
+const SHEET_MARGIN = 6;
+const PAD_GAP = 10;
+
 function button(text, onclick, id) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -132,7 +140,7 @@ export function createBuildUI(cb) {
     propsHead.append(b);
     tabButtons.set(id, b);
   }
-  const propsClose = button('×', () => cb.onPropsClose());
+  const propsClose = button('\u00d7', () => cb.onPropsClose());
   propsHead.append(propsClose);
 
   const propsBody = document.createElement('div');
@@ -152,6 +160,81 @@ export function createBuildUI(cb) {
   root.append(bar, palette, props, menu, hint);
 
   // -------------------------------------------------------------------------
+  // Keeping the sticks out of the furniture.
+  //
+  // The tools bar runs along the top and the palette or property panel rises
+  // from the bottom, which leaves a band of world in between. The sticks are put
+  // in that band: the sheets are capped so the band is never shorter than a pad,
+  // and the pads and arrow buttons are slid up into it whenever a sheet is open.
+  // A pad half behind a palette is a thumb that presses a primitive when it meant
+  // to walk, which is the same bug as a stolen touch, only quieter.
+  // -------------------------------------------------------------------------
+
+  let padLift = 0;
+  let banded = false;
+
+  function keepPadsClear() {
+    const style = document.body.style;
+
+    if (root.hidden) {
+      if (!banded) return;
+      banded = false;
+      padLift = 0;
+      style.setProperty('--build-lift', '0px');
+      style.removeProperty('--build-sheet-max');
+      style.removeProperty('--build-top');
+      return;
+    }
+    banded = true;
+
+    const vh = window.innerHeight;
+    const tools = bar.getBoundingClientRect();
+    // Read by the hint, so it hangs under the tool rows instead of over the pads.
+    style.setProperty('--build-top', `${Math.round(tools.bottom)}px`);
+
+    // A sheet may use everything under the tools bar except one pad and the air
+    // around it. Short screens get a short sheet, which scrolls, rather than one
+    // that eats the band and leaves the sticks nowhere to stand.
+    const room = vh - tools.bottom - PAD_SIZE - PAD_GAP * 3;
+    style.setProperty('--build-sheet-max', `${Math.round(Math.max(88, Math.min(vh * 0.52, room)))}px`);
+
+    // Both sheets hang off the bottom edge with the same left and right, so where
+    // they are both open they overlap: the taller one is what the sticks clear.
+    const sheet = [palette, props]
+      .filter((el) => !el.hidden)
+      .reduce((tallest, el) => Math.max(tallest, el.offsetHeight), 0);
+
+    const pad = document.getElementById('pad-move');
+    // How far the pads already stand off the bottom edge, lift included. The rest
+    // of that number is the stylesheet's business \u2014 the tool bar, the keyboard,
+    // the browser's own chrome \u2014 so it is measured rather than worked out twice.
+    const standing = pad ? vh - pad.getBoundingClientRect().bottom : SHEET_MARGIN + 52;
+    const natural = Math.max(0, standing - padLift);
+
+    // Clear the tallest open sheet, but never climb into the tools bar: when the
+    // two cannot both be had, the sticks win and the sheet scrolls.
+    const clear = sheet ? Math.max(natural, SHEET_MARGIN + sheet + PAD_GAP) : natural;
+    const ceiling = vh - tools.bottom - PAD_GAP - PAD_SIZE;
+    padLift = Math.max(0, Math.min(clear, Math.max(ceiling, natural)) - natural);
+    style.setProperty('--build-lift', `${Math.round(padLift)}px`);
+  }
+
+  const reband = () => keepPadsClear();
+  addEventListener('resize', reband);
+  addEventListener('orientationchange', reband);
+  window.visualViewport?.addEventListener('resize', reband);
+
+  // A sheet that grows or shrinks \u2014 a tab with more fields in it, a rotation
+  // reflowing its grid, a selection arriving through a door that never called
+  // sync \u2014 has to carry the sticks with it, or they end up under it again. The
+  // observer watches the sheets themselves, so no caller can forget.
+  if (typeof ResizeObserver === 'function') {
+    const watcher = new ResizeObserver(() => keepPadsClear());
+    watcher.observe(palette);
+    watcher.observe(props);
+  }
+
+  // -------------------------------------------------------------------------
   // State, printed back.
   // -------------------------------------------------------------------------
 
@@ -166,6 +249,7 @@ export function createBuildUI(cb) {
       props.hidden = true;
       palette.hidden = true;
     }
+    keepPadsClear();
   }
 
   function sync(state) {
@@ -173,7 +257,7 @@ export function createBuildUI(cb) {
     for (const [id, b] of modButtons) b.classList.toggle('on', !!state.modifiers[id]);
     spaceBtn.textContent = SPACES[state.space] || 'World';
     snapBtn.textContent = state.modifiers.snap
-      ? `Snap ${state.snap.translate} m · ${state.snap.rotate}° · ${state.snap.scale} m`
+      ? `Snap ${state.snap.translate} m \u00b7 ${state.snap.rotate}\u00b0 \u00b7 ${state.snap.scale} m`
       : 'Snap off';
     snapBtn.classList.toggle('on', !!state.modifiers.snap);
     undoBtn.disabled = !state.canUndo;
@@ -187,6 +271,9 @@ export function createBuildUI(cb) {
 
     props.hidden = !(state.propsOpen && records.length > 0);
     if (!props.hidden) renderProps(records);
+
+    // A sheet just opened or closed, so the band under the tools bar changed.
+    keepPadsClear();
   }
 
   // -------------------------------------------------------------------------
@@ -278,14 +365,17 @@ export function createBuildUI(cb) {
     records = sel;
     if (!sel.length) {
       props.hidden = true;
+      keepPadsClear();
       return;
     }
     props.hidden = false;
     renderProps(sel);
+    keepPadsClear();
   }
 
   function hideProps() {
     props.hidden = true;
+    keepPadsClear();
   }
 
   function showMenu(items) {
@@ -319,7 +409,7 @@ export function createBuildUI(cb) {
   }
 
   function toastPrim(type) {
-    showHint(`${primLabel(type)} — tap the world to place`);
+    showHint(`${primLabel(type)} \u2014 tap the world to place`);
     setTimeout(() => {
       if (hint.textContent.startsWith(primLabel(type))) hint.hidden = true;
     }, 1600);

@@ -120,7 +120,9 @@ body.build-mode #invpanel {
   left: 6px;
   right: 6px;
   bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-  max-height: 52vh;
+  /* ui.js measures the band between the tools bar and the sticks and caps the
+     sheets to fit it, so a sheet scrolls rather than covering a pad. */
+  max-height: var(--build-sheet-max, 52vh);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -232,7 +234,9 @@ body.build-mode #invpanel {
 #build-hint {
   position: absolute;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  /* Under the tool rows, over the world: the readout is watched during a drag,
+     and the bottom band belongs to the sticks. */
+  top: calc(var(--build-top, 62px) + 8px);
   transform: translateX(-50%);
   padding: 5px 10px;
   border-radius: 8px;
@@ -263,4 +267,14 @@ body.build-mode #invpanel {
 body.build-mode #btns,
 body.build-mode #pad-move {
   opacity: 0.35;
+}
+
+/* The sticks stand in the band of world between the tools bar and the bottom
+   sheets: ui.js measures it and sets --build-lift, and they slide up into it
+   rather than sitting under a palette. A transform, not a `bottom`, because the
+   pads already animate their bottom for the keyboard and the chat bar, and a
+   position still in flight is a position the measurement would get wrong. */
+body.build-mode .pad,
+body.build-mode #btns {
+  transform: translateY(calc(var(--build-lift, 0px) * -1));
 }
