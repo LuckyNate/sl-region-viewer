@@ -20,6 +20,12 @@ const FLY_SPEED = 10.0;
 const GRAVITY = 9.8;
 const JUMP_SPEED = 4.9;
 
+// Third person camera, the way SL's default view works: parked behind the
+// avatar, orbitable by dragging, and pulled back there by movement.
+const CAM_DISTANCE = 4.2;
+const PITCH_MIN = -0.45;
+const PITCH_MAX = 1.15;
+
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // sl (x, y, z) -> three (x, z, -y)
@@ -291,13 +297,63 @@ bounds.position.copy(toThree({ x: size / 2, y: size / 2, z: 45 }, new THREE.Vect
 scene.add(bounds);
 
 // ---------------------------------------------------------------------------
+// Avatar stand-in
+//
+// There is no avatar mesh yet, and a third person camera cannot be judged
+// without a body to stand behind, so the agent is a capsule with a head and a
+// nose showing which way it faces. Its height comes from the same numbers the
+// camera and the crouch already use.
+// ---------------------------------------------------------------------------
+
+const _camTarget = new THREE.Vector3();
+const avatar = new THREE.Group();
+const cam = { orbit: 0 };
+{
+  const bodyMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#aadbd0'), roughness: 0.75, metalness: 0.05 });
+  const headMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#f4fbf9'), roughness: 0.6 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#2f5f59'), roughness: 0.85 });
+
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.95, 8, 20), bodyMat);
+  body.position.y = 0.3 + 0.95 / 2;
+  body.castShadow = true;
+  avatar.add(body);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), headMat);
+  head.position.y = 0.3 + 0.95 + 0.3 + 0.02;
+  head.castShadow = true;
+  avatar.add(head);
+
+  // A nose and a chest panel, so the facing reads from every camera angle.
+  // Without them a capsule looks the same from behind as from the front, and
+  // orbiting the camera proves nothing.
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 12), bodyMat);
+  nose.rotation.x = -Math.PI / 2;
+  nose.position.set(0, 0.3 + 0.95 + 0.26, -0.22);
+  avatar.add(nose);
+
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.08), trimMat);
+  chest.position.set(0, 0.3 + 0.95 + 0.18, -0.27);
+  chest.castShadow = true;
+  avatar.add(chest);
+
+  // A stripe down the back, so "behind the avatar" is its own view.
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.06), trimMat);
+  stripe.position.set(0, 0.3 + 0.95 - 0.1, 0.29);
+  avatar.add(stripe);
+
+  scene.add(avatar);
+}
+
+// ---------------------------------------------------------------------------
 // Agent
 // ---------------------------------------------------------------------------
 
 const agent = {
   pos: { x: meta.spawn.x, y: meta.spawn.y, z: 0 },
   yaw: Math.PI,
-  pitch: -0.04,
+  // Positive pitch lifts the camera above the avatar, so the default looks down
+  // at it from just behind its shoulders.
+  pitch: 0.22,
   vy: 0,
   fly: false,
   // Crouch is a mode you switch on and off, not a button you hold down.
@@ -315,7 +371,7 @@ if (saved && saved.agent) {
     agent.pos.z = a.z;
     agent.yaw = Number.isFinite(a.yaw) ? a.yaw : agent.yaw;
     // Journal data is input, not gospel: keep a restored view inside sane limits.
-    agent.pitch = Number.isFinite(a.pitch) ? clamp(a.pitch, -1.2, 1.2) : agent.pitch;
+    agent.pitch = Number.isFinite(a.pitch) ? clamp(a.pitch, PITCH_MIN, PITCH_MAX) : agent.pitch;
     agent.fly = !!a.fly;
     restored = true;
   }
@@ -341,6 +397,8 @@ if (!restored) {
 
 let grounded = false;
 let dragging = false;
+// How hard the sticks are pushing, so the camera knows when you are moving.
+let moveMag = 0;
 
 const keys = new Set();
 
@@ -677,8 +735,10 @@ addEventListener('pointercancel', () => {
 
 addEventListener('pointermove', (e) => {
   if (!dragging || !lookPrev) return;
-  agent.yaw += (e.clientX - lookPrev.x) * CLICK_SENS;
-  agent.pitch = clamp(agent.pitch - (e.clientY - lookPrev.y) * CLICK_SENS, -1.45, 1.45);
+  // A drag orbits the camera rather than turning the avatar, which is what SL's
+  // mouse does in its default view; moving swings the view back behind you.
+  cam.orbit += (e.clientX - lookPrev.x) * CLICK_SENS;
+  agent.pitch = clamp(agent.pitch + (e.clientY - lookPrev.y) * CLICK_SENS, PITCH_MIN, PITCH_MAX);
   lookPrev = { x: e.clientX, y: e.clientY };
 });
 
@@ -1016,6 +1076,7 @@ function updateAgent(dt) {
   let fwd = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) + movePad.y;
   let str = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + movePad.x;
   const mag = Math.hypot(fwd, str);
+  moveMag = Math.min(1, mag);
   if (mag > 1) {
     fwd /= mag;
     str /= mag;
@@ -1075,9 +1136,11 @@ let eye = EYE_HEIGHT;
 
 function updateLook(dt) {
   if (!lookPad.x && !lookPad.y) return;
+  // The stick turns the avatar and the camera comes with it, the way SL's arrow
+  // keys turn you in its default view rather than orbiting the view.
   agent.yaw += lookPad.x * LOOK_YAW_RATE * dt;
-  // Push the right stick up to look up, same sense as dragging the view up.
-  agent.pitch = clamp(agent.pitch + lookPad.y * LOOK_PITCH_RATE * dt, -1.45, 1.45);
+  // Push the right stick up to look up: the camera drops toward the ground.
+  agent.pitch = clamp(agent.pitch - lookPad.y * LOOK_PITCH_RATE * dt, PITCH_MIN, PITCH_MAX);
 }
 
 function frame() {
@@ -1088,15 +1151,30 @@ function frame() {
   const eyeTarget = agent.crouch && !agent.fly ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
   eye += (eyeTarget - eye) * Math.min(1, dt * 12);
 
+  // The body follows the agent, and squashes a little when crouched so the mode
+  // is visible from outside, not just from the lower viewpoint.
   toThree(agent.pos, camera.position);
-  camera.position.y += eye;
+  avatar.position.copy(camera.position);
+  avatar.rotation.y = -agent.yaw;
+  avatar.scale.y = 0.55 + 0.45 * (eyeTarget / EYE_HEIGHT);
 
-  const cp = Math.cos(agent.pitch);
-  camera.lookAt(
-    camera.position.x + Math.sin(agent.yaw) * cp,
-    camera.position.y + Math.sin(agent.pitch),
-    camera.position.z - Math.cos(agent.yaw) * cp
+  // SL's default view: a third person camera behind the avatar that returns
+  // there as soon as you move, so a drag to orbit is a look, not a turn.
+  if (moveMag > 0.05) cam.orbit *= Math.max(0, 1 - dt * 6);
+  const camYaw = agent.yaw + cam.orbit;
+  const lookZ = agent.pos.z + eye - 0.12;
+  const back = CAM_DISTANCE * Math.cos(agent.pitch);
+  const cx = agent.pos.x - Math.sin(camYaw) * back;
+  const cy = agent.pos.y - Math.cos(camYaw) * back;
+  // The camera keeps itself off the ground and out of the water, the way SL's
+  // camera is deflected by the world instead of clipping through it.
+  const cz = Math.max(
+    agent.pos.z + eye - 0.12 + CAM_DISTANCE * Math.sin(agent.pitch),
+    heightAt(cx, cy) + 0.45,
+    meta.waterHeight + 0.3
   );
+  toThree({ x: cx, y: cy, z: cz }, camera.position);
+  camera.lookAt(toThree({ x: agent.pos.x, y: agent.pos.y, z: lookZ }, _camTarget));
 
   sky.position.copy(camera.position);
 
@@ -1131,6 +1209,6 @@ function frame() {
 }
 
 // Prototype debug handle, so the scene can be inspected from the console.
-window.__dbg = { THREE, scene, camera, renderer, agent, heightAt, meta, movePad, lookPad, setMapOpen, drawMap, toggleFly, syncBrowserChrome };
+window.__dbg = { THREE, scene, camera, renderer, agent, avatar, cam, heightAt, meta, movePad, lookPad, setMapOpen, drawMap, toggleFly, syncBrowserChrome };
 
 frame();
