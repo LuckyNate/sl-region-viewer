@@ -10,10 +10,12 @@ import * as THREE from '/vendor/three.module.js';
 
 const REGION_PATH = '/regions/0-0';
 const EYE_HEIGHT = 1.72;
+const CROUCH_EYE_HEIGHT = 1.15;
 const CLICK_SENS = 0.0022;
 
 const WALK_SPEED = 3.2;
 const RUN_SPEED = 6.0;
+const CROUCH_SPEED = 1.6;
 const FLY_SPEED = 10.0;
 const GRAVITY = 9.8;
 const JUMP_SPEED = 4.9;
@@ -298,6 +300,8 @@ const agent = {
   pitch: -0.04,
   vy: 0,
   fly: false,
+  // Crouch is a mode you switch on and off, not a button you hold down.
+  crouch: false,
 };
 
 agent.pos.z = Math.max(heightAt(agent.pos.x, agent.pos.y), meta.waterHeight) + 0.02;
@@ -483,7 +487,25 @@ function toggleFly() {
   agent.fly = !agent.fly;
   agent.vy = 0;
   tool.fly.classList.toggle('on', agent.fly);
+  // There is no crouching in the air: up there the down arrow is the descent
+  // control, so switch the crouch off on the way up.
+  if (agent.fly) setCrouch(false);
   toast(agent.fly ? 'flying' : 'walking');
+}
+
+// Crouch switches on with one press and off with the next, and the down arrow
+// stays lit while you are down, so the mode is readable at a glance.
+function setCrouch(on) {
+  const next = agent.fly ? false : !!on;
+  if (next === agent.crouch) return;
+  agent.crouch = next;
+  $('btn-down')?.classList.toggle('on', next);
+  toast(next ? 'crouched' : 'standing');
+}
+
+function toggleCrouch() {
+  if (agent.fly) return;
+  setCrouch(!agent.crouch);
 }
 
 tool.fly.classList.toggle('on', agent.fly);
@@ -646,8 +668,8 @@ addEventListener('pointermove', (e) => {
 
 // ---------------------------------------------------------------------------
 // Touch controls: left stick walks and strafes, right stick turns the head,
-// buttons for jump/rise and descend. Two independent pointers, so a thumb on
-// each side works at the same time the way it does on a physical gamepad.
+// buttons for jump/rise and crouch/descend. Two independent pointers, so a
+// thumb on each side works at the same time the way it does on a gamepad.
 // ---------------------------------------------------------------------------
 
 const held = new Set();
@@ -802,11 +824,28 @@ const lookPad = makePad('pad-look');
 
   holdButton('btn-up', 'up', () => {
     if (!agent.fly && grounded) {
+      // Jumping stands you up first, the way a viewer does.
+      setCrouch(false);
       agent.vy = JUMP_SPEED;
       grounded = false;
     }
   });
-  holdButton('btn-down', 'down');
+
+  // The down arrow is a crouch switch on the ground and the descent control in
+  // the air, so it is wired by hand instead of through holdButton.
+  const downBtn = $('btn-down');
+  downBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (agent.fly) {
+      held.add('down');
+      return;
+    }
+    toggleCrouch();
+  });
+  const endDown = () => held.delete('down');
+  downBtn.addEventListener('pointerup', endDown);
+  downBtn.addEventListener('pointercancel', endDown);
+  downBtn.addEventListener('pointerleave', endDown);
 
   // The fly toggle lives in the utility bar now; see toggleFly below.
 }
@@ -832,6 +871,11 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') {
     bounds.visible = !bounds.visible;
     toast(bounds.visible ? 'bounds shown' : 'bounds hidden');
+  }
+  if (e.code === 'KeyC' && !e.repeat) {
+    // Walking this is the crouch switch; flying, KeyC is read as "descend" a
+    // few times a second by the movement code.
+    toggleCrouch();
   }
   if (e.code === 'Space' && !agent.fly && grounded) {
     agent.vy = JUMP_SPEED;
@@ -920,7 +964,7 @@ function showEdge() {
 function updateAgent(dt) {
   const flying = agent.fly;
   const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-  const speed = flying ? FLY_SPEED : running ? RUN_SPEED : WALK_SPEED;
+  const speed = flying ? FLY_SPEED : running ? RUN_SPEED : agent.crouch ? CROUCH_SPEED : WALK_SPEED;
 
   let fwd = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) + movePad.y;
   let str = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + movePad.x;
@@ -979,6 +1023,8 @@ let frames = 0;
 let fpsAt = performance.now();
 let fps = 0;
 let hudAt = 0;
+// Eye height eases between standing and crouching instead of snapping.
+let eye = EYE_HEIGHT;
 
 function updateLook(dt) {
   if (!lookPad.x && !lookPad.y) return;
@@ -992,8 +1038,11 @@ function frame() {
   updateLook(dt);
   updateAgent(dt);
 
+  const eyeTarget = agent.crouch && !agent.fly ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
+  eye += (eyeTarget - eye) * Math.min(1, dt * 12);
+
   toThree(agent.pos, camera.position);
-  camera.position.y += EYE_HEIGHT;
+  camera.position.y += eye;
 
   const cp = Math.cos(agent.pitch);
   camera.lookAt(
