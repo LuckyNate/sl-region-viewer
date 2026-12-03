@@ -12,7 +12,6 @@ import { createMinimap } from './minimap.js';
 import { createModes } from './modes.js';
 import { createIntents } from './intents.js';
 import { createQuality } from './quality.js';
-import { createLoop } from './loop.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -116,18 +115,18 @@ const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
 
 // ---------------------------------------------------------------------------
 // The loop.
-//
-// The simulation advances in fixed steps handed to it by loop.js, and the
-// picture is drawn once per step, so the same input moves you the same distance
-// on every phone and in every tab. What is left here is what happens inside one
-// step, and what happens when a step is drawn.
 // ---------------------------------------------------------------------------
 
+const clock = new THREE.Clock();
+let frames = 0;
+let fpsAt = performance.now();
+let fps = 0;
 // Eye height eases between standing and crouching instead of snapping.
 let eye = EYE_HEIGHT;
 
-// One step of the world. dt is always the same number: 1/60 s.
-function tick(dt) {
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+
   for (const press of input.takeIntents()) intents(press);
 
   sim.look(dt, input.look);
@@ -163,24 +162,28 @@ function tick(dt) {
   const look = input.takeDrag();
   if (look.dx || look.dy) rig.drag(look.dx, look.dy);
   rig.update(dt, eye, sim.state.moveMag);
-}
 
-// One picture, of the step that was just taken.
-function paint(now, fps) {
   stage.sky.position.copy(stage.camera.position);
   stage.renderer.render(stage.scene, stage.camera);
+
+  frames++;
+  const now = performance.now();
+  if (now - fpsAt > 500) {
+    fps = Math.round((frames * 1000) / (now - fpsAt));
+    frames = 0;
+    fpsAt = now;
+  }
 
   quality.update(fps, now);
   minimap.update(now);
   hud.update(now, { agent: sim.agent, fps, rig });
-}
 
-const loop = createLoop({ tick, paint });
+  requestAnimationFrame(frame);
+}
 
 // Prototype debug handle, so the scene can be inspected from the console.
 window.__dbg = {
   THREE,
-  loop,
   scene: stage.scene,
   camera: stage.camera,
   renderer: stage.renderer,
@@ -198,4 +201,4 @@ window.__dbg = {
   toggleCrouch: modes.toggleCrouch,
 };
 
-loop.start();
+frame();
