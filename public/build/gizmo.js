@@ -9,7 +9,7 @@ import { AXIS } from './model.js';
 // Handles are hit-tested against generous invisible geometry: the visible arrow is
 // thin, the thing your finger has to find is not.
 //
-// The drag maths lives here too, so that a transform is a few vectors and an
+// The drag maths live here too, so that a transform is a few vectors and an
 // angle rather than a subject the editor has to be an expert in.
 // ---------------------------------------------------------------------------
 
@@ -117,7 +117,7 @@ export function createGizmo({ scene }) {
   }
 
   // --- rotate ---------------------------------------------------------------
-
+  
   function buildRotate() {
     for (const name of ['x', 'y', 'z']) {
       const a = AXIS[name];
@@ -134,7 +134,7 @@ export function createGizmo({ scene }) {
     addHit(group, new THREE.SphereGeometry(0.2, 12, 10), free);
   }
 
-  // --- scale ----------------------------------------------------------------
+  // --- scale ---------------------------------------------------------------
 
   function buildScale() {
     const cube = (size, color, handle, pos) => {
@@ -261,6 +261,13 @@ function planeThrough(point, normal) {
   return new THREE.Plane().setFromNormalAndCoplanarPoint(normal.clone().normalize(), point);
 }
 
+// Which side of the centre a handle was grabbed on. Pulling a handle away from
+// the middle has to grow the prim whichever side it was grabbed on, so the faces
+// and corners on the negative sides need their pull turned the right way round.
+function sideOf(origin, point, dir) {
+  return point.clone().sub(origin).dot(dir) < 0 ? -1 : 1;
+}
+
 function basisFor(axis) {
   const u = Math.abs(axis.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
   const v = new THREE.Vector3().crossVectors(axis, u).normalize();
@@ -280,6 +287,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     if (!ray.intersectPlane(drag.plane, _hit)) return null;
     drag.start = _hit.clone();
     drag.axisVec = a;
+    if (handle.kind === 'face') drag.signs = [sideOf(origin, drag.start, a)];
   } else if (handle.kind === 'plane' || handle.kind === 'edge') {
     const [na, nb] = handle.axes;
     const a = axisVector(na, spaceQuat);
@@ -290,6 +298,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     if (!ray.intersectPlane(drag.plane, _hit)) return null;
     drag.start = _hit.clone();
     drag.axisVecs = [a, b];
+    if (handle.kind === 'edge') drag.signs = [sideOf(origin, drag.start, a), sideOf(origin, drag.start, b)];
   } else if (handle.kind === 'centre' || handle.kind === 'sphere') {
     drag.plane = planeThrough(origin, _camDir.clone());
     if (!ray.intersectPlane(drag.plane, _hit)) return null;
@@ -313,7 +322,11 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     };
     const s = screen || drag.screenCentre;
     drag.screen0 = Math.atan2(-(s.y - drag.screenCentre.y), s.x - drag.screenCentre.x);
-    drag.facing = a.dot(_camDir) < 0 ? 1 : -1;
+    // Which way round the axis is seen. A ring turned clockwise on the glass has
+    // to turn the object clockwise; a positive turn about an axis is clockwise
+    // seen from behind it and anti-clockwise seen from in front, so the finger's
+    // screen angle is flipped when the axis points at the camera.
+    drag.facing = a.dot(_camDir) < 0 ? -1 : 1;
     drag.angle0 = 0;
     if (ray.intersectPlane(drag.plane, _hit)) {
       const d = _hit.clone().sub(origin);
@@ -324,6 +337,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     if (!ray.intersectPlane(drag.plane, _hit)) return null;
     drag.start = _hit.clone();
     drag.axisVecs = ['x', 'y', 'z'].map((n) => axisVector(n, spaceQuat));
+    drag.signs = drag.axisVecs.map((v) => sideOf(origin, drag.start, v));
   } else {
     return null;
   }
@@ -343,13 +357,14 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     if (!nextRay.intersectPlane(drag.plane, _hit)) return out;
 
     if (drag.kind === 'axis' || drag.kind === 'face') {
-      const t = _hit.clone().sub(drag.start).dot(drag.axisVec);
+      const sign = drag.signs ? drag.signs[0] : 1;
+      const t = _hit.clone().sub(drag.start).dot(drag.axisVec) * sign;
       out.delta.copy(drag.axisVec).multiplyScalar(t);
       out.factor = 1 + t / (0.85 * drag.unit);
     } else if (drag.kind === 'plane' || drag.kind === 'edge') {
       const d = _hit.clone().sub(drag.start);
       out.delta.copy(d);
-      const t = drag.axisVecs.reduce((sum, v) => sum + d.dot(v), 0) / drag.axisVecs.length;
+      const t = drag.axisVecs.reduce((sum, v, i) => sum + d.dot(v) * (drag.signs ? drag.signs[i] : 1), 0) / drag.axisVecs.length;
       out.factor = 1 + t / (0.8 * drag.unit);
     } else if (drag.kind === 'centre') {
       out.delta.copy(_hit).sub(drag.start);
@@ -374,7 +389,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
       out.up = drag.up;
     } else if (drag.kind === 'corner') {
       const d = _hit.clone().sub(drag.start);
-      const t = drag.axisVecs.reduce((sum, v) => sum + d.dot(v), 0) / 3;
+      const t = drag.axisVecs.reduce((sum, v, i) => sum + d.dot(v) * drag.signs[i], 0) / 3;
       out.delta.copy(d);
       out.factor = 1 + t / (0.8 * drag.unit);
     }
