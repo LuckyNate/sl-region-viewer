@@ -32,10 +32,9 @@ one; the keyboard is there for the desktop tests.
 | --- | --- | --- |
 | walk | left stick | W A S D |
 | run | tap the left stick, then move | Shift |
-| turn | right stick | mouse drag (orbits instead) |
-| orbit the camera | drag the view | mouse drag |
-| first person | spread two fingers until the camera reaches your eyes | wheel, the same way |
-| zoom | pinch, wheel | scroll wheel |
+| turn the camera | right stick | — |
+| first person | spread two fingers until the camera reaches your eyes | — |
+| zoom | pinch | — |
 | jump / rise | ↑ | Space |
 | crouch on / off | ↓ | C |
 | descend (while flying) | ↓ | C |
@@ -50,15 +49,17 @@ while you are down. Jumping stands you up. Taking off clears the crouch, and up
 there the same arrow descends.
 
 The camera is Second Life's default view rather than a shooter camera: it sits
-behind the avatar, and moving pulls it back behind you, so drag to orbit is a
-temporary look and the stick is what turns you. Its height follows the crouch,
-and it lifts off the ground and out of the water instead of clipping through.
-The body in front of it is a capsule with a head, a chest panel and a stripe down
-its back, so the facing reads from any angle while there is no avatar mesh yet.
+behind the avatar and orbits it, and the right stick is the only thing that moves
+it — nothing on the world itself turns the view. Walking goes where the camera
+looks, and the body turns to face the way it is going. Its height follows the
+crouch, and it lifts off the ground and out of the water instead of clipping
+through. The body in front of it is a capsule with a head, a chest panel and a
+stripe down its back, so the facing reads from any angle while there is no avatar
+mesh yet.
 
 Spreading two fingers walks that camera forward until it reaches your eyes, and
 there it is Second Life's mouselook: the camera sits at eye height, the capsule
-is hidden because you are inside the head, dragging turns you instead of
+is hidden because you are inside the head, the right stick turns you instead of
 orbiting, and the map chip says FIRST PERSON. Pinch the fingers back together
 and the body comes back. There is no separate mode switch to press — SL gets
 there by zooming in too, and a phone has no scroll wheel, so the two-finger
@@ -111,13 +112,13 @@ other's insides.
   pointer mid-drag cannot turn a hold into a tap, and a pad whose press was lost
   takes itself back on the next movement. The left pad's tap queues running. The
   controls are always on the page: nothing decides to hide them.
-- `public/input.js` — the rest of the screen interaction layer: drag, pinch,
-  keyboard, and the two phone-only pieces of screen furniture (the floating
-  browser chrome strip and the soft keyboard inset). It reports presses and never
-  acts on them.
-- `public/camera.js` — the camera rig: the third person orbit, the pinch walk in
-  to mouselook and back out, and turning rather than orbiting once you are
-  inside the head.
+- `public/input.js` — the rest of the screen interaction layer: the two-finger
+  pinch, the keyboard, and the two phone-only pieces of screen furniture (the
+  floating browser chrome strip and the soft keyboard inset). It reports presses
+  and never acts on them.
+- `public/camera.js` — the camera rig: the third person orbit turned by the right
+  stick, the pinch walk in to mouselook and back out, and the heading the
+  simulation walks along.
 - `public/coords.js` — the one conversion from SL space to three space, plus the
   clamp both of the above use.
 - `public/sw.js` — network-first cache of the app shell and region files, so the
@@ -141,8 +142,8 @@ place, so the movement maths never has to think about it.
   ownership.
 - The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
-- No mouselook key: mouselook is reached by spreading two fingers (or the
-  wheel), which is how SL reaches it too, but the `M` shortcut is not wired up.
+- No mouselook key: mouselook is reached by spreading two fingers, which is how
+  SL reaches it too, but the `M` shortcut is not wired up.
 - The keyboard map is first-person-shooter shaped (A/D strafe, Shift run, Space
   jump) rather than Second Life's, and is deliberately not being touched while
   the phone is the only thing being tested.
