@@ -31,6 +31,13 @@ export function createSticks({ intent }) {
 
   const family = (key) => key[0]; // 'p' for pointer, 't' for touch
 
+  // One finger can be reported by both families a few milliseconds apart. That
+  // is one press arriving twice, not two presses: without this the buttons fire
+  // their intent twice, and a toggle (crouch, run) undoes itself before you see
+  // it — a button that looks dead while the press clearly arrived.
+  const DOUBLE_MS = 200;
+  const DOUBLE_SLOP = 30;
+
   const endZone = (zone, x, y, cancelled) => {
     const ended = zone.grab;
     zone.grab = null;
@@ -39,12 +46,16 @@ export function createSticks({ intent }) {
 
   const grab = (zone, key, x, y) => {
     if (zone.grab) {
-      // A press already holds this control. If it came from the other family it
-      // is a previous gesture whose end never arrived: take the control over
-      // rather than staying stuck on it. Two fingers of one family are just one
-      // more name on the same press.
-      const stale = [...zone.grab.keys].every((held) => family(held) !== family(key));
-      if (!stale) {
+      const fresh = performance.now() - zone.grab.t < DOUBLE_MS;
+      const near = Math.hypot(x - zone.grab.x, y - zone.grab.y) < DOUBLE_SLOP;
+      // Another name on the same press: the other family reporting one finger,
+      // or this family reporting it again — both arrive within a moment, in the
+      // same place. Anything older, or somewhere else, is a press whose end
+      // never arrived, and this press takes the control over. Freshness is the
+      // test rather than which family it came from, because a leftover grab is
+      // what folds the next tap into a press that started long ago — and a tap
+      // measured against an old start is not a tap at all.
+      if (fresh && near) {
         zone.grab.keys.add(key);
         return;
       }
@@ -67,10 +78,10 @@ export function createSticks({ intent }) {
     // Whichever family reports the end first lets the control go. Waiting for
     // every name to end would leave a stick held forever whenever the press and
     // the release arrive under different names, which is the whole reason this
-    // file exists in this shape.
+    // file exists in this shape. The one end to ignore is a second report of a
+    // press that is still starting under a name this control never saw.
     const tracked = zone.grab.keys.has(key);
-    const sameFamilyHeld = [...zone.grab.keys].some((name) => family(name) === family(key));
-    if (!tracked && sameFamilyHeld) return;
+    if (!tracked && performance.now() - zone.grab.t < DOUBLE_MS) return;
     endZone(zone, x, y, cancelled);
   };
 
@@ -123,7 +134,10 @@ export function createSticks({ intent }) {
     // A tap is not a drag: down and up in nearly the same place, quickly. The
     // left pad turns that into a press so it can queue running, which means the
     // gesture has to be told apart from a short push of the stick.
-    const TAP_MS = 280;
+    // Generous, because a webview under load delivers press and release far
+    // apart in wall-clock time even when the thumb was quick: the gesture is
+    // judged from when the events arrive, not from how it felt.
+    const TAP_MS = 380;
     const TAP_SLOP = 12;
 
     const place = (dx, dy) => {
