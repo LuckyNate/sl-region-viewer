@@ -104,14 +104,17 @@ other's insides.
 - `public/save.js` — the journal: agent ops, once a second and on page hide.
 - `public/quality.js` — the frame budget governor: gives up resolution and then
   shadows until frames clear 20 fps.
-- `public/sticks.js` — the on-screen controls: the two analogue sticks and the
-  jump/crouch arrows. Reads pointers and writes deflection numbers; never moves
-  anything itself. The left stick's tap queues running. The sticks are always on
-  the page: nothing decides to hide them.
+- `public/sticks.js` — the on-screen controls: the two analogue pads and the
+  jump/crouch arrows. Reads presses and writes deflection numbers; never moves
+  anything itself. A press belongs to the finger rather than to an event stream:
+  it ends when the last contact holding it is gone, so a browser cancelling its
+  pointer mid-drag cannot turn a hold into a tap, and a pad whose press was lost
+  takes itself back on the next movement. The left pad's tap queues running. The
+  controls are always on the page: nothing decides to hide them.
 - `public/input.js` — the rest of the screen interaction layer: drag, pinch,
-  wheel, keyboard, and the two phone-only pieces of screen furniture (the
-  floating browser chrome strip and the soft keyboard inset). It reports presses
-  and never acts on them.
+  keyboard, and the two phone-only pieces of screen furniture (the floating
+  browser chrome strip and the soft keyboard inset). It reports presses and never
+  acts on them.
 - `public/camera.js` — the camera rig: the third person orbit, the pinch walk in
   to mouselook and back out, and turning rather than orbiting once you are
   inside the head.
