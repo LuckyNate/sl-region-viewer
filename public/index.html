@@ -13,6 +13,7 @@
     <title>Prototype region 0-0</title>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/dpad.css" />
+    <link rel="stylesheet" href="/build.css" />
   </head>
   <body>
     <canvas id="view"></canvas>
@@ -59,7 +60,11 @@
       <div class="invbody">Nothing carried yet. Objects arrive with the sim loader.</div>
     </div>
 
+    <div id="build" hidden></div>
+    <div id="build-marquee" hidden></div>
+
     <nav id="tools" aria-label="viewer tools">
+      <button type="button" id="tool-build">build</button>
       <button type="button" id="tool-chat">chat</button>
       <button type="button" id="tool-people">people</button>
       <button type="button" id="tool-inv">inventory</button>
@@ -78,8 +83,8 @@
         while you are flying &middot; <b>&larr; &rarr;</b> turn you where you stand
       </p>
       <p class="keys">
-        <b>chat</b> to talk &middot; tap the view to dismiss &middot; a keyboard works too,
-        if you have one
+        <b>chat</b> to talk &middot; <b>build</b> opens the editor &middot; tap the view to
+        dismiss &middot; a keyboard works too, if you have one
       </p>
       <p class="cta">tap or click to start</p>
       <p class="hint">
