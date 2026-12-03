@@ -140,7 +140,7 @@ export function createBuildUI(cb) {
     propsHead.append(b);
     tabButtons.set(id, b);
   }
-  const propsClose = button('\u00d7', () => cb.onPropsClose());
+  const propsClose = button('×', () => cb.onPropsClose());
   propsHead.append(propsClose);
 
   const propsBody = document.createElement('div');
@@ -206,8 +206,8 @@ export function createBuildUI(cb) {
 
     const pad = document.getElementById('pad-move');
     // How far the pads already stand off the bottom edge, lift included. The rest
-    // of that number is the stylesheet's business \u2014 the tool bar, the keyboard,
-    // the browser's own chrome \u2014 so it is measured rather than worked out twice.
+    // of that number is the stylesheet's business — the tool bar, the keyboard,
+    // the browser's own chrome — so it is measured rather than worked out twice.
     const standing = pad ? vh - pad.getBoundingClientRect().bottom : SHEET_MARGIN + 52;
     const natural = Math.max(0, standing - padLift);
 
@@ -224,9 +224,9 @@ export function createBuildUI(cb) {
   addEventListener('orientationchange', reband);
   window.visualViewport?.addEventListener('resize', reband);
 
-  // A sheet that grows or shrinks \u2014 a tab with more fields in it, a rotation
+  // A sheet that grows or shrinks — a tab with more fields in it, a rotation
   // reflowing its grid, a selection arriving through a door that never called
-  // sync \u2014 has to carry the sticks with it, or they end up under it again. The
+  // sync — has to carry the sticks with it, or they end up under it again. The
   // observer watches the sheets themselves, so no caller can forget.
   if (typeof ResizeObserver === 'function') {
     const watcher = new ResizeObserver(() => keepPadsClear());
@@ -257,7 +257,7 @@ export function createBuildUI(cb) {
     for (const [id, b] of modButtons) b.classList.toggle('on', !!state.modifiers[id]);
     spaceBtn.textContent = SPACES[state.space] || 'World';
     snapBtn.textContent = state.modifiers.snap
-      ? `Snap ${state.snap.translate} m \u00b7 ${state.snap.rotate}\u00b0 \u00b7 ${state.snap.scale} m`
+      ? `Snap ${state.snap.translate} m · ${state.snap.rotate}° · ${state.snap.scale} m`
       : 'Snap off';
     snapBtn.classList.toggle('on', !!state.modifiers.snap);
     undoBtn.disabled = !state.canUndo;
@@ -409,7 +409,7 @@ export function createBuildUI(cb) {
   }
 
   function toastPrim(type) {
-    showHint(`${primLabel(type)} \u2014 tap the world to place`);
+    showHint(`${primLabel(type)} — tap the world to place`);
     setTimeout(() => {
       if (hint.textContent.startsWith(primLabel(type))) hint.hidden = true;
     }, 1600);
