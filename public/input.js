@@ -47,7 +47,7 @@ export function createInput({ canvas, startEl }) {
   // One finger does not move the camera — that is the right stick's job alone —
   // it only tells the viewer you have stopped talking. A finger that started on a
   // pad never reaches this, because the pads are not inside the canvas.
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   // Contacts on the view: 'p<id>' for a mouse or pen, 't<id>' for a finger.
   const active = new Map();
@@ -208,7 +208,10 @@ export function createInput({ canvas, startEl }) {
     const standalone =
       matchMedia('(display-mode: standalone)').matches ||
       matchMedia('(display-mode: fullscreen)').matches ||
-      navigator.standalone === true;
+      navigator.standalone === true ||
+      // The APK serves this page itself, so there is no browser chrome to make
+      // room for — whatever the height heuristic below thinks of the insets.
+      navigator.userAgent.includes('SLRegionViewer');
     const screenHeight = window.screen?.height || 0;
     // A browser that made room for its own chrome leaves the page much shorter
     // than the screen. A page that is nearly screen-height is one being floated
