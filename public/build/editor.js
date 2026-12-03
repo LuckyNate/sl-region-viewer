@@ -85,7 +85,14 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
   helpers.name = 'selection';
   scene.add(helpers);
 
-  const gizmo = createGizmo({ scene });
+  // The world's box on the glass. Build mode docks its tools in bands the world
+  // does not extend into, so this is what screen points and handle positions are
+  // measured against — never the window.
+  function viewRect() {
+    return canvas.getBoundingClientRect();
+  }
+
+  const gizmo = createGizmo({ scene, viewRect });
   gizmo.setMode(state.mode);
 
   const raycaster = new THREE.Raycaster();
@@ -253,7 +260,8 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
   // -------------------------------------------------------------------------
 
   function setRay(x, y) {
-    ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    const box = viewRect();
+    ndc.set(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
   }
 
@@ -447,10 +455,11 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
     if (right - left < 6 && bottom - top < 6) return;
 
     const inside = [];
+    const box = viewRect();
     for (const o of model.objects) {
       o.mesh.getWorldPosition(_v).project(camera);
-      const sx = (_v.x * 0.5 + 0.5) * window.innerWidth;
-      const sy = (-_v.y * 0.5 + 0.5) * window.innerHeight;
+      const sx = box.left + (_v.x * 0.5 + 0.5) * box.width;
+      const sy = box.top + (-_v.y * 0.5 + 0.5) * box.height;
       if (sx >= left && sx <= right && sy >= top && sy <= bottom) inside.push(o);
     }
     if (!inside.length) return;
