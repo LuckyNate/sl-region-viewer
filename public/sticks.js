@@ -102,6 +102,15 @@ export function createSticks({ intent }) {
   // held at once and each ignores the other's thumb.
   // -------------------------------------------------------------------------
 
+  // A tap is not a drag: down and up in nearly the same place, quickly. The left
+  // pad turns that into a press so it can queue running, and the arrows turn it
+  // into a step so a press that the system cuts short still moves you. Generous,
+  // because a webview under load delivers press and release far apart in
+  // wall-clock time even when the thumb was quick: the gesture is judged from
+  // when the events arrive, not from how it felt.
+  const TAP_MS = 380;
+  const TAP_SLOP = 12;
+
   function padZone(id, { onTap } = {}) {
     const el = document.getElementById(id);
 
@@ -130,15 +139,6 @@ export function createSticks({ intent }) {
 
     if (!el) return out;
     const knobEl = el.querySelector('.knob');
-
-    // A tap is not a drag: down and up in nearly the same place, quickly. The
-    // left pad turns that into a press so it can queue running, which means the
-    // gesture has to be told apart from a short push of the stick.
-    // Generous, because a webview under load delivers press and release far
-    // apart in wall-clock time even when the thumb was quick: the gesture is
-    // judged from when the events arrive, not from how it felt.
-    const TAP_MS = 380;
-    const TAP_SLOP = 12;
 
     const place = (dx, dy) => {
       if (!knobEl) return;
@@ -212,9 +212,17 @@ export function createSticks({ intent }) {
         intent(name);
       },
       move() {},
-      end() {
+      end(x, y, cancelled, ended) {
         el.classList.remove('pressed');
         held.delete(name);
+        if (!ended) return;
+        const still = Math.hypot((x ?? ended.x) - ended.x, (y ?? ended.y) - ended.y) < TAP_SLOP;
+        const quick = performance.now() - ended.t < TAP_MS;
+        // A press that ends straight away is a tap. On a webview that cuts a long
+        // press short as it starts, the tap is the whole press, so it has to be
+        // able to do the job by itself. A cancelled press counts too: a truncated
+        // hold is exactly what that arrives as.
+        if (still && quick) intent(name + 'Tap');
       },
     });
   }
