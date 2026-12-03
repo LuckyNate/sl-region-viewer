@@ -46,7 +46,7 @@ export function createInput({ canvas, startEl }) {
   // One finger does not move the camera — that is the right stick's job alone —
   // it only tells the viewer you have stopped talking. A finger that started on a
   // pad never reaches this, because the pads are not inside the canvas.
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   // Contacts on the view: 'p<id>' for a mouse or pen, 't<id>' for a finger.
   const active = new Map();
@@ -172,7 +172,7 @@ export function createInput({ canvas, startEl }) {
   // on Android, so everything near the bottom lifts by its height and the view
   // stays playable underneath. --kb is read by the pads, the buttons and the chat
   // bar in style.css.
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   const viewport = window.visualViewport;
 
@@ -201,7 +201,7 @@ export function createInput({ canvas, startEl }) {
     onPress: (name) => {
       // An arrow acts on the press, so one press always does something even if
       // the finger never lifts the way the system expected.
-      if (name === 'up' || name === 'down') intent(name);
+      if (name === 'up' || name === 'down' || name === 'left' || name === 'right') intent(name);
     },
     onTap: (name) => {
       // A tap on the left pad queues running; a tap on the up arrow in the air

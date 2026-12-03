@@ -109,7 +109,7 @@ const modes = createModes({
   crouchEl: $('btn-down'),
 });
 
-const intents = createIntents({ modes, sim, scenery, chat, hud });
+const intents = createIntents({ modes, sim, scenery, chat, hud, rig });
 const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
 
 // ---------------------------------------------------------------------------
@@ -128,9 +128,18 @@ function frame() {
 
   for (const press of input.takeIntents()) intents(press);
 
-  // The right stick is the only thing that moves the camera, and walking goes
-  // where the camera looks.
-  rig.turn(input.look.x, input.look.y, dt);
+  // The right stick swings the camera, and the turn arrows do the same thing a
+  // held keyboard arrow does in a viewer. Walking goes where the camera looks.
+  const turnArrows =
+    (input.held.has('right') ? 1 : 0) -
+    (input.held.has('left') ? 1 : 0) +
+    (input.keys.has('ArrowRight') ? 1 : 0) -
+    (input.keys.has('ArrowLeft') ? 1 : 0);
+  rig.turn(input.look.x + turnArrows, input.look.y, dt);
+  // Standing still, the body comes round with the view, so the turn arrows turn
+  // you rather than just your eyes.
+  if (turnArrows) sim.agent.yaw = rig.state.yaw;
+
   sim.step(dt, {
     movePad: input.move,
     keys: input.keys,
