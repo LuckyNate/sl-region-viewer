@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // Frame budget governor.
 //
-// This runs in a phone webview whose GPU nobody chose, so the app settles on its
-// own quality instead of being tuned by guesswork from another machine: while
-// frames stay under 20 fps it gives up resolution first, then shadows. It never
-// climbs back — a picture that oscillates is worse than one that settled low.
+// This runs on phones whose GPU nobody chose, so the viewer settles on its own
+// quality instead of being tuned by guesswork from another machine: while frames
+// stay slow it gives up resolution first, then shadows. It never climbs back — a
+// picture that oscillates is worse than one that settled low.
 // ---------------------------------------------------------------------------
 
 const STEPS = [
@@ -14,8 +14,7 @@ const STEPS = [
   { ratio: 0.75, shadows: false },
 ];
 
-// How long it has to stay slow before it gives something up.
-const HOLD_MS = 2500;
+const HOLD_MS = 2500; // how long frames have to stay slow before giving something up
 const FLOOR_FPS = 20;
 
 export function createQuality({ renderer, scene }) {
@@ -49,5 +48,10 @@ export function createQuality({ renderer, scene }) {
     }
   }
 
-  return { update, get step() { return step; } };
+  return {
+    update,
+    get step() {
+      return step;
+    },
+  };
 }

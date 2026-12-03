@@ -4,14 +4,14 @@ import { clamp, toThree } from './coords.js';
 // ---------------------------------------------------------------------------
 // The camera rig.
 //
-// Second Life's default view is a third person camera behind the avatar, which
-// a drag orbits and which movement pulls back into line. Pinching in walks that
+// Second Life's default view is a third person camera behind the avatar, which a
+// drag orbits and which movement pulls back into line. Pinching in walks that
 // camera forward until it reaches the avatar's eyes, and there it becomes
 // mouselook: the camera sits at eye height, the body is hidden, and dragging
-// turns you instead of orbiting around you. Pinch back out and it is the third
-// person camera again.
+// turns you instead of orbiting around you. Pinch back out and it is third
+// person again.
 //
-// The rig only reads the agent (position, yaw, pitch); it never moves it except
+// The rig only reads the agent (position, yaw, pitch); it never moves it, except
 // for the drag that mouselook turns into a turn, which is a look by definition.
 // ---------------------------------------------------------------------------
 
@@ -45,8 +45,8 @@ export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }
   }
 
   // A drag is a look. In the third person camera there is an orbit to move; in
-  // mouselook there is not, so the same drag turns the avatar, which is what
-  // SL's mouse does once you are behind your own eyes.
+  // mouselook there is not, so the same drag turns the avatar, which is what SL's
+  // mouse does once you are behind your own eyes.
   function drag(dx, dy) {
     if (state.mouselook) agent.yaw += dx * CLICK_SENS;
     else state.orbit += dx * CLICK_SENS;
@@ -92,5 +92,5 @@ export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }
     camera.lookAt(eyePoint);
   }
 
-  return { state, update, drag, zoom, setDist, DIST_MAX, DIST_MIN };
+  return { state, update, drag, zoom, setDist };
 }

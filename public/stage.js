@@ -13,15 +13,14 @@ export function createStage({ canvas, meta }) {
   const env = meta.environment;
   const size = meta.size;
 
-  // Frame budget first: this runs on phones. Four-sample MSAA on a WebGL canvas
-  // costs a multiple of the pixel count on mobile GPUs, and at a device pixel
-  // ratio above 1 the canvas is already supersampled by the screen itself, so
-  // both buy nothing visible and cost the frame. The terrain is vertex-coloured,
-  // so its silhouette is smooth without them.
+  // Frame budget first: this runs on phones. Multisampling a WebGL canvas costs
+  // a multiple of the pixel count on mobile GPUs, and above ratio 1 the canvas is
+  // already supersampled by the screen itself, so both buy nothing visible and
+  // cost the frame. The terrain is vertex-coloured, so its silhouette is smooth
+  // without them.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   // Capped at 1.5, not at the device pixel ratio: a phone at ratio 3 would draw
   // 2.9 million pixels a frame through a surface that is also sampling shadows.
-  // The cap is where a phone screen stops looking sharper and starts costing.
   renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.shadowMap.enabled = true;
@@ -37,35 +36,37 @@ export function createStage({ canvas, meta }) {
 
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1200);
 
-  // Sky dome: cheap vertical gradient, untouched by fog.
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      topColor: { value: new THREE.Color(env.skyTop) },
-      horizonColor: { value: horizon.clone() },
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying vec3 vDir;
-      uniform vec3 topColor;
-      uniform vec3 horizonColor;
-      void main() {
-        float t = clamp(vDir.y * 1.45 + 0.08, 0.0, 1.0);
-        gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), skyMat);
+  // Sky dome: a cheap vertical gradient, untouched by fog.
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(900, 32, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: {
+        topColor: { value: new THREE.Color(env.skyTop) },
+        horizonColor: { value: horizon.clone() },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vDir;
+        uniform vec3 topColor;
+        uniform vec3 horizonColor;
+        void main() {
+          float t = clamp(vDir.y * 1.45 + 0.08, 0.0, 1.0);
+          gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    })
+  );
   sky.frustumCulled = false;
   scene.add(sky);
 
@@ -74,6 +75,8 @@ export function createStage({ canvas, meta }) {
   // Keeps shadowed slopes readable instead of crushing to black.
   scene.add(new THREE.AmbientLight(new THREE.Color('#b9cdd6'), 0.28));
 
+  // The sun is placed from the region's own azimuth and elevation, so daylight
+  // is a property of the region file rather than of the renderer.
   const az = THREE.MathUtils.degToRad(env.sunAzimuth);
   const el = THREE.MathUtils.degToRad(env.sunElevation);
   const sunDirSl = {

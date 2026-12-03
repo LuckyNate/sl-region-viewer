@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { toThree } from './coords.js';
+import { clamp, toThree } from './coords.js';
 
 // ---------------------------------------------------------------------------
 // The region: its files, its heightfield, and the ground you can see.
@@ -8,7 +8,7 @@ import { toThree } from './coords.js';
 // asks for a height in metres and never touches a raw sample or a buffer.
 // ---------------------------------------------------------------------------
 
-// Load region.json, the raw heightfield and whatever the host last journalled.
+// Load region.json, the raw heightfield, and whatever the host last journalled.
 export async function loadRegion({ regionPath }) {
   const [meta, terrainBuf, saved] = await Promise.all([
     fetch(`${regionPath}/region.json`).then((r) => {
@@ -26,13 +26,12 @@ export async function loadRegion({ regionPath }) {
 
   const T = meta.terrain;
   const heights = new Uint16Array(terrainBuf);
-
   const rawToMetres = (v) => T.minHeight + (v / 65535) * (T.maxHeight - T.minHeight);
 
-  // Bilinear terrain sample in SL metres.
+  // Bilinear terrain sample, in SL metres.
   function heightAt(x, y) {
-    const gx = Math.min(T.width - 1.001, Math.max(0, x / T.sampleSpacing));
-    const gy = Math.min(T.height - 1.001, Math.max(0, y / T.sampleSpacing));
+    const gx = clamp(x / T.sampleSpacing, 0, T.width - 1.001);
+    const gy = clamp(y / T.sampleSpacing, 0, T.height - 1.001);
     const x0 = Math.floor(gx);
     const y0 = Math.floor(gy);
     const tx = gx - x0;
@@ -48,132 +47,133 @@ export async function loadRegion({ regionPath }) {
   return { meta, T, heights, size: meta.size, rawToMetres, heightAt, saved };
 }
 
-// The region as geometry: the terrain, the sea around it and the bounds box.
+// The region as geometry: the terrain, the sea around it, and the bounds box.
 export function buildScenery({ scene, region }) {
   const { meta, T, heights, size, rawToMetres } = region;
 
-  // Terrain mesh, straight from the heightfield.
-  const terrain = (() => {
-    const W = T.width;
-    const H = T.height;
-    const positions = new Float32Array(W * H * 3);
-    const colors = new Float32Array(W * H * 3);
+  const terrain = buildTerrain({ scene, meta, T, heights, rawToMetres });
+  const water = buildWater({ scene, meta, size });
+  const bounds = buildBounds({ scene, size });
 
-    const sand = new THREE.Color('#c9bd97');
-    const grass = new THREE.Color('#6d8a4c');
-    const rock = new THREE.Color('#8b8377');
-    const wet = new THREE.Color('#7d8264');
-    const tmp = new THREE.Color();
+  return { terrain, water, bounds };
+}
 
-    for (let j = 0; j < H; j++) {
-      for (let i = 0; i < W; i++) {
-        const x = i * T.sampleSpacing;
-        const y = j * T.sampleSpacing;
-        const h = rawToMetres(heights[j * W + i]);
-        const o = (j * W + i) * 3;
-        positions[o] = x;
-        positions[o + 1] = h;
-        positions[o + 2] = -y;
+function buildTerrain({ scene, meta, T, heights, rawToMetres }) {
+  const W = T.width;
+  const H = T.height;
+  const positions = new Float32Array(W * H * 3);
+  const colors = new Float32Array(W * H * 3);
 
-        // Slope in metres per metre, from the heightfield neighbours, so steep
-        // ground can show dirt and rock the way bare terrain does.
-        const hl = rawToMetres(heights[j * W + Math.max(0, i - 1)]);
-        const hr = rawToMetres(heights[j * W + Math.min(W - 1, i + 1)]);
-        const hd = rawToMetres(heights[Math.max(0, j - 1) * W + i]);
-        const hu = rawToMetres(heights[Math.min(H - 1, j + 1) * W + i]);
-        const slope = Math.hypot((hr - hl) / 2, (hu - hd) / 2);
+  const sand = new THREE.Color('#c9bd97');
+  const grass = new THREE.Color('#6d8a4c');
+  const rock = new THREE.Color('#8b8377');
+  const wet = new THREE.Color('#7d8264');
+  const tmp = new THREE.Color();
+  const waterHeight = meta.waterHeight;
 
-        const wet0 = meta.waterHeight;
-        if (h < wet0 - 0.1) {
-          tmp.copy(wet).lerp(sand, THREE.MathUtils.clamp((h - wet0 + 4) / 4, 0, 1));
-        } else if (h < wet0 + 1.2) {
-          tmp.copy(sand);
-        } else if (h < 30) {
-          tmp.copy(sand).lerp(grass, THREE.MathUtils.clamp((h - wet0 - 1.2) / 3.4, 0, 1));
-        } else {
-          tmp.copy(grass).lerp(rock, THREE.MathUtils.clamp((h - 30) / 9, 0, 1));
-        }
+  const at = (i, j) => rawToMetres(heights[clamp(j, 0, H - 1) * W + clamp(i, 0, W - 1)]);
 
-        // Steep faces turn to rock, which is what gives the surface its shape.
-        tmp.lerp(rock, THREE.MathUtils.clamp((slope - 0.5) / 0.55, 0, 1));
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const h = at(i, j);
+      const o = (j * W + i) * 3;
+      positions[o] = i * T.sampleSpacing;
+      positions[o + 1] = h;
+      positions[o + 2] = -j * T.sampleSpacing;
 
-        // Fine per-vertex variation so flat lighting doesn't read as plastic.
-        // Hash rather than a modulus, which lays out a visible diagonal lattice.
-        const n = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
-        const dither = n - Math.floor(n) - 0.5;
-        tmp.offsetHSL(0, 0.015 * dither, 0.03 * dither);
+      // Slope in metres per metre, from the heightfield neighbours, so steep
+      // ground can show dirt and rock the way bare terrain does.
+      const slope = Math.hypot((at(i + 1, j) - at(i - 1, j)) / 2, (at(i, j + 1) - at(i, j - 1)) / 2);
 
-        colors[o] = tmp.r;
-        colors[o + 1] = tmp.g;
-        colors[o + 2] = tmp.b;
+      if (h < waterHeight - 0.1) {
+        tmp.copy(wet).lerp(sand, clamp((h - waterHeight + 4) / 4, 0, 1));
+      } else if (h < waterHeight + 1.2) {
+        tmp.copy(sand);
+      } else if (h < 30) {
+        tmp.copy(sand).lerp(grass, clamp((h - waterHeight - 1.2) / 3.4, 0, 1));
+      } else {
+        tmp.copy(grass).lerp(rock, clamp((h - 30) / 9, 0, 1));
       }
+
+      // Steep faces turn to rock, which is what gives the surface its shape.
+      tmp.lerp(rock, clamp((slope - 0.5) / 0.55, 0, 1));
+
+      // Fine per-vertex variation, so flat lighting does not read as plastic.
+      // Hash rather than a modulus, which lays out a visible diagonal lattice.
+      const n = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
+      const dither = n - Math.floor(n) - 0.5;
+      tmp.offsetHSL(0, 0.015 * dither, 0.03 * dither);
+
+      colors[o] = tmp.r;
+      colors[o + 1] = tmp.g;
+      colors[o + 2] = tmp.b;
     }
+  }
 
-    const index = new Uint32Array((W - 1) * (H - 1) * 6);
-    let p = 0;
-    for (let j = 0; j < H - 1; j++) {
-      for (let i = 0; i < W - 1; i++) {
-        const a = j * W + i;
-        const b = a + 1;
-        const c = a + W;
-        const d = c + 1;
-        // Counter-clockwise seen from above, so normals point up.
-        index[p++] = a;
-        index[p++] = b;
-        index[p++] = c;
-        index[p++] = b;
-        index[p++] = d;
-        index[p++] = c;
-      }
+  const index = new Uint32Array((W - 1) * (H - 1) * 6);
+  let p = 0;
+  for (let j = 0; j < H - 1; j++) {
+    for (let i = 0; i < W - 1; i++) {
+      const a = j * W + i;
+      const b = a + 1;
+      const c = a + W;
+      const d = c + 1;
+      // Counter-clockwise seen from above, so the normals point up.
+      index[p++] = a;
+      index[p++] = b;
+      index[p++] = c;
+      index[p++] = b;
+      index[p++] = d;
+      index[p++] = c;
     }
+  }
 
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geo.setIndex(new THREE.BufferAttribute(index, 1));
-    geo.computeVertexNormals();
-    geo.computeBoundingSphere();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
 
-    // Lambert rather than Standard: the terrain is matte and vertex-coloured, so
-    // physically based shading buys no visible difference and costs a much
-    // heavier fragment shader over every pixel of the screen.
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.receiveShadow = true;
-    // Terrain doesn't cast: with nothing else in the scene yet it only produced
-    // self-shadow banding on flat slopes.
-    mesh.castShadow = false;
-    scene.add(mesh);
-    return mesh;
-  })();
+  // Lambert rather than Standard: the terrain is matte and vertex-coloured, so
+  // physically based shading buys no visible difference and costs a much heavier
+  // fragment shader over every pixel of the screen.
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.receiveShadow = true;
+  // Terrain does not cast: with nothing else in the scene it only produced
+  // self-shadow banding on flat slopes.
+  mesh.castShadow = false;
+  scene.add(mesh);
+  return mesh;
+}
 
-  // Water: one plane, larger than the region so the horizon reads as ocean.
-  const water = (() => {
-    const waterGeo = new THREE.PlaneGeometry(size * 6, size * 6, 1, 1);
-    waterGeo.rotateX(-Math.PI / 2);
-    // The water plane covers most of the screen whenever the camera looks out to
-    // sea, so its material has to be cheap per pixel; it does not receive
-    // shadows because nothing is above it to cast onto it.
-    const waterMat = new THREE.MeshLambertMaterial({
-      color: new THREE.Color('#285f6e'),
+function buildWater({ scene, meta, size }) {
+  const geo = new THREE.PlaneGeometry(size * 6, size * 6, 1, 1);
+  geo.rotateX(-Math.PI / 2);
+  // The water covers most of the screen whenever the camera looks out to sea, so
+  // its material has to be cheap per pixel; nothing is above it to cast onto it.
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshLambertMaterial({
+      color: '#285f6e',
       transparent: true,
       opacity: 0.86,
       depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(waterGeo, waterMat);
-    mesh.position.copy(toThree({ x: size / 2, y: size / 2, z: meta.waterHeight }, new THREE.Vector3()));
-    mesh.receiveShadow = false;
-    scene.add(mesh);
-    return mesh;
-  })();
-
-  // Region bounds: a faint box, so the extent of the sim is visible.
-  const bounds = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(size, 90, size)),
-    new THREE.LineBasicMaterial({ color: new THREE.Color('#d7f3ea'), transparent: true, opacity: 0.26 })
+    })
   );
-  bounds.position.copy(toThree({ x: size / 2, y: size / 2, z: 45 }, new THREE.Vector3()));
-  scene.add(bounds);
+  mesh.position.copy(toThree({ x: size / 2, y: size / 2, z: meta.waterHeight }, new THREE.Vector3()));
+  mesh.receiveShadow = false;
+  scene.add(mesh);
+  return mesh;
+}
 
-  return { terrain, water, bounds };
+// A faint box around the region, so the extent of the sim is visible.
+function buildBounds({ scene, size }) {
+  const mesh = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(size, 90, size)),
+    new THREE.LineBasicMaterial({ color: '#d7f3ea', transparent: true, opacity: 0.26 })
+  );
+  mesh.position.copy(toThree({ x: size / 2, y: size / 2, z: 45 }, new THREE.Vector3()));
+  scene.add(mesh);
+  return mesh;
 }
