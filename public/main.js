@@ -90,11 +90,21 @@ function heightAt(x, y) {
 // Scene
 // ---------------------------------------------------------------------------
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Frame budget first: this runs on phones. Four-sample MSAA on a WebGL canvas
+// costs a multiple of the pixel count on mobile GPUs, and at a device pixel
+// ratio above 1 the canvas is already supersampled by the screen itself, so both
+// buy nothing visible and cost the frame. The terrain is vertex-coloured, so its
+// silhouette is smooth without them.
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+// Capped at 1.5, not at the device pixel ratio: a phone at ratio 3 would draw
+// 2.9 million pixels a frame through a surface that is also sampling shadows.
+// The cap is where a phone screen stops looking sharper and starts costing.
+renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// PCF, not PCF-soft: soft costs seventeen shadow lookups per pixel instead of
+// nine, on every lit fragment of a 131k-triangle terrain.
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
@@ -160,13 +170,15 @@ sun.position
   .add(new THREE.Vector3(sunDirSl.x, sunDirSl.z, -sunDirSl.y).multiplyScalar(420));
 sun.target.position.copy(toThree(centerSl, new THREE.Vector3()));
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -190;
-sun.shadow.camera.right = 190;
-sun.shadow.camera.top = 190;
-sun.shadow.camera.bottom = -190;
+// The only shadow caster is the avatar, so the map does not need to be huge or
+// to cover the whole region to be convincing.
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -110;
+sun.shadow.camera.right = 110;
+sun.shadow.camera.top = 110;
+sun.shadow.camera.bottom = -110;
 sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 900;
+sun.shadow.camera.far = 620;
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.7;
 scene.add(sun);
@@ -254,7 +266,10 @@ scene.add(sun.target);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
 
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  // Lambert rather than Standard: the terrain is matte and vertex-coloured, so
+  // physically based shading buys no visible difference and costs a much heavier
+  // fragment shader over every pixel of the screen.
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const terrain = new THREE.Mesh(geo, mat);
   terrain.receiveShadow = true;
   // Terrain doesn't cast: with nothing else in the scene yet it only produced
@@ -267,17 +282,18 @@ scene.add(sun.target);
 {
   const waterGeo = new THREE.PlaneGeometry(size * 6, size * 6, 1, 1);
   waterGeo.rotateX(-Math.PI / 2);
-  const waterMat = new THREE.MeshStandardMaterial({
+  // The water plane covers most of the screen whenever the camera looks out to
+  // sea, so its material has to be cheap per pixel; it does not receive shadows
+  // because nothing is above it to cast onto it.
+  const waterMat = new THREE.MeshLambertMaterial({
     color: new THREE.Color('#285f6e'),
     transparent: true,
     opacity: 0.86,
-    roughness: 0.08,
-    metalness: 0.15,
     depthWrite: false,
   });
   const water = new THREE.Mesh(waterGeo, waterMat);
   water.position.copy(toThree({ x: size / 2, y: size / 2, z: meta.waterHeight }, new THREE.Vector3()));
-  water.receiveShadow = true;
+  water.receiveShadow = false;
   scene.add(water);
 }
 
@@ -819,6 +835,37 @@ function updateAgent(dt) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Frame budget governor
+//
+// This runs in a phone webview whose GPU nobody chose, so the app settles on its
+// own quality instead of being tuned by guesswork from another machine: while
+// frames stay under 20 fps it gives up resolution first, then shadows. It never
+// climbs back — a picture that oscillates is worse than one that settled low.
+// ---------------------------------------------------------------------------
+
+const QUALITY = [
+  { ratio: 1.5, shadows: true },
+  { ratio: 1, shadows: true },
+  { ratio: 0.75, shadows: true },
+  { ratio: 0.75, shadows: false },
+];
+let quality = 0;
+let slowSince = 0;
+
+function applyQuality(step) {
+  const q = QUALITY[step];
+  renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), q.ratio));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  if (renderer.shadowMap.enabled !== q.shadows) {
+    renderer.shadowMap.enabled = q.shadows;
+    // Shadow code is compiled into every program, so they have to rebuild.
+    scene.traverse((o) => {
+      if (o.material) o.material.needsUpdate = true;
+    });
+  }
+}
+
 const clock = new THREE.Clock();
 let frames = 0;
 let fpsAt = performance.now();
@@ -871,6 +918,20 @@ function frame() {
     fps = Math.round((frames * 1000) / (now - fpsAt));
     frames = 0;
     fpsAt = now;
+  }
+
+  // Under 20 fps a view you steer with your thumbs is unusable, so spend
+  // quality to get above it rather than leaving the device to suffer.
+  if (fps > 0 && fps < 20 && quality < QUALITY.length - 1) {
+    if (!slowSince) {
+      slowSince = now;
+    } else if (now - slowSince > 2500) {
+      slowSince = 0;
+      quality += 1;
+      applyQuality(quality);
+    }
+  } else {
+    slowSince = 0;
   }
 
   if (mapOpen && now - mapAt > 200) {
