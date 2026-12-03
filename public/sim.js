@@ -104,15 +104,6 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     agent.yaw = Math.atan2(lowX - agent.pos.x, lowY - agent.pos.y);
   }
 
-  // The right stick turns you, the way SL's arrow keys turn you in its default
-  // view rather than orbiting the view.
-  function look(dt, lookPad) {
-    if (!lookPad.x && !lookPad.y) return;
-    agent.yaw += lookPad.x * 2.6 * dt;
-    // Push the right stick up to look up: the view drops toward the ground.
-    agent.pitch = clamp(agent.pitch - lookPad.y * 1.7 * dt, PITCH_MIN, PITCH_MAX);
-  }
-
   function jump() {
     if (agent.fly || !state.grounded) return false;
     agent.vy = JUMP_SPEED;
@@ -140,7 +131,7 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     state.grounded = false;
   }
 
-  function step(dt, { movePad, keys, held, running }) {
+  function step(dt, { movePad, keys, held, running, heading }) {
     const upHeld = keys.has('Space') || held.has('up');
     const downHeld = keys.has('KeyC') || held.has('down');
 
@@ -168,11 +159,15 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
       str /= mag;
     }
 
-    const sinY = Math.sin(agent.yaw);
-    const cosY = Math.cos(agent.yaw);
+    // Forward is where the camera looks, so pushing the stick forward always
+    // walks away from the camera, whichever way it has been swung.
+    const sinY = Math.sin(heading);
+    const cosY = Math.cos(heading);
     // SL yaw 0 faces +y (north); the right-hand vector is (cos, -sin).
     const vx = (sinY * fwd + cosY * str) * speed;
     const vy = (cosY * fwd - sinY * str) * speed;
+    // The body turns to face the way it is going.
+    if (mag > 0.01) agent.yaw = Math.atan2(vx, vy);
 
     let nx = clamp(agent.pos.x + vx * dt, EDGE_MIN, EDGE_MAX);
     let ny = clamp(agent.pos.y + vy * dt, EDGE_MIN, EDGE_MAX);
@@ -217,5 +212,5 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
 
   onEnterTile(currentTile.gx, currentTile.gy);
 
-  return { agent, state, restore, faceLowGround, look, step, jump, vertical };
+  return { agent, state, restore, faceLowGround, step, jump, vertical };
 }
