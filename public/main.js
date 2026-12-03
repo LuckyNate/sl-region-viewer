@@ -192,7 +192,7 @@ function frame() {
   // One camera or the other: the build camera holds the frame while a handle is
   // being dragged, so the walking rig is not stepped at all while building.
   if (build.active) build.frame(dt);
-  else rigupdate(dt, eye);
+  else rig.update(dt, eye);
 
   stage.sky.position.copy(stage.camera.position);
   stage.renderer.render(stage.scene, stage.camera);
