@@ -19,8 +19,7 @@ export function createInput({ canvas, startEl }) {
   // Live state, read every frame. 'up' and 'down' live with the arrows.
   const keys = new Set(); // KeyboardEvent.code while held
 
-  // Per-frame accumulators, drained by the caller.
-  let drag = { dx: 0, dy: 0 };
+  // Per-frame accumulator, drained by the caller.
   let pinch = 1; // multiplied into the camera distance; > 1 means closer
 
   // Queued one-shot presses, in the order they happened.
@@ -40,17 +39,17 @@ export function createInput({ canvas, startEl }) {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
   // -------------------------------------------------------------------------
-  // Dragging the view, and pinching it.
+  // Pinching the view.
   //
-  // One finger orbiting, two spreading to zoom: the same gesture in both input
-  // families, so each family gets its own path rather than one path guessing at
-  // the other. A finger that started on a pad never reaches this, because the
-  // pads are not inside the canvas.
+  // Two fingers spreading and closing is the only thing the world itself does:
+  // it is the zoom, and zooming all the way in is how you reach first person.
+  // One finger does not move the camera — that is the right stick's job alone —
+  // it only tells the viewer you have stopped talking. A finger that started on a
+  // pad never reaches this, because the pads are not inside the canvas.
   // -------------------------------------------------------------------------
 
-  // Contacts dragging the view: 'p<id>' for a mouse or pen, 't<id>' for a finger.
+  // Contacts on the view: 'p<id>' for a mouse or pen, 't<id>' for a finger.
   const active = new Map();
-  let lookPrev = null;
   let pinchSpacing = 0;
 
   const points = () => [...active.values()];
@@ -61,36 +60,22 @@ export function createInput({ canvas, startEl }) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  // One place that reads the current set of contacts and turns it into a drag or
-  // a zoom, so neither family can disagree with the other about it.
-  function sync(allowDrag) {
-    const pts = points();
-    if (pts.length >= 2) {
-      // Two fingers are a zoom, not a look: drop any drag in progress so the view
-      // does not swing while they spread.
+  // With two contacts down, how far apart they are is the zoom. Lifting to one,
+  // or to none, ends the gesture; a new pair starts a fresh one.
+  function sync() {
+    if (active.size >= 2) {
       const now = spacing();
       if (pinchSpacing > 0 && now > 0) pinch *= now / pinchSpacing;
       pinchSpacing = now;
-      lookPrev = null;
       return;
     }
     pinchSpacing = 0;
-    const p = pts[0];
-    if (!p) {
-      lookPrev = null;
-      return;
-    }
-    if (allowDrag && lookPrev) {
-      drag = { dx: drag.dx + (p.x - lookPrev.x), dy: drag.dy + (p.y - lookPrev.y) };
-    }
-    // One finger left after a pinch starts a drag from where it is now.
-    lookPrev = { x: p.x, y: p.y };
   }
 
   const track = (key, x, y) => active.set(key, { x, y });
   const untrack = (key) => {
     active.delete(key);
-    sync(false);
+    sync();
   };
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -98,14 +83,14 @@ export function createInput({ canvas, startEl }) {
     track('p' + e.pointerId, e.clientX, e.clientY);
     // Touching the world means you are done talking.
     intent('tap-world');
-    sync(false);
+    sync();
   });
 
   addEventListener('pointermove', (e) => {
     const key = 'p' + e.pointerId;
     if (!active.has(key)) return;
     track(key, e.clientX, e.clientY);
-    sync(true);
+    sync();
   });
 
   const pointerGone = (e) => {
@@ -119,7 +104,7 @@ export function createInput({ canvas, startEl }) {
     (e) => {
       for (const t of e.changedTouches) track('t' + t.identifier, t.clientX, t.clientY);
       if (e.touches.length === 1) intent('tap-world');
-      sync(false);
+      sync();
       e.preventDefault();
     },
     { passive: false }
@@ -136,7 +121,7 @@ export function createInput({ canvas, startEl }) {
         used = true;
       }
       if (!used) return;
-      sync(true);
+      sync();
       e.preventDefault();
     },
     { passive: false }
@@ -262,11 +247,6 @@ export function createInput({ canvas, startEl }) {
     look: sticks.look,
     held: sticks.held,
     keys,
-    takeDrag() {
-      const d = drag;
-      drag = { dx: 0, dy: 0 };
-      return d;
-    },
     takePinch() {
       const p = pinch;
       pinch = 1;
