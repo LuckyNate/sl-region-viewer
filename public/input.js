@@ -142,8 +142,14 @@ export function createInput({ canvas, startEl }) {
   // -------------------------------------------------------------------------
 
   addEventListener('keydown', (e) => {
-    // While the caret is in the chat bar, keys are text, not controls.
-    if (e.target instanceof HTMLInputElement || e.target?.isContentEditable) {
+    // While the caret is in the chat bar or the script editor, keys are text,
+    // not controls: Space and Enter have to reach the field instead of jumping
+    // the avatar and opening chat.
+    if (
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement ||
+      e.target?.isContentEditable
+    ) {
       if (e.code === 'Escape') intent('escape');
       return;
     }
@@ -195,7 +201,7 @@ export function createInput({ canvas, startEl }) {
   // -------------------------------------------------------------------------
   // The controls themselves, created last: nothing here runs before the page is
   // ready to take touches.
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   const controls = createControls({
     onPress: (name) => {

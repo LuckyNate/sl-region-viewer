@@ -326,6 +326,10 @@ export function createScriptEditor({ documents, actions }) {
     renderTools();
     renderOutput(false);
     out.hidden = true;
+    // The editor is opened by a tap, so the caret is taken here, in that tap's
+    // own turn: that is what raises the keyboard on Android, and asking for a
+    // second tap on the code before a phone will type is one tap too many.
+    src.focus();
   }
 
   function closeDocument(id) {
@@ -353,6 +357,9 @@ export function createScriptEditor({ documents, actions }) {
   }
 
   function close() {
+    // Put the keyboard away with the editor rather than leaving it up for a
+    // textarea nobody can see any more.
+    src.blur();
     root.hidden = true;
     document.body.classList.remove('script-open');
     activeId = null;
@@ -407,6 +414,11 @@ export function createScriptEditor({ documents, actions }) {
 
     if (e.key === 'Escape') hideCompletions();
   });
+
+  // The line numbers are part of the page you type on, so a thumb that lands on
+  // them gets the caret too. The code itself is the textarea: the colours under
+  // it take no presses.
+  root.querySelector('.se-gutter').addEventListener('click', () => src.focus());
 
   closeBtn.addEventListener('click', () => {
     const d = doc();
