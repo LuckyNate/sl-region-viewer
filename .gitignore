@@ -10,3 +10,10 @@ public/icons/
 server.log
 shots/
 .DS_Store
+
+# Staged into the APK by the workflow, never committed
+android/app/src/main/assets/
+android/.gradle/
+android/build/
+android/app/build/
+android/signing/*.jks
