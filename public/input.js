@@ -5,9 +5,8 @@ import { createControls } from './controls.js';
 // The screen interaction layer.
 //
 // Everything you can touch or type that is not a pad lives here: dragging the
-// view, pinching, the keyboard, and the two pieces of screen furniture that
-// exist because of a phone — the strip a floating browser chrome takes, and the
-// soft keyboard. The pads and arrow buttons are their own module, controls.js.
+// view, pinching, and the soft keyboard. The pads and arrow buttons are their
+// own module, controls.js.
 //
 // It reports, it does not act. main.js reads the deflection objects, drains the
 // intents and decides what a press means, so a gesture can be changed without
@@ -47,7 +46,7 @@ export function createInput({ canvas, startEl }) {
   // One finger does not move the camera — that is the right stick's job alone —
   // it only tells the viewer you have stopped talking. A finger that started on a
   // pad never reaches this, because the pads are not inside the canvas.
-  // ---------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
 
   // Contacts on the view: 'p<id>' for a mouse or pen, 't<id>' for a finger.
   const active = new Map();
@@ -192,40 +191,6 @@ export function createInput({ canvas, startEl }) {
   addEventListener('resize', syncKeyboardInset);
   addEventListener('orientationchange', syncKeyboardInset);
   syncKeyboardInset();
-
-  // Some mobile browsers — in-app viewers especially — float the back button,
-  // keyboard button, tab counter and address bar *over* the page instead of
-  // shrinking it, so they land across the viewer's own controls. Those buttons
-  // cannot be moved or drawn over from a page. What the page can do is hand them
-  // a strip of their own and make it look like part of the viewer: the space is
-  // reserved, painted near-black, and the tool bar sits immediately above it, so
-  // the browser's row reads as the bottom row of the same bar. Installed or
-  // fullscreen there is no browser, so both reservations are 0.
-  const CHROME_TOP = 54;
-  const CHROME_BOTTOM = 92;
-
-  function syncBrowserChrome() {
-    const standalone =
-      matchMedia('(display-mode: standalone)').matches ||
-      matchMedia('(display-mode: fullscreen)').matches ||
-      navigator.standalone === true ||
-      // The APK serves this page itself, so there is no browser chrome to make
-      // room for — whatever the height heuristic below thinks of the insets.
-      navigator.userAgent.includes('SLRegionViewer');
-    const screenHeight = window.screen?.height || 0;
-    // A browser that made room for its own chrome leaves the page much shorter
-    // than the screen. A page that is nearly screen-height is one being floated
-    // over.
-    const floated = !standalone && screenHeight > 0 && screenHeight - window.innerHeight < 70;
-    document.body.classList.toggle('chrome-overlay', floated);
-    const root = document.documentElement.style;
-    root.setProperty('--chrome-top', floated ? `${CHROME_TOP}px` : '0px');
-    root.setProperty('--chrome-bottom', floated ? `${CHROME_BOTTOM}px` : '0px');
-  }
-
-  addEventListener('resize', syncBrowserChrome);
-  addEventListener('orientationchange', syncBrowserChrome);
-  syncBrowserChrome();
 
   // -------------------------------------------------------------------------
   // The controls themselves, created last: nothing here runs before the page is
