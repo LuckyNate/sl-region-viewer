@@ -103,7 +103,6 @@ const modes = createModes({
     people: $('tool-people'),
     inv: $('tool-inv'),
     map: $('tool-map'),
-    fly: $('tool-fly'),
   },
   invPanel: $('invpanel'),
   movePadEl: $('pad-move'),
@@ -146,7 +145,7 @@ function frame() {
   }
 
   // Holding the up arrow took you off the ground, or the down one put you back on
-  // it: the fly button and the toast keep up with the simulation.
+  // it: the mode and the toast keep up with the simulation.
   if (sim.state.tookOff) {
     sim.state.tookOff = false;
     modes.setFly(true);
