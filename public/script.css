@@ -333,6 +333,12 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
   caret-color: #cdf1e6;
+  /* The page turns selection off so a drag never becomes a text selection;
+     a field has to turn it back on or Android will not treat the tap as one
+     and never raises the keyboard over it. The chat bar does the same. */
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .se-src::selection {
