@@ -129,12 +129,15 @@ function frame() {
 
   for (const press of input.takeIntents()) intents(press);
 
-  sim.look(dt, input.look);
+  // The right stick is the only thing that moves the camera, and walking goes
+  // where the camera looks.
+  rig.turn(input.look.x, input.look.y, dt);
   sim.step(dt, {
     movePad: input.move,
     keys: input.keys,
     held: input.held,
     running: modes.runQueued,
+    heading: rig.state.yaw,
   });
 
   if (sim.state.edgeHit) {
@@ -159,9 +162,7 @@ function frame() {
 
   // Pinch is the zoom, and zooming all the way in is how you get to mouselook.
   rig.zoom(input.takePinch());
-  const look = input.takeDrag();
-  if (look.dx || look.dy) rig.drag(look.dx, look.dy);
-  rig.update(dt, eye, sim.state.moveMag);
+  rig.update(dt, eye);
 
   stage.sky.position.copy(stage.camera.position);
   stage.renderer.render(stage.scene, stage.camera);
