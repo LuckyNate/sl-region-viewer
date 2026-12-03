@@ -85,6 +85,9 @@ other's insides.
 - `public/main.js` — the wiring: builds the pieces below, hands each one what it
   needs, and runs one loop that steps the simulation and draws the picture. It
   holds no rules of its own.
+- `public/loop.js` — the clock: counts real time into fixed 1/60 s steps and draws
+  once per step, so the same input moves you the same distance on a 60 Hz phone
+  and a 120 Hz one, and a stalled frame cannot teleport you.
 - `public/stage.js` — the picture: renderer and its frame budget, camera, sky
   gradient, sun and shadow map, tone mapping.
 - `public/world.js` — the region: loading `region.json` and the heightfield, the
