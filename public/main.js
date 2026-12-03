@@ -12,14 +12,13 @@ import { createMinimap } from './minimap.js';
 import { createModes } from './modes.js';
 import { createIntents } from './intents.js';
 import { createQuality } from './quality.js';
-import { createProbe } from './probe.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
 //
 // Everything here is wiring: build the pieces, hand each one what it needs, then
 // run one loop that asks the simulation to step and the picture to be drawn. No
-// module below needs to know about any other, which is why the file reads as a
+// module below needs to know about any other, which is why this file reads as a
 // list of what the app is made of rather than as an account of how each part
 // works.
 // ---------------------------------------------------------------------------
@@ -28,7 +27,6 @@ const REGION_PATH = '/regions/0-0';
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('view');
-const startEl = $('start');
 
 // Installable and offline-capable. The service worker keeps the shell and the
 // region files cached, so the installed viewer opens with no browser chrome and
@@ -54,8 +52,7 @@ const sim = createSim({
 if (!sim.restore(region.saved)) sim.faceLowGround();
 
 const avatar = createAvatar({ scene: stage.scene });
-
-const input = createInput({ canvas, startEl });
+const input = createInput({ canvas, startEl: $('start') });
 
 const rig = createCameraRig({
   camera: stage.camera,
@@ -115,8 +112,6 @@ const modes = createModes({
 
 const intents = createIntents({ modes, sim, scenery, chat, hud });
 const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
-// Temporary: on-screen input readout, until the arrows are settled on a phone.
-const probe = createProbe({ input, sim });
 
 // ---------------------------------------------------------------------------
 // The loop.
@@ -147,8 +142,8 @@ function frame() {
     sim.state.edgeHit = false;
   }
 
-  // Holding the up arrow took you off the ground, or the down one put you back
-  // on it: the fly button and the toast keep up with the simulation.
+  // Holding the up arrow took you off the ground, or the down one put you back on
+  // it: the fly button and the toast keep up with the simulation.
   if (sim.state.tookOff) {
     sim.state.tookOff = false;
     modes.setFly(true);
@@ -169,7 +164,6 @@ function frame() {
   rig.update(dt, eye, sim.state.moveMag);
 
   stage.sky.position.copy(stage.camera.position);
-
   stage.renderer.render(stage.scene, stage.camera);
 
   frames++;
@@ -181,7 +175,6 @@ function frame() {
   }
 
   quality.update(fps, now);
-  probe.update(now);
   minimap.update(now);
   hud.update(now, { agent: sim.agent, fps, rig });
 
@@ -205,6 +198,7 @@ window.__dbg = {
   setMapOpen: minimap.setOpen,
   drawMap: minimap.draw,
   toggleFly: modes.toggleFly,
+  toggleCrouch: modes.toggleCrouch,
 };
 
 frame();

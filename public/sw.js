@@ -8,34 +8,37 @@
 // The journal API is never cached: agent state has to be the host's, or the
 // "always saved" promise means nothing.
 
-const CACHE = 'region-shell-v8';
+const CACHE = 'region-shell-v9';
 
 // Only the viewer's own files may enter the cache. Anything else — an error page
 // from a tunnel, a proxy notice, an API reply — must never be served back later
 // as if it were the app.
+const SHELL = new Set([
+  '/',
+  '/index.html',
+  '/style.css',
+  '/manifest.webmanifest',
+  '/main.js',
+  '/coords.js',
+  '/world.js',
+  '/stage.js',
+  '/avatar.js',
+  '/sim.js',
+  '/camera.js',
+  '/input.js',
+  '/sticks.js',
+  '/intents.js',
+  '/modes.js',
+  '/hud.js',
+  '/minimap.js',
+  '/chat.js',
+  '/save.js',
+  '/quality.js',
+]);
+
 function cacheable(pathname) {
   return (
-    pathname === '/' ||
-    pathname === '/index.html' ||
-    pathname === '/style.css' ||
-    pathname === '/main.js' ||
-    pathname === '/stage.js' ||
-    pathname === '/world.js' ||
-    pathname === '/avatar.js' ||
-    pathname === '/sim.js' ||
-    pathname === '/hud.js' ||
-    pathname === '/save.js' ||
-    pathname === '/chat.js' ||
-    pathname === '/minimap.js' ||
-    pathname === '/modes.js' ||
-    pathname === '/intents.js' ||
-    pathname === '/quality.js' ||
-    pathname === '/probe.js' ||
-    pathname === '/coords.js' ||
-    pathname === '/camera.js' ||
-    pathname === '/input.js' ||
-    pathname === '/sticks.js' ||
-    pathname === '/manifest.webmanifest' ||
+    SHELL.has(pathname) ||
     pathname.startsWith('/vendor/') ||
     pathname.startsWith('/icons/') ||
     pathname.startsWith('/regions/')
