@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Prototype region 0-0</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/dpad.css" />
   </head>
   <body>
     <canvas id="view"></canvas>
@@ -23,6 +24,8 @@
     <div class="pad" id="pad-look"><div class="knob"></div></div>
     <div id="btns">
       <button id="btn-up" type="button" aria-label="jump or rise">&uarr;</button>
+      <button id="btn-left" type="button" aria-label="turn left">&larr;</button>
+      <button id="btn-right" type="button" aria-label="turn right">&rarr;</button>
       <button id="btn-down" type="button" aria-label="crouch or descend">&darr;</button>
     </div>
 
@@ -72,7 +75,7 @@
       </p>
       <p class="keys">
         <b>&uarr;</b> jumps, and holding it flies &middot; <b>&darr;</b> crouches, and descends
-        while you are flying
+        while you are flying &middot; <b>&larr; &rarr;</b> turn you where you stand
       </p>
       <p class="keys">
         <b>chat</b> to talk &middot; tap the view to dismiss &middot; a keyboard works too,

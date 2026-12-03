@@ -1,0 +1,33 @@
+/* ---------------------------------------------------------------------------
+   The arrow pad.
+
+   ↑ and ↓ were here first — jump/rise and crouch/descend — and ← and → join
+   them as the turn-in-place arrows a viewer has, so all four read as one pad
+   the way a keyboard's arrows do. The buttons themselves are dressed in
+   style.css; this file only places them in a cross.
+--------------------------------------------------------------------------- */
+
+#btns {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  grid-template-rows: repeat(3, 54px);
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+}
+
+#btns #btn-up {
+  grid-area: 1 / 2;
+}
+
+#btns #btn-left {
+  grid-area: 2 / 1;
+}
+
+#btns #btn-right {
+  grid-area: 2 / 3;
+}
+
+#btns #btn-down {
+  grid-area: 3 / 2;
+}

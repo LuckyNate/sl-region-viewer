@@ -9,7 +9,11 @@
 // How far one press moves you when the control is not being held down, in metres.
 const STEP = 2.5;
 
-export function createIntents({ modes, sim, scenery, chat, hud }) {
+// One tap of a turn arrow, in radians — about ten degrees, close to what a
+// keyboard tap gives you in a viewer.
+const TURN_STEP = 0.18;
+
+export function createIntents({ modes, sim, scenery, chat, hud, rig }) {
   // Whether the press being handled right now is the one that jumped you: a tap
   // of the up arrow must not then take off from the jump it just did.
   let jumpedOnPress = false;
@@ -54,6 +58,18 @@ export function createIntents({ modes, sim, scenery, chat, hud }) {
 
       case 'crouch':
         modes.toggleCrouch();
+        break;
+
+      // The turn arrows do what SL's left and right arrows do: swing you where
+      // you stand, camera and all, without walking anywhere.
+      case 'left':
+        rig.turnBy(-TURN_STEP);
+        sim.agent.yaw = rig.state.yaw;
+        break;
+
+      case 'right':
+        rig.turnBy(TURN_STEP);
+        sim.agent.yaw = rig.state.yaw;
         break;
 
       case 'fly':
