@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// The on-screen controls: two analogue pads and two arrow buttons.
+// The on-screen controls: two analogue pads and four arrow buttons.
 //
 // This is the only file that knows a thumb exists. It reads presses and writes
 // deflection numbers; it does not move the avatar, does not know where the
@@ -43,7 +43,7 @@ const MERGE_SLOP = 30;
 const CANCEL_MS = 3000;
 
 export function createControls({ onPress, onTap, onRelease } = {}) {
-  // 'up' and 'down' while an arrow button is held; read by the viewer.
+  // Arrow names while an arrow button is held; read by the viewer.
   const held = new Set();
 
   const controls = [];
@@ -240,9 +240,10 @@ export function createControls({ onPress, onTap, onRelease } = {}) {
   }
 
   // -------------------------------------------------------------------------
-  // An arrow button: jump/rise and crouch/descend. What it means depends on
-  // whether you are flying, which this file does not know, so it reports the
-  // press, holds the direction, and reports a tap when the press was short.
+  // An arrow button: the four a viewer has — jump/rise, turn left, turn right,
+  // crouch/descend. What it means depends on whether you are flying, which this
+  // file does not know, so it reports the press, holds the direction, and
+  // reports a tap when the press was short.
   // -------------------------------------------------------------------------
 
   function createButton(el, name) {
@@ -273,6 +274,8 @@ export function createControls({ onPress, onTap, onRelease } = {}) {
   const movePad = createPad(document.getElementById('pad-move'), 'move');
   const lookPad = createPad(document.getElementById('pad-look'), 'look');
   createButton(document.getElementById('btn-up'), 'up');
+  createButton(document.getElementById('btn-left'), 'left');
+  createButton(document.getElementById('btn-right'), 'right');
   createButton(document.getElementById('btn-down'), 'down');
 
   // -------------------------------------------------------------------------
