@@ -1,12 +1,14 @@
 import { clamp } from './coords.js';
+import { createSticks } from './sticks.js';
 
 // ---------------------------------------------------------------------------
 // The screen interaction layer.
 //
-// Everything you touch or type lives here, and nothing else does: the two
-// sticks, the up and down buttons, dragging the view, pinching, the wheel, the
-// keyboard, and the two pieces of screen furniture that exist because of a
-// phone — the strip a floating browser chrome takes, and the soft keyboard.
+// Everything you touch or type that is not a stick lives here: dragging the
+// view, pinching, the wheel, the keyboard, and the two pieces of screen
+// furniture that exist because of a phone — the strip a floating browser chrome
+// takes, and the soft keyboard. The sticks and arrow buttons are their own
+// module, sticks.js, because they can be got wrong on their own.
 //
 // It reports, it does not act. main.js reads the deflection objects, drains the
 // intents and decides what a press means, so the gestures can be changed without
@@ -15,8 +17,7 @@ import { clamp } from './coords.js';
 // ---------------------------------------------------------------------------
 
 export function createInput({ canvas, startEl }) {
-  // Live state, read every frame.
-  const held = new Set(); // 'up' and 'down' while an arrow button is down
+  // Live state, read every frame. 'up' and 'down' live with the sticks.
   const keys = new Set(); // KeyboardEvent.code while held
 
   // Per-frame accumulators, drained by the caller.
@@ -28,29 +29,29 @@ export function createInput({ canvas, startEl }) {
   const intent = (type) => intents.push({ type });
 
   // -------------------------------------------------------------------------
-  // Touch detection. Android first: touch controls are the default on anything
-  // with a touchscreen, and a keyboard or mouse adds to them instead of
-  // replacing them. `pointer: coarse` only describes the primary pointer, so a
-  // tablet with a trackpad attached would be missed; maxTouchPoints catches it.
+  // When the sticks are not wanted.
+  //
+  // The sticks are on by default, and that is deliberate: a phone browser that
+  // misreports its own capabilities must never end up with no controls at all,
+  // which is what "has touch" as the thing that shows them leads to. They are
+  // hidden only on a machine that says all at once that it has no touch points,
+  // no touch events, a fine pointer and real hover — a desktop.
   // -------------------------------------------------------------------------
 
-  function showTouchControls() {
-    document.body.classList.add('touch');
+  function looksLikeDesktop() {
+    return (
+      navigator.maxTouchPoints === 0 &&
+      !('ontouchstart' in window) &&
+      matchMedia('(pointer: fine)').matches &&
+      matchMedia('(hover: hover)').matches
+    );
   }
 
-  if (
-    navigator.maxTouchPoints > 0 ||
-    'ontouchstart' in window ||
-    matchMedia('(any-pointer: coarse)').matches ||
-    matchMedia('(pointer: coarse)').matches
-  ) {
-    showTouchControls();
-  }
+  if (looksLikeDesktop()) document.body.classList.add('no-touch');
 
-  // Several Android browsers report no touch points at all until something is
-  // actually touched, and in-app webviews can hide even that. The first real
-  // contact turns the controls on, so a missed detection costs one tap rather
-  // than leaving the viewer with no sticks.
+  // If a touch ever arrives the sticks were wanted after all: take the desktop
+  // rule back off, and leave it off.
+  const showTouchControls = () => document.body.classList.remove('no-touch');
   addEventListener('touchstart', showTouchControls, { once: true, passive: true });
   addEventListener(
     'pointerdown',
@@ -158,169 +159,6 @@ export function createInput({ canvas, startEl }) {
   );
 
   // -------------------------------------------------------------------------
-  // One analogue pad. Writes normalised deflection into an object: x right,
-  // y forward, both in [-1, 1]. Each pad tracks its own finger, so both can be
-  // held at once and each ignores the other's thumb.
-  // -------------------------------------------------------------------------
-
-  function makePad(id, { onTap } = {}) {
-    const padEl = document.getElementById(id);
-    const knobEl = padEl.querySelector('.knob');
-    const out = { x: 0, y: 0 };
-    let touchId = null;
-    let mouseId = null;
-
-    // A tap is not a drag: down and up in nearly the same place, quickly. The
-    // left pad turns that into a press so it can queue running, which means the
-    // gesture has to be told apart from a short push of the stick.
-    const TAP_MS = 280;
-    const TAP_SLOP = 12;
-    let tapAt = null;
-
-    const beginTap = (x, y) => {
-      tapAt = { x, y, t: performance.now() };
-    };
-
-    const endTap = (x, y) => {
-      if (!tapAt) return;
-      const still = Math.hypot(x - tapAt.x, y - tapAt.y) < TAP_SLOP;
-      const quick = performance.now() - tapAt.t < TAP_MS;
-      tapAt = null;
-      if (still && quick) onTap?.();
-    };
-
-    const place = (dx, dy) => {
-      const r = padEl.getBoundingClientRect();
-      knobEl.style.transform = `translate(calc(-50% + ${dx * r.width * 0.3}px), calc(-50% + ${dy * r.height * 0.3}px))`;
-    };
-
-    const apply = (clientX, clientY) => {
-      const r = padEl.getBoundingClientRect();
-      if (!r.width) return;
-      let dx = (clientX - (r.left + r.width / 2)) / (r.width / 2);
-      let dy = (clientY - (r.top + r.height / 2)) / (r.height / 2);
-      const len = Math.hypot(dx, dy);
-      if (len > 1) {
-        dx /= len;
-        dy /= len;
-      }
-      out.x = dx;
-      out.y = -dy;
-      place(dx, dy);
-    };
-
-    const hold = () => padEl.classList.add('active');
-
-    const release = () => {
-      touchId = null;
-      mouseId = null;
-      out.x = 0;
-      out.y = 0;
-      padEl.classList.remove('active');
-      place(0, 0);
-    };
-
-    // Touch goes through the Touch Events API, not pointer capture: it is the
-    // path every Android browser gets right, it keeps tracking a thumb that
-    // slides off the ring, and two thumbs are just two identifiers.
-    padEl.addEventListener(
-      'touchstart',
-      (e) => {
-        e.preventDefault();
-        hold();
-        const t = e.changedTouches[0];
-        if (touchId === null) {
-          touchId = t.identifier;
-          beginTap(t.clientX, t.clientY);
-        }
-        apply(t.clientX, t.clientY);
-      },
-      { passive: false }
-    );
-
-    padEl.addEventListener(
-      'touchmove',
-      (e) => {
-        if (touchId === null) return;
-        e.preventDefault();
-        for (const t of e.changedTouches) {
-          if (t.identifier === touchId) apply(t.clientX, t.clientY);
-        }
-      },
-      { passive: false }
-    );
-
-    const endTouch = (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier !== touchId) continue;
-        // A cancelled touch is never a tap.
-        if (e.type === 'touchend') endTap(t.clientX, t.clientY);
-        else tapAt = null;
-        release();
-      }
-    };
-    padEl.addEventListener('touchend', endTouch);
-    padEl.addEventListener('touchcancel', endTouch);
-
-    // A mouse (desktop testing) drives the same pad through pointer events.
-    padEl.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') return;
-      e.preventDefault();
-      hold();
-      mouseId = e.pointerId;
-      beginTap(e.clientX, e.clientY);
-      apply(e.clientX, e.clientY);
-    });
-    addEventListener('pointermove', (e) => {
-      if (e.pointerId !== mouseId) return;
-      apply(e.clientX, e.clientY);
-    });
-    for (const type of ['pointerup', 'pointercancel']) {
-      addEventListener(type, (e) => {
-        if (e.pointerId !== mouseId) return;
-        // Mouse testing gets the same tap-to-run as a thumb does.
-        if (type === 'pointerup') endTap(e.clientX, e.clientY);
-        else tapAt = null;
-        release();
-      });
-    }
-
-    return out;
-  }
-
-  // -------------------------------------------------------------------------
-  // The two arrow buttons: jump/rise and crouch/descend. What they mean depends
-  // on whether you are flying, which this layer does not know, so it reports the
-  // press and holds the direction.
-  // -------------------------------------------------------------------------
-
-  {
-    const el = document.getElementById('btn-up');
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      held.add('up');
-      intent('jump');
-    });
-    const release = () => held.delete('up');
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('pointerleave', release);
-  }
-
-  {
-    const el = document.getElementById('btn-down');
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      held.add('down');
-      intent('down');
-    });
-    const release = () => held.delete('down');
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('pointerleave', release);
-  }
-
-  // -------------------------------------------------------------------------
   // Keyboard. Movement keys are read as state; the rest are presses, and are
   // reported like any other intent.
   // -------------------------------------------------------------------------
@@ -411,12 +249,13 @@ export function createInput({ canvas, startEl }) {
   syncBrowserChrome();
 
   // -------------------------------------------------------------------------
-  // The pad objects are created last: their handlers reference the intents
+  // The sticks are created last: their handlers report through the intents
   // above, and nothing here runs before the page is ready to take touches.
   // -------------------------------------------------------------------------
 
-  const move = makePad('pad-move', { onTap: () => intent('run') });
-  const look = makePad('pad-look');
+  const { move, look, held } = createSticks({
+    intent: (type) => intent(type),
+  });
 
   return {
     move,
