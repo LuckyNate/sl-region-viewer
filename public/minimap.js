@@ -103,12 +103,5 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
   // Tapping the panel folds it back to the metadata chip, and opens it again.
   panel.addEventListener('click', () => setOpen(!open));
 
-  return {
-    setOpen,
-    update,
-    draw,
-    get open() {
-      return open;
-    },
-  };
+  return { setOpen, update, draw, get open() { return open; } };
 }

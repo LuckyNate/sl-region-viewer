@@ -49,10 +49,5 @@ export function createQuality({ renderer, scene }) {
     }
   }
 
-  return {
-    update,
-    get step() {
-      return step;
-    },
-  };
+  return { update, get step() { return step; } };
 }
