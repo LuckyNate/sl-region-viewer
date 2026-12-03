@@ -1,0 +1,107 @@
+import * as THREE from '/vendor/three.module.js';
+import { toThree } from './coords.js';
+
+// ---------------------------------------------------------------------------
+// The picture: renderer, camera, sky and sun.
+//
+// Nothing here knows what an avatar is or what a press means. It is the surface
+// the world is drawn on and the light it is drawn under, so the viewer's
+// settings for frame budget and mood live in one place.
+// ---------------------------------------------------------------------------
+
+export function createStage({ canvas, meta }) {
+  const env = meta.environment;
+  const size = meta.size;
+
+  // Frame budget first: this runs on phones. Four-sample MSAA on a WebGL canvas
+  // costs a multiple of the pixel count on mobile GPUs, and at a device pixel
+  // ratio above 1 the canvas is already supersampled by the screen itself, so
+  // both buy nothing visible and cost the frame. The terrain is vertex-coloured,
+  // so its silhouette is smooth without them.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // Capped at 1.5, not at the device pixel ratio: a phone at ratio 3 would draw
+  // 2.9 million pixels a frame through a surface that is also sampling shadows.
+  // The cap is where a phone screen stops looking sharper and starts costing.
+  renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.shadowMap.enabled = true;
+  // PCF, not PCF-soft: soft costs seventeen shadow lookups per pixel instead of
+  // nine, on every lit fragment of a 131k-triangle terrain.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  const horizon = new THREE.Color(env.skyHorizon);
+  scene.fog = new THREE.FogExp2(horizon, env.fogDensity);
+
+  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1200);
+
+  // Sky dome: cheap vertical gradient, untouched by fog.
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(env.skyTop) },
+      horizonColor: { value: horizon.clone() },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vDir;
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      void main() {
+        float t = clamp(vDir.y * 1.45 + 0.08, 0.0, 1.0);
+        gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), skyMat);
+  sky.frustumCulled = false;
+  scene.add(sky);
+
+  scene.add(new THREE.HemisphereLight(new THREE.Color(env.skyHorizon), new THREE.Color('#4a4433'), 1.0));
+
+  // Keeps shadowed slopes readable instead of crushing to black.
+  scene.add(new THREE.AmbientLight(new THREE.Color('#b9cdd6'), 0.28));
+
+  const az = THREE.MathUtils.degToRad(env.sunAzimuth);
+  const el = THREE.MathUtils.degToRad(env.sunElevation);
+  const sunDirSl = {
+    x: Math.cos(el) * Math.sin(az),
+    y: Math.cos(el) * Math.cos(az),
+    z: Math.sin(el),
+  };
+  const centerSl = { x: size / 2, y: size / 2, z: 0 };
+
+  const sun = new THREE.DirectionalLight(new THREE.Color('#fff2d8'), 2.5);
+  sun.position
+    .copy(toThree(centerSl, new THREE.Vector3()))
+    .add(new THREE.Vector3(sunDirSl.x, sunDirSl.z, -sunDirSl.y).multiplyScalar(420));
+  sun.target.position.copy(toThree(centerSl, new THREE.Vector3()));
+  sun.castShadow = true;
+  // The only shadow caster is the avatar, so the map does not need to be huge or
+  // to cover the whole region to be convincing.
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -110;
+  sun.shadow.camera.right = 110;
+  sun.shadow.camera.top = 110;
+  sun.shadow.camera.bottom = -110;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 620;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.7;
+  scene.add(sun);
+  scene.add(sun.target);
+
+  return { renderer, scene, camera, sky, sun };
+}
