@@ -8,6 +8,9 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureRegion, REGION_DIR, REGIONS_ROOT, GRID } from './tools/gen-region.mjs';
+// The same checker the client falls back to, so a script does not pass on the
+// phone and fail on the desktop.
+import { check as checkLSL } from './public/script/check.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -115,6 +118,36 @@ async function appendJournal(op) {
   await fsp.appendFile(path.join(dir, `${day}.log`), line);
 }
 
+// ---------------------------------------------------------------------------
+// Script assets.
+//
+// Second Life keeps a script's text in its asset service and hands the viewer a
+// capability to upload it; this host keeps it in the region folder next to the
+// journal instead. A GET is the fetch, a PUT is the upload, and the answer to a
+// PUT carries what the compiler stand-in made of the source.
+// ---------------------------------------------------------------------------
+
+const SCRIPT_DIR = path.join(REGION_DIR, 'scripts');
+const SCRIPT_FILE = path.join(SCRIPT_DIR, 'assets.json');
+
+async function readScripts() {
+  try {
+    const map = JSON.parse(await fsp.readFile(SCRIPT_FILE, 'utf8'));
+    return map && typeof map === 'object' ? map : {};
+  } catch {
+    return {};
+  }
+}
+
+async function writeScripts(map) {
+  await fsp.mkdir(SCRIPT_DIR, { recursive: true });
+  // Written beside the file and renamed over it, so a crash mid-write cannot
+  // leave a half a region's scripts behind.
+  const tmp = `${SCRIPT_FILE}.tmp`;
+  await fsp.writeFile(tmp, JSON.stringify(map, null, 2));
+  await fsp.rename(tmp, SCRIPT_FILE);
+}
+
 await ensureRegion();
 log(`region ready at ${path.relative(ROOT, REGION_DIR)}`);
 
@@ -148,6 +181,69 @@ const server = http.createServer(async (req, res) => {
       await appendJournal(op);
       res.writeHead(204, { 'Cache-Control': 'no-store' });
       res.end();
+      return;
+    }
+
+    if (pathname.startsWith('/api/scripts/')) {
+      const assetId = decodeURIComponent(pathname.slice('/api/scripts/'.length));
+      if (!assetId || assetId.includes('/')) {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('bad asset id');
+        return;
+      }
+
+      const scripts = await readScripts();
+
+      if (req.method === 'GET') {
+        const asset = scripts[assetId];
+        if (!asset) {
+          res.writeHead(404, { 'Content-Type': 'text/plain' });
+          res.end('no such asset');
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(asset));
+        return;
+      }
+
+      if (req.method === 'PUT') {
+        let upload;
+        try {
+          upload = JSON.parse(await readBody(req, 1024 * 1024));
+        } catch {
+          res.writeHead(400, { 'Content-Type': 'text/plain' });
+          res.end('bad json');
+          return;
+        }
+        if (!upload || typeof upload.source !== 'string') {
+          res.writeHead(400, { 'Content-Type': 'text/plain' });
+          res.end('missing source');
+          return;
+        }
+
+        const revision = Number.isFinite(upload.revision) ? upload.revision : 1;
+        const target = typeof upload.target === 'string' ? upload.target : 'Mono';
+        const compile = checkLSL(upload.source);
+        const stored = { assetId, source: upload.source, revision, target, updatedAt: Date.now() };
+
+        scripts[assetId] = stored;
+        await writeScripts(scripts);
+        await appendJournal({
+          type: 'script.upload',
+          assetId,
+          revision,
+          target,
+          ok: compile.ok,
+          errors: compile.errors.length,
+        });
+
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ...stored, compile }));
+        return;
+      }
+
+      res.writeHead(405, { 'Content-Type': 'text/plain' });
+      res.end('method not allowed');
       return;
     }
 
