@@ -424,7 +424,7 @@ body.chat-open #chatbar {
   bottom: 0;
   height: calc(var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
   background: #0b1013;
-  border-top: 1px solid rgba(160, 220, 220, 0.08);
+  border-top: 1px solid rgba(160, 200, 210, 0.08);
   z-index: 2;
   pointer-events: none;
 }
