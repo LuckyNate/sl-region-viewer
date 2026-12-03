@@ -31,6 +31,23 @@ export function createSticks({ intent }) {
 
   const family = (key) => key[0]; // 'p' for pointer, 't' for touch
 
+  // Which fingers are still down, per family, as far as the page has said. A
+  // press ends when the last name holding it ends, not when the first one does:
+  // one thumb is reported twice (a pointer and a touch), so the end of one name
+  // is not the end of the finger. This is what lets a long hold survive the
+  // browser taking the pointer away mid-drag, which on Android happens on the
+  // first few pixels of any swipe — the touch is still down and keeps talking.
+  const livePointers = new Set();
+  const liveTouches = new Set();
+  const live = (key) => (family(key) === 't' ? liveTouches : livePointers).has(key.slice(1));
+
+  // Drop from a press every name whose finger is gone, so the only names left
+  // holding a control are ones still on the glass.
+  const prune = (grab) => {
+    for (const k of [...grab.keys]) if (!live(k)) grab.keys.delete(k);
+    return grab.keys.size;
+  };
+
   // One finger can be reported by both families a few milliseconds apart. That
   // is one press arriving twice, not two presses: without this the buttons fire
   // their intent twice, and a toggle (crouch, run) undoes itself before you see
@@ -38,7 +55,16 @@ export function createSticks({ intent }) {
   const DOUBLE_MS = 200;
   const DOUBLE_SLOP = 30;
 
+  // A press that has lost one of its names waits this long for the other name's
+  // end to arrive. Two reports of one finger's lift come milliseconds apart in
+  // the same tick; anything this late is an end that was swallowed, and a stick
+  // held by a finger that is no longer there has to be let go of.
+  const SECOND_CHANCE_MS = 250;
+  const secondChance = new WeakMap();
+
   const endZone = (zone, x, y, cancelled) => {
+    clearTimeout(secondChance.get(zone));
+    secondChance.delete(zone);
     const ended = zone.grab;
     zone.grab = null;
     zone.end(x, y, cancelled, ended);
@@ -69,19 +95,47 @@ export function createSticks({ intent }) {
     // Movement may arrive under a different name than the press did, so a move
     // with no name of its own still drives whichever control is held under it.
     const zone = zoneOf(key) || zoneAt(x, y);
-    if (zone && zone.grab) zone.move(x, y);
+    if (!zone) return;
+    if (!zone.grab) {
+      // A finger moving over a pad that is not holding a press: the press was
+      // lost, not lifted, because a move only ever arrives while the finger is
+      // down. Take the pad back where the thumb is now instead of waiting for a
+      // new press, so a drag carries on through whatever threw the old press
+      // away. Pads only: a button taken over this way would fire its intent
+      // again from a finger that is only passing over it.
+      if (!zone.pad) return;
+      zone.grab = { keys: new Set([key]), x, y, t: performance.now() };
+      zone.resume(x, y);
+      return;
+    }
+    zone.grab.keys.add(key);
+    zone.move(x, y);
+  };
+
+  const armSecondChance = (zone, grab) => {
+    clearTimeout(secondChance.get(zone));
+    secondChance.set(
+      zone,
+      setTimeout(() => {
+        if (zone.grab !== grab) return;
+        endZone(zone, grab.x, grab.y, true);
+      }, SECOND_CHANCE_MS)
+    );
   };
 
   const release = (key, x, y, cancelled) => {
     const zone = zoneOf(key) || zoneAt(x, y);
     if (!zone || !zone.grab) return;
-    // Whichever family reports the end first lets the control go. Waiting for
-    // every name to end would leave a stick held forever whenever the press and
-    // the release arrive under different names, which is the whole reason this
-    // file exists in this shape. The one end to ignore is a second report of a
-    // press that is still starting under a name this control never saw.
-    const tracked = zone.grab.keys.has(key);
-    if (!tracked && performance.now() - zone.grab.t < DOUBLE_MS) return;
+    const grab = zone.grab;
+    // One name for this finger has ended. The finger has not, if another name
+    // for it is still live — a pointer going away while the touch keeps coming
+    // is the normal state of affairs on a phone mid-drag. Letting the control go
+    // here is what makes a hold behave like a tap.
+    grab.keys.delete(key);
+    if (prune(grab) > 0) {
+      armSecondChance(zone, grab);
+      return;
+    }
     endZone(zone, x, y, cancelled);
   };
 
@@ -164,6 +218,7 @@ export function createSticks({ intent }) {
     zones.push({
       hit: (x, y) => inRect(el, x, y),
       grab: null,
+      pad: true,
       start(x, y) {
         el.classList.add('active');
         state.held = true;
@@ -172,6 +227,13 @@ export function createSticks({ intent }) {
         apply(x, y);
       },
       move(x, y) {
+        apply(x, y);
+      },
+      resume(x, y) {
+        el.classList.add('active');
+        state.held = true;
+        state.pendingX = false;
+        state.pendingY = false;
         apply(x, y);
       },
       end(x, y, cancelled, ended) {
@@ -237,9 +299,23 @@ export function createSticks({ intent }) {
   // can swallow it, and it never cares which element the press landed on.
   // -------------------------------------------------------------------------
 
+  // Whether a touch event has ever reached this page. If one has, the touch
+  // family is the one that knows when a finger really comes and goes, and the
+  // pointer family is a report about it rather than the truth.
+  let touchy = false;
+
+  // Touch events carry the whole set of fingers down, which is authoritative in
+  // a way that nothing else is: it also corrects a lift whose end event was
+  // swallowed, because the next touch event leaves that finger out.
+  const syncTouches = (touches) => {
+    liveTouches.clear();
+    for (const t of touches) liveTouches.add(String(t.identifier));
+  };
+
   addEventListener(
     'pointerdown',
     (e) => {
+      livePointers.add(String(e.pointerId));
       const zone = zoneAt(e.clientX, e.clientY);
       if (!zone) return;
       e.preventDefault();
@@ -259,6 +335,14 @@ export function createSticks({ intent }) {
   );
 
   const dropPointer = (e) => {
+    livePointers.delete(String(e.pointerId));
+    // A browser takes the pointer away the moment it thinks a touch is its own
+    // gesture — a scroll that is not there, a long press, an edge swipe — often
+    // on the first few pixels of a drag, while the thumb is still firmly down.
+    // That is not the press ending: the touch is still going, and its own end is
+    // the only one worth believing. Treating a cancel as the lift is what turns
+    // every hold into a tap, so while touch events are in play it is ignored.
+    if (e.type === 'pointercancel' && e.pointerType === 'touch' && touchy) return;
     release('p' + e.pointerId, e.clientX, e.clientY, e.type !== 'pointerup');
   };
   addEventListener('pointerup', dropPointer, { capture: true });
@@ -267,6 +351,8 @@ export function createSticks({ intent }) {
   addEventListener(
     'touchstart',
     (e) => {
+      touchy = true;
+      syncTouches(e.touches);
       for (const t of e.changedTouches) {
         const zone = zoneAt(t.clientX, t.clientY);
         if (!zone) continue;
@@ -280,6 +366,7 @@ export function createSticks({ intent }) {
   addEventListener(
     'touchmove',
     (e) => {
+      syncTouches(e.touches);
       for (const t of e.changedTouches) {
         if (zoneOf('t' + t.identifier)) e.preventDefault();
         follow('t' + t.identifier, t.clientX, t.clientY);
@@ -289,6 +376,7 @@ export function createSticks({ intent }) {
   );
 
   const dropTouch = (e) => {
+    syncTouches(e.touches);
     for (const t of e.changedTouches) {
       release('t' + t.identifier, t.clientX, t.clientY, e.type !== 'touchend');
     }
