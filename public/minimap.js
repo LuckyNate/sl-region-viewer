@@ -30,13 +30,15 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
     const img = bctx.createImageData(N, N);
     const water = meta.waterHeight;
     const land = Math.max(1, T.maxHeight - water);
+
     for (let py = 0; py < N; py++) {
       for (let px = 0; px < N; px++) {
         const sx = Math.min(T.width - 1, Math.round((px / (N - 1)) * (T.width - 1)));
-        // canvas y runs down, north runs up
+        // Canvas y runs down, north runs up.
         const sy = Math.min(T.height - 1, Math.round(((N - 1 - py) / (N - 1)) * (T.height - 1)));
         const h = rawToMetres(heights[sy * T.width + sx]);
         const i = (py * N + px) * 4;
+
         let r;
         let g;
         let b;
@@ -55,6 +57,7 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
           g = 106 + 24 * t;
           b = 52 + 46 * t;
         }
+
         img.data[i] = r;
         img.data[i + 1] = g;
         img.data[i + 2] = b;
@@ -79,7 +82,7 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
     ctx.fill();
     ctx.beginPath();
     ctx.moveTo(x, y);
-    // yaw 0 faces +y (north), which is up on the map
+    // Yaw 0 faces +y (north), which is up on the map.
     ctx.lineTo(x + Math.sin(agent.yaw) * N * 0.075, y - Math.cos(agent.yaw) * N * 0.075);
     ctx.stroke();
   }
@@ -91,8 +94,8 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
     if (open) draw();
   }
 
-  // The panel redraws on its own clock, so a slow device does not pay for the
-  // map on every frame.
+  // The panel redraws on its own clock, so a slow device does not pay for the map
+  // on every frame.
   function update(now) {
     if (!open || now - drawnAt < REDRAW_MS) return;
     drawnAt = now;
@@ -103,5 +106,12 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
   // Tapping the panel folds it back to the metadata chip, and opens it again.
   panel.addEventListener('click', () => setOpen(!open));
 
-  return { setOpen, update, draw, get open() { return open; } };
+  return {
+    setOpen,
+    update,
+    draw,
+    get open() {
+      return open;
+    },
+  };
 }

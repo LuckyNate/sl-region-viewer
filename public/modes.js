@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Modes and the tools bar.
+// Modes and the tool bar.
 //
 // The switches a viewer has rather than the buttons: crouched or standing, run
 // queued or not, flying or walking, which panel is up. The agent object is the
@@ -15,9 +15,6 @@ export function createModes({ agent, hud, chat, tool, invPanel, movePadEl, crouc
   // a known state rather than only toggled.
   function setFly(on) {
     const next = !!on;
-    // Set the button and the crouch even when the state already agrees: taking
-    // off by holding the up arrow is decided in the simulation, which flips the
-    // agent first, and the button still has to catch up with it.
     const changed = next !== agent.fly;
     agent.fly = next;
     agent.vy = 0;

@@ -5,9 +5,10 @@ import { EYE_HEIGHT } from './avatar.js';
 // ---------------------------------------------------------------------------
 // The simulation: where you are, how you move, and nothing about how it looks.
 //
-// It reads the sticks and the keys it is handed each frame and writes the agent's
-// position and bearing. It never touches the camera, the DOM or the renderer, so
-// movement can be reasoned about — and fixed — without any of them present.
+// It reads the stick and the controls it is handed each frame and writes the
+// agent's position and bearing. It never touches the camera, the DOM or the
+// renderer, so movement can be reasoned about — and fixed — without any of them
+// present.
 // ---------------------------------------------------------------------------
 
 export const WALK_SPEED = 3.2;
@@ -16,13 +17,13 @@ export const CROUCH_SPEED = 1.6;
 export const FLY_SPEED = 10.0;
 export const GRAVITY = 9.8;
 export const JUMP_SPEED = 4.9;
+
 // How long the up control has to be held, in the air, before it becomes flight.
 const TAKEOFF_MS = 400;
 
 export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
-  const size = meta.size;
   const EDGE_MIN = 0.4;
-  const EDGE_MAX = size - 0.4;
+  const EDGE_MAX = meta.size - 0.4;
 
   const agent = {
     pos: { x: meta.spawn.x, y: meta.spawn.y, z: 0 },
@@ -37,11 +38,9 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     crouch: false,
   };
 
-  agent.pos.z = Math.max(heightAt(agent.pos.x, agent.pos.y), meta.waterHeight) + 0.02;
-
   const state = {
-    grounded: false,
-    // How hard the sticks are pushing, so the camera knows when you are moving.
+    grounded: true,
+    // How hard the stick is pushing, so the camera knows when you are moving.
     moveMag: 0,
     // Set for one frame when a step was stopped by the region edge.
     edgeHit: false,
@@ -53,10 +52,14 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     landed: false,
   };
 
+  agent.pos.z = floorAt() + 0.02;
+
   let currentTile = { gx: meta.handle.gridX, gy: meta.handle.gridY };
 
-  function tileAt(x, y) {
-    return { gx: Math.floor(x / size), gy: Math.floor(y / size) };
+  // The surface you stand on: terrain, or the water's edge over deep water, so a
+  // swimmer still has a floor rather than sinking for ever.
+  function floorAt() {
+    return Math.max(heightAt(agent.pos.x, agent.pos.y), meta.waterHeight - 0.6);
   }
 
   function onEnterTile(gx, gy) {
@@ -117,14 +120,13 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     return true;
   }
 
-  // Straight up or down by a step, without needing a key held down. A press that
-  // arrives and ends on its own has to be enough to move you, because on some
-  // webviews a long press is ended by the system the moment it starts.
+  // Straight up or down by a step, without needing a control held down: a press
+  // that arrives and ends on its own has to be enough to move you.
   function vertical(metres) {
-    const ground = heightAt(agent.pos.x, agent.pos.y);
-    const floor = Math.max(ground, meta.waterHeight - 0.6);
+    const floor = floorAt();
     const next = agent.pos.z + metres;
     if (next <= floor) {
+      // Down onto the ground is a landing, not a hover a hand's width above it.
       agent.pos.z = floor;
       agent.vy = 0;
       state.grounded = true;
@@ -139,21 +141,24 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
   }
 
   function step(dt, { movePad, keys, held, running }) {
-    // SL's jump key is also its fly key: hold it after you leave the ground and
-    // you take off instead of dropping back down. The same is true of the up
-    // arrow on the screen, which is why a tap and a hold mean different things.
-    const upKey = keys.has('Space') || held.has('up');
-    if (upKey && !state.upHeldAt) state.upHeldAt = performance.now();
-    if (!upKey) state.upHeldAt = 0;
-    if (upKey && !agent.fly && !state.grounded && performance.now() - state.upHeldAt > TAKEOFF_MS) {
+    const upHeld = keys.has('Space') || held.has('up');
+    const downHeld = keys.has('KeyC') || held.has('down');
+
+    // SL's jump control is also its fly control: hold it after you leave the
+    // ground and you take off instead of dropping back down. The same is true of
+    // the up arrow on the screen, which is why a tap and a hold differ.
+    if (upHeld && !state.upHeldAt) state.upHeldAt = performance.now();
+    if (!upHeld) state.upHeldAt = 0;
+    if (upHeld && !agent.fly && !state.grounded && performance.now() - state.upHeldAt > TAKEOFF_MS) {
       agent.fly = true;
       agent.vy = 0;
       state.tookOff = true;
     }
 
-    const flying = agent.fly;
-    const speed = flying ? FLY_SPEED : running ? RUN_SPEED : agent.crouch ? CROUCH_SPEED : WALK_SPEED;
+    const speed = agent.fly ? FLY_SPEED : running ? RUN_SPEED : agent.crouch ? CROUCH_SPEED : WALK_SPEED;
 
+    // Walking is horizontal only: on the ground the terrain sets your height, and
+    // in the air the climb control does.
     let fwd = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) + movePad.y;
     let str = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + movePad.x;
     const mag = Math.hypot(fwd, str);
@@ -165,36 +170,28 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
 
     const sinY = Math.sin(agent.yaw);
     const cosY = Math.cos(agent.yaw);
-    // SL yaw 0 faces +y (north); right-hand vector is (cos, -sin).
+    // SL yaw 0 faces +y (north); the right-hand vector is (cos, -sin).
     const vx = (sinY * fwd + cosY * str) * speed;
     const vy = (cosY * fwd - sinY * str) * speed;
 
-    let nx = agent.pos.x + vx * dt;
-    let ny = agent.pos.y + vy * dt;
-
-    const hitX = nx < EDGE_MIN || nx > EDGE_MAX;
-    const hitY = ny < EDGE_MIN || ny > EDGE_MAX;
-    if (hitX || hitY) state.edgeHit = true;
-    nx = clamp(nx, EDGE_MIN, EDGE_MAX);
-    ny = clamp(ny, EDGE_MIN, EDGE_MAX);
+    let nx = clamp(agent.pos.x + vx * dt, EDGE_MIN, EDGE_MAX);
+    let ny = clamp(agent.pos.y + vy * dt, EDGE_MIN, EDGE_MAX);
+    if (nx !== agent.pos.x + vx * dt || ny !== agent.pos.y + vy * dt) state.edgeHit = true;
     agent.pos.x = nx;
     agent.pos.y = ny;
 
-    const t = tileAt(nx, ny);
-    if (t.gx !== currentTile.gx || t.gy !== currentTile.gy) {
+    const tile = { gx: Math.floor(nx / meta.size), gy: Math.floor(ny / meta.size) };
+    if (tile.gx !== currentTile.gx || tile.gy !== currentTile.gy) {
       onExitTile(currentTile.gx, currentTile.gy);
-      onEnterTile(t.gx, t.gy);
+      onEnterTile(tile.gx, tile.gy);
     }
 
-    const ground = heightAt(agent.pos.x, agent.pos.y);
-    const floor = Math.max(ground, meta.waterHeight - 0.6);
+    const floor = floorAt();
 
-    if (flying) {
-      const up = (keys.has('Space') || held.has('up') ? 1 : 0) - (keys.has('KeyC') || held.has('down') ? 1 : 0);
+    if (agent.fly) {
+      const up = (upHeld ? 1 : 0) - (downHeld ? 1 : 0);
       const next = agent.pos.z + up * speed * dt;
       if (up < 0 && next <= floor) {
-        // Straight down onto the ground: that is a landing, not a hover a hand's
-        // width above it, so flying ends where your feet do.
         agent.pos.z = floor;
         agent.fly = false;
         agent.vy = 0;

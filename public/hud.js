@@ -15,6 +15,7 @@ export function createHud({ metaEl, statsEl, saveEl, edgeEl, toastEl, saver }) {
   let toastTimer = 0;
   let edgeTimer = 0;
 
+  // A short message about a mode or a press: flying, walking, run queued.
   function toast(text) {
     toastEl.textContent = text;
     toastEl.classList.add('on');
@@ -22,7 +23,7 @@ export function createHud({ metaEl, statsEl, saveEl, edgeEl, toastEl, saver }) {
     toastTimer = setTimeout(() => toastEl.classList.remove('on'), TOAST_MS);
   }
 
-  // A step was stopped by the region edge: say so, briefly, once.
+  // A step was stopped by the region edge: say so, briefly.
   function edge() {
     edgeEl.classList.add('on');
     clearTimeout(edgeTimer);

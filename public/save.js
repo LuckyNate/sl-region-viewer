@@ -64,6 +64,7 @@ export function createSaver({ agent, saveEl }) {
       save(agentOp());
     }, SAVE_MS);
 
+    // Leaving the page still records where you were, without waiting a second.
     addEventListener('pagehide', () => {
       const blob = new Blob([JSON.stringify(agentOp())], { type: 'application/json' });
       if (navigator.sendBeacon) navigator.sendBeacon('/api/journal', blob);
