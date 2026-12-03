@@ -1,0 +1,14 @@
+{
+  "name": "sl-region-viewer",
+  "private": true,
+  "type": "module",
+  "description": "Offline single-region Second Life viewer prototype: local server, region files on disk, walkable scene.",
+  "scripts": {
+    "vendor": "node tools/vendor-three.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "prestart": "node tools/vendor-three.mjs && node tools/make-icons.mjs",
+    "start": "node server.mjs",
+    "gen": "node tools/gen-region.mjs",
+    "regen": "node tools/gen-region.mjs --force"
+  }
+}
