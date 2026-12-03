@@ -12,6 +12,7 @@ import { createMinimap } from './minimap.js';
 import { createModes } from './modes.js';
 import { createIntents } from './intents.js';
 import { createQuality } from './quality.js';
+import { createBuild } from './build/editor.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -74,6 +75,18 @@ const hud = createHud({
   saver,
 });
 
+const build = createBuild({
+  canvas,
+  camera: stage.camera,
+  scene: stage.scene,
+  terrain: scenery.terrain,
+  hud,
+  agent: sim.agent,
+  heightAt: region.heightAt,
+  waterHeight: region.meta.waterHeight,
+});
+$('tool-build').addEventListener('click', () => build.toggle());
+
 const chat = createChat({
   input: $('chatinput'),
   bar: $('chatbar'),
@@ -130,15 +143,23 @@ function frame() {
 
   // The right stick swings the camera, and the turn arrows do the same thing a
   // held keyboard arrow does in a viewer. Walking goes where the camera looks.
+  // Building has its own camera, so the stick drives whichever one is in use.
   const turnArrows =
     (input.held.has('right') ? 1 : 0) -
     (input.held.has('left') ? 1 : 0) +
     (input.keys.has('ArrowRight') ? 1 : 0) -
     (input.keys.has('ArrowLeft') ? 1 : 0);
-  rig.turn(input.look.x + turnArrows, input.look.y, dt);
-  // Standing still, the body comes round with the view, so the turn arrows turn
-  // you rather than just your eyes.
-  if (turnArrows) sim.agent.yaw = rig.state.yaw;
+  const pinch = input.takePinch();
+  if (build.active) {
+    build.look(input.look.x + turnArrows, input.look.y, dt);
+    build.zoom(pinch);
+  } else {
+    rig.turn(input.look.x + turnArrows, input.look.y, dt);
+    // Standing still, the body comes round with the view, so the turn arrows
+    // turn you rather than just your eyes.
+    if (turnArrows) sim.agent.yaw = rig.state.yaw;
+    rig.zoom(pinch);
+  }
 
   sim.step(dt, {
     movePad: input.move,
@@ -168,9 +189,10 @@ function frame() {
   eye += (eyeTarget - eye) * Math.min(1, dt * 12);
   avatar.update(sim.agent, eyeTarget);
 
-  // Pinch is the zoom, and zooming all the way in is how you get to mouselook.
-  rig.zoom(input.takePinch());
-  rig.update(dt, eye);
+  // One camera or the other: the build camera holds the frame while a handle is
+  // being dragged, so the walking rig is not stepped at all while building.
+  if (build.active) build.frame(dt);
+  else rigupdate(dt, eye);
 
   stage.sky.position.copy(stage.camera.position);
   stage.renderer.render(stage.scene, stage.camera);
@@ -208,6 +230,7 @@ window.__dbg = {
   drawMap: minimap.draw,
   toggleFly: modes.toggleFly,
   toggleCrouch: modes.toggleCrouch,
+  build,
 };
 
 frame();

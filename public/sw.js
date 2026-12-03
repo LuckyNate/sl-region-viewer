@@ -8,7 +8,7 @@
 // The journal API is never cached: agent state has to be the host's, or the
 // "always saved" promise means nothing.
 
-const CACHE = 'region-shell-v13';
+const CACHE = 'region-shell-v14';
 
 // Only the viewer's own files may enter the cache. Anything else — an error page
 // from a tunnel, a proxy notice, an API reply — must never be served back later
@@ -17,6 +17,8 @@ const SHELL = new Set([
   '/',
   '/index.html',
   '/style.css',
+  '/dpad.css',
+  '/build.css',
   '/manifest.webmanifest',
   '/main.js',
   '/coords.js',
@@ -39,6 +41,7 @@ const SHELL = new Set([
 function cacheable(pathname) {
   return (
     SHELL.has(pathname) ||
+    pathname.startsWith('/build/') ||
     pathname.startsWith('/vendor/') ||
     pathname.startsWith('/icons/') ||
     pathname.startsWith('/regions/')
@@ -61,7 +64,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' && request.method !== 'HEAD') return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
