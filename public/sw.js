@@ -8,7 +8,7 @@
 // The journal API is never cached: agent state has to be the host's, or the
 // "always saved" promise means nothing.
 
-const CACHE = 'region-shell-v6';
+const CACHE = 'region-shell-v7';
 
 // Only the viewer's own files may enter the cache. Anything else — an error page
 // from a tunnel, a proxy notice, an API reply — must never be served back later
@@ -30,6 +30,7 @@ function cacheable(pathname) {
     pathname === '/modes.js' ||
     pathname === '/intents.js' ||
     pathname === '/quality.js' ||
+    pathname === '/probe.js' ||
     pathname === '/coords.js' ||
     pathname === '/camera.js' ||
     pathname === '/input.js' ||

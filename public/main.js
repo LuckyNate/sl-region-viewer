@@ -12,6 +12,7 @@ import { createMinimap } from './minimap.js';
 import { createModes } from './modes.js';
 import { createIntents } from './intents.js';
 import { createQuality } from './quality.js';
+import { createProbe } from './probe.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -114,6 +115,8 @@ const modes = createModes({
 
 const intents = createIntents({ modes, sim, scenery, chat, hud });
 const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
+// Temporary: on-screen input readout, until the arrows are settled on a phone.
+const probe = createProbe({ input, sim });
 
 // ---------------------------------------------------------------------------
 // The loop.
@@ -178,6 +181,7 @@ function frame() {
   }
 
   quality.update(fps, now);
+  probe.update(now);
   minimap.update(now);
   hud.update(now, { agent: sim.agent, fps, rig });
 
