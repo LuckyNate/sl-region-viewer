@@ -144,6 +144,17 @@ function frame() {
     sim.state.edgeHit = false;
   }
 
+  // Holding the up arrow took you off the ground, or the down one put you back
+  // on it: the fly button and the toast keep up with the simulation.
+  if (sim.state.tookOff) {
+    sim.state.tookOff = false;
+    modes.setFly(true);
+  }
+  if (sim.state.landed) {
+    sim.state.landed = false;
+    modes.setFly(false);
+  }
+
   const eyeTarget = sim.agent.crouch && !sim.agent.fly ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
   eye += (eyeTarget - eye) * Math.min(1, dt * 12);
   avatar.update(sim.agent, eyeTarget);
