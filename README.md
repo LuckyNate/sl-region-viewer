@@ -34,6 +34,8 @@ one; the keyboard is there for the desktop tests.
 | run | tap the left stick, then move | Shift |
 | turn | right stick | mouse drag (orbits instead) |
 | orbit the camera | drag the view | mouse drag |
+| first person | pinch in until the camera reaches your eyes | wheel, the same way |
+| zoom | pinch, wheel | scroll wheel |
 | jump / rise | ↑ | Space |
 | crouch on / off | ↓ | C |
 | descend (while flying) | ↓ | C |
@@ -54,8 +56,12 @@ and it lifts off the ground and out of the water instead of clipping through.
 The body in front of it is a capsule with a head, a chest panel and a stripe down
 its back, so the facing reads from any angle while there is no avatar mesh yet.
 
-Mouselook (`M` in SL) and the scroll-wheel zoom are not wired up yet: the whole
-view is the third-person one for now, which is what makes the body worth having.
+Pinching in walks that camera forward until it reaches your eyes, and there it is
+Second Life's mouselook: the camera sits at eye height, the capsule is hidden
+because you are inside the head, dragging turns you instead of orbiting, and the
+map chip says FIRST PERSON. Pinch back out and the body comes back. There is no
+separate mode switch to press — SL gets there by zooming in too, and a phone has
+no scroll wheel, so the two-finger pinch is the same gesture.
 
 The tool bar along the bottom holds **chat**, **people**, **inventory**, **map**
 and **fly**. Chat opens an input and the keyboard together and puts both away
@@ -71,8 +77,18 @@ duplicated in a corner label.
 - `tools/gen-region.mjs` — writes `regions/0-0/`: a 257×257 heightfield, the
   region description, an empty prim document and the directories a real region
   will fill later.
-- `public/main.js` — loads the region files, builds the scene, runs the avatar,
-  saves through the journal, and owns the tool bar.
+- `public/main.js` — the viewer: loads the region files, builds the scene, runs
+  the avatar, saves through the journal, owns the tool bar, and decides what a
+  press means.
+- `public/input.js` — the screen interaction layer. Sticks, arrow buttons, drag,
+  pinch, wheel, keyboard, touch detection and the two phone-only pieces of
+  screen furniture (the floating browser chrome strip and the soft keyboard
+  inset). It reports presses and never acts on them.
+- `public/camera.js` — the camera rig: the third person orbit, the pinch walk in
+  to mouselook and back out, and turning rather than orbiting once you are
+  inside the head.
+- `public/coords.js` — the one conversion from SL space to three space, plus the
+  clamp both of the above use.
 - `public/sw.js` — network-first cache of the app shell and region files, so the
   installed viewer opens offline. Never caches the journal API.
 - `public/manifest.webmanifest` — installable as an app; installed, it runs with
@@ -94,8 +110,8 @@ place, so the movement maths never has to think about it.
   ownership.
 - The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
-- No mouselook and no camera zoom, so a viewer cannot yet switch to the avatar's
-  own eyes or pull the camera in and out the way SL does.
+- No mouselook key: mouselook is reached by pinching (or the wheel), which is
+  how SL reaches it too, but the `M` shortcut is not wired up.
 - The keyboard map is first-person-shooter shaped (A/D strafe, Shift run, Space
   jump) rather than Second Life's, and is deliberately not being touched while
   the phone is the only thing being tested.
