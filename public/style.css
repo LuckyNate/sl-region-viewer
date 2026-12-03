@@ -49,35 +49,9 @@ body {
   touch-action: none;
 }
 
-#hud {
-  position: fixed;
-  left: calc(14px + env(safe-area-inset-left, 0px));
-  top: calc(12px + var(--chrome-top, 0px) + env(safe-area-inset-top, 0px));
-  padding: 8px 11px;
-  border-radius: 8px;
-  background: rgba(10, 18, 22, 0.55);
-  border: 1px solid rgba(160, 200, 210, 0.16);
-  backdrop-filter: blur(6px);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-  user-select: none;
-}
-
-#coords {
-  font: 600 15px/1.2 ui-monospace, 'SF Mono', Menlo, monospace;
-  letter-spacing: -0.2px;
-}
-
-#stats,
-#save {
-  color: var(--dim);
-  font-size: 11.5px;
-  margin-top: 2px;
-}
-
-#save.writing {
-  color: #8fd6b6;
-}
+/* The readouts live in the region map now, top right: position, bearing,
+   frame rate and the save state, in the one place that already shows where
+   you are. */
 
 #edge-note {
   position: fixed;
@@ -100,10 +74,12 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
+/* Short messages (flying, walking, 1 in region) take the corner the old HUD
+   used, so they never land across the map. */
 #toast {
   position: fixed;
-  right: 14px;
-  top: 12px;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  top: calc(12px + var(--chrome-top, 0px) + env(safe-area-inset-top, 0px));
   padding: 7px 11px;
   border-radius: 8px;
   background: rgba(10, 18, 22, 0.55);
@@ -477,7 +453,8 @@ body.chrome-overlay #tools {
 
 /* Region map, docked in the top right corner. Collapsed it is a small metadata
    chip; opened it shows the heightfield with the same metadata underneath, so
-   the region and your position are readable either way. */
+   the region and your position are readable either way. Everything the viewer
+   once printed in a separate corner label lives here. */
 #mappanel {
   position: fixed;
   right: calc(12px + env(safe-area-inset-right, 0px));
@@ -496,7 +473,7 @@ body.chrome-overlay #tools {
 
 #mappanel.compact {
   width: auto;
-  max-width: min(62vw, 230px);
+  max-width: min(86vw, 320px);
   padding: 6px 10px;
 }
 
@@ -557,11 +534,22 @@ body.chrome-overlay #tools {
   color: #cfe6ec;
 }
 
-#mapmeta {
+#mapmeta,
+#mapfoot {
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
 
+#mapsave.writing {
+  color: #8fd6b6;
+}
+
 #mappanel.compact #mapcaption {
   margin-top: 0;
+}
+
+/* Opened, the panel is a square map; the readouts wrap under it instead of
+   widening it out of its corner. */
+#mappanel:not(.compact) #mapcaption {
+  white-space: normal;
 }
