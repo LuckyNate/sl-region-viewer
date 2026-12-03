@@ -1,0 +1,12 @@
+# Generated at boot, rebuilt by `npm start`
+node_modules/
+regions/
+public/vendor/
+
+# Built from tools/make-icons.mjs on every start
+public/icons/
+
+# Local run artefacts
+server.log
+shots/
+.DS_Store
