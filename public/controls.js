@@ -6,6 +6,9 @@
 // camera is, and does not decide what a button means. The caller hears about a
 // press, a tap and a lift, and reads the pads every frame.
 //
+// Camera work is not here: this file reports where the thumbs are, camera.js
+// decides what the camera does with that, and input.js wires the two together.
+//
 // Presses are hit-tested here at the window, against the rectangles of the
 // controls, not listened for on the controls themselves: a press that lands
 // inside a pad works no matter which element receives it, and which element is
@@ -16,8 +19,10 @@
 // takes the pointer away whenever it thinks a gesture might be its own (a swipe,
 // a long press, a drag near the screen edge), often a few pixels into a drag. A
 // press here therefore belongs to the finger, not to an event stream: it starts
-// when a contact lands, it ends when the last contact holding it is gone, and a
-// pointer cancel is not a lift while the touch is still down.
+// when a contact lands, and it ends when the last contact holding it is gone.
+// Nothing else ends it — not a cancelled pointer, not a clock running out on a
+// half-finished pair of events. A hold that stops after one frame is the whole
+// failure this file exists to prevent.
 // ---------------------------------------------------------------------------
 
 // A tap is not a drag: down and up in nearly the same place, quickly. Generous,
@@ -31,19 +36,19 @@ const TAP_SLOP = 12;
 const MERGE_MS = 200;
 const MERGE_SLOP = 30;
 
-// A press that has lost one of its names waits this long for the other name's end
-// to arrive. Two reports of one lift come milliseconds apart in the same tick;
-// anything this late was swallowed, and a control held by a finger that is no
-// longer there has to be let go of.
-const ORPHAN_MS = 250;
+// If the browser cancels a finger's pointer and that finger is still down, the
+// touch stream carries on and keeps the press alive; this is only the last
+// resort for a browser that reports fingers by pointers alone and then goes
+// quiet, so that a lost end cannot leave a control held for ever.
+const CANCEL_MS = 3000;
 
-export function createSticks({ onPress, onTap, onRelease } = {}) {
+export function createControls({ onPress, onTap, onRelease } = {}) {
   // 'up' and 'down' while an arrow button is held; read by the viewer.
   const held = new Set();
 
   const controls = [];
 
-  // Fingers still down, per family, as far as the page has said. Touch events
+  // Contacts still down, per family, as far as the page has said. Touch events
   // carry the whole set of fingers down, which also corrects a lift whose end
   // event went missing: the next touch event leaves that finger out.
   const downPointers = new Set();
@@ -115,6 +120,12 @@ export function createSticks({ onPress, onTap, onRelease } = {}) {
       return;
     }
     control.claim.keys.add(key);
+    // A finger that is still moving is still down: whatever the browser said
+    // about its pointer, the press is alive.
+    if (control.timer) {
+      clearTimeout(control.timer);
+      control.timer = 0;
+    }
     control.drag(x, y);
   }
 
@@ -123,15 +134,19 @@ export function createSticks({ onPress, onTap, onRelease } = {}) {
     if (!control || !control.claim) return;
     const claim = control.claim;
     claim.keys.delete(key);
-    if (prune(claim) > 0) {
-      // One name ended, the finger has not. Give the other name its moment.
-      clearTimeout(control.timer);
-      control.timer = setTimeout(() => {
-        if (control.claim === claim) lift(control, claim.x, claim.y, false);
-      }, ORPHAN_MS);
-      return;
-    }
+    if (prune(claim) > 0) return; // another live contact still holds it
     lift(control, x, y, true);
+  }
+
+  // End every press that nothing is holding any more. This is the only place a
+  // press can end without its own finger's end event: the contact lists have
+  // already been corrected, so an empty press here really is an empty press.
+  function sweep() {
+    for (const control of controls) {
+      if (!control.claim) continue;
+      const claim = control.claim;
+      if (prune(claim) === 0) lift(control, claim.x, claim.y, false);
+    }
   }
 
   function dropAll() {
@@ -265,10 +280,6 @@ export function createSticks({ onPress, onTap, onRelease } = {}) {
   // can swallow it, and it never cares which element the press landed on.
   // -------------------------------------------------------------------------
 
-  // Whether a touch event has ever reached this page. If one has, the touch
-  // family is what knows when a finger really comes and goes.
-  let sawTouch = false;
-
   addEventListener(
     'pointerdown',
     (e) => {
@@ -293,10 +304,21 @@ export function createSticks({ onPress, onTap, onRelease } = {}) {
 
   const pointerGone = (e) => {
     downPointers.delete(String(e.pointerId));
-    // The browser taking the pointer away is not the thumb lifting: the touch is
-    // still going and its own end is the only one worth believing. Treating a
-    // cancel as the lift is what turns every hold into a tap.
-    if (e.type === 'pointercancel' && e.pointerType === 'touch' && sawTouch) return;
+    // The browser taking a finger's pointer away is not the thumb lifting. A
+    // finger's own end is the only one worth believing; if the touch stream is
+    // still describing that finger, nothing ends. Only a browser that reports
+    // fingers by pointers alone gets the fallback, so a stuck control cannot
+    // walk you off on its own.
+    if (e.type === 'pointercancel' && e.pointerType === 'touch') {
+      const control = claimedBy('p' + e.pointerId);
+      if (control && !control.timer) {
+        const claim = control.claim;
+        control.timer = setTimeout(() => {
+          if (control.claim === claim) lift(control, claim.x, claim.y, false);
+        }, CANCEL_MS);
+      }
+      return;
+    }
     release('p' + e.pointerId, e.clientX, e.clientY);
   };
   addEventListener('pointerup', pointerGone, { capture: true });
@@ -305,14 +327,18 @@ export function createSticks({ onPress, onTap, onRelease } = {}) {
   addEventListener(
     'touchstart',
     (e) => {
-      sawTouch = true;
       syncTouches(e.touches);
       for (const t of e.changedTouches) {
         const control = controlAt(t.clientX, t.clientY);
         if (!control) continue;
         e.preventDefault();
         press(control, 't' + t.identifier, t.clientX, t.clientY);
+        if (control.timer) {
+          clearTimeout(control.timer);
+          control.timer = 0;
+        }
       }
+      sweep();
     },
     { capture: true, passive: false }
   );
@@ -332,12 +358,16 @@ export function createSticks({ onPress, onTap, onRelease } = {}) {
   const touchGone = (e) => {
     syncTouches(e.touches);
     for (const t of e.changedTouches) release('t' + t.identifier, t.clientX, t.clientY);
+    sweep();
   };
   addEventListener('touchend', touchGone, { capture: true });
   addEventListener('touchcancel', touchGone, { capture: true });
 
   // Nothing may stay held if the page loses focus mid-press.
   addEventListener('blur', dropAll);
+  addEventListener('visibilitychange', () => {
+    if (document.hidden) dropAll();
+  });
 
   return { move: movePad, look: lookPad, held };
 }
