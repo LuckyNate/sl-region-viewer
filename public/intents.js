@@ -6,7 +6,14 @@
 // means the list of things a button can do can be read in one screen.
 // ---------------------------------------------------------------------------
 
+// How far one press moves you when it is not being held down, in metres.
+const STEP = 2.5;
+
 export function createIntents({ modes, sim, scenery, chat, hud }) {
+  // Whether the press being handled right now is the one that jumped you. A tap
+  // of the up arrow must not then take off from the jump it just did.
+  let jumpedOnPress = false;
+
   return function handle({ type }) {
     switch (type) {
       case 'run':
@@ -16,16 +23,29 @@ export function createIntents({ modes, sim, scenery, chat, hud }) {
         // Jumping stands you up first, the way a viewer does.
         if (sim.jump()) modes.setCrouch(false);
         break;
-      // The up arrow jumps, the way a tap of SL's jump key does. Holding it is
-      // handled by the simulation: an arrow still down once you are airborne
-      // takes you off the ground rather than letting you drop.
+      // Up jumps on the ground and climbs in the air, so a single press does
+      // something either way. Holding it climbs faster; the step is what makes
+      // a press that the system cuts short still worth having.
       case 'up':
-        if (sim.jump()) modes.setCrouch(false);
+        jumpedOnPress = false;
+        if (sim.agent.fly) sim.vertical(STEP);
+        else if (sim.jump()) {
+          jumpedOnPress = true;
+          modes.setCrouch(false);
+        }
         break;
-      // The down arrow crouches on the ground and descends in the air; only the
-      // first is a mode change, so the flying case does nothing here.
+      // Down crouches on the ground and descends in the air, and lands you when
+      // the descent reaches the floor.
       case 'down':
-        if (!sim.agent.fly) modes.toggleCrouch();
+        if (sim.agent.fly) sim.vertical(-STEP);
+        else modes.toggleCrouch();
+        break;
+      // A press that ended straight away, which is all a cut-short long press
+      // looks like: off the ground it gets you flying, and in the air it steps
+      // again, so flight is reachable by tapping alone.
+      case 'upTap':
+        if (!jumpedOnPress && !sim.agent.fly && !sim.state.grounded) modes.setFly(true);
+        jumpedOnPress = false;
         break;
       case 'crouch':
         modes.toggleCrouch();

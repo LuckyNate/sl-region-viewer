@@ -117,6 +117,27 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     return true;
   }
 
+  // Straight up or down by a step, without needing a key held down. A press that
+  // arrives and ends on its own has to be enough to move you, because on some
+  // webviews a long press is ended by the system the moment it starts.
+  function vertical(metres) {
+    const ground = heightAt(agent.pos.x, agent.pos.y);
+    const floor = Math.max(ground, meta.waterHeight - 0.6);
+    const next = agent.pos.z + metres;
+    if (next <= floor) {
+      agent.pos.z = floor;
+      agent.vy = 0;
+      state.grounded = true;
+      if (agent.fly) {
+        agent.fly = false;
+        state.landed = true;
+      }
+      return;
+    }
+    agent.pos.z = next;
+    state.grounded = false;
+  }
+
   function step(dt, { movePad, keys, held, running }) {
     // SL's jump key is also its fly key: hold it after you leave the ground and
     // you take off instead of dropping back down. The same is true of the up
@@ -199,5 +220,5 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
 
   onEnterTile(currentTile.gx, currentTile.gy);
 
-  return { agent, state, restore, faceLowGround, look, step, jump };
+  return { agent, state, restore, faceLowGround, look, step, jump, vertical };
 }
