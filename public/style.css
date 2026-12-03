@@ -141,13 +141,15 @@ body {
   font-weight: 600;
 }
 
-/* Touch controls: hidden unless the device has a coarse pointer. */
-.pad,
-#btns {
+/* Touch controls: on by default, and hidden only when input.js has marked the
+   page as a desktop with `no-touch`. Gating them on "this device has touch" is
+   what left a phone with no sticks at all. */
+body.no-touch .pad,
+body.no-touch #btns {
   display: none;
 }
 
-body.touch .pad {
+.pad {
   display: block;
   position: fixed;
   bottom: calc(var(--bar) + 8px + var(--pad-lift) + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
@@ -160,16 +162,16 @@ body.touch .pad {
   -webkit-tap-highlight-color: transparent;
 }
 
-body.touch #pad-move {
+#pad-move {
   left: calc(20px + env(safe-area-inset-left, 0px));
 }
 
-body.touch #pad-look {
+#pad-look {
   right: calc(20px + env(safe-area-inset-right, 0px));
 }
 
 /* A faint ring inside the look pad, so the two sticks read differently. */
-body.touch #pad-look::after {
+#pad-look::after {
   content: '';
   position: absolute;
   inset: 26px;
@@ -178,7 +180,7 @@ body.touch #pad-look::after {
   pointer-events: none;
 }
 
-body.touch .knob {
+.knob {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -191,23 +193,23 @@ body.touch .knob {
   pointer-events: none;
 }
 
-body.touch #pad-move .knob {
+#pad-move .knob {
   background: rgba(200, 235, 240, 0.34);
 }
 
 /* A held pad lights up, so a thumb that misses or a touch that gets eaten is
    visible immediately instead of looking like dead controls. */
-body.touch .pad.active {
+.pad.active {
   background: rgba(110, 170, 180, 0.26);
   border-color: rgba(159, 211, 199, 0.55);
 }
 
-body.touch .pad.active .knob {
+.pad.active .knob {
   background: rgba(196, 244, 248, 0.52);
   border-color: rgba(235, 252, 255, 0.62);
 }
 
-body.touch #btns {
+#btns {
   display: flex;
   position: fixed;
   right: calc(158px + env(safe-area-inset-right, 0px));
@@ -217,7 +219,7 @@ body.touch #btns {
   touch-action: none;
 }
 
-body.touch #btns button {
+#btns button {
   border: 1px solid rgba(170, 210, 220, 0.26);
   background: rgba(10, 18, 22, 0.42);
   color: var(--ink);
@@ -227,38 +229,38 @@ body.touch #btns button {
   -webkit-tap-highlight-color: transparent;
 }
 
-body.touch #btns button {
+#btns button {
   width: 54px;
   height: 54px;
   border-radius: 50%;
 }
 
-body.touch #btns button:active {
+#btns button:active {
   background: rgba(159, 211, 199, 0.3);
 }
 
 /* A latched button, the way the tool bar shows fly: crouch stays lit while you
    are down, so the mode is visible without reading a label. */
-body.touch #btns button.on {
+#btns button.on {
   background: rgba(159, 211, 199, 0.28);
   border-color: rgba(159, 211, 199, 0.55);
   color: #cdf1e6;
 }
 
-/* Running is latched too: a tap on the left stick lights the ring and labels it,
-   so the mode shows before you have moved. */
-body.touch #pad-move.run {
+/* Running is latched: a tap on the left stick lights the ring and labels it, so
+   the mode is visible without moving first. */
+#pad-move.run {
   background: rgba(159, 211, 199, 0.18);
   border-color: rgba(159, 211, 199, 0.6);
   box-shadow: 0 0 0 2px rgba(159, 211, 199, 0.16);
 }
 
-body.touch #pad-move.run .knob {
+#pad-move.run .knob {
   background: rgba(196, 244, 248, 0.55);
   border-color: rgba(235, 252, 255, 0.7);
 }
 
-body.touch #pad-move.run::after {
+#pad-move.run::after {
   content: 'RUN';
   position: absolute;
   left: 0;
@@ -393,11 +395,16 @@ body.chat-open #chatbar {
   font-weight: 600;
 }
 
-/* On a touchscreen the sticks own the space above the tool bar, so the lines
-   stack above them instead of printing over the rings. */
-body.touch #chatlog {
+/* The sticks own the space above the tool bar, so the lines stack above them
+   instead of printing over the rings. */
+#chatlog {
   bottom: calc(var(--bar) + 8px + var(--pad-lift) + 132px + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
   max-width: min(300px, 52vw);
+}
+
+/* With no sticks to clear, the lines come back down to the bar. */
+body.no-touch #chatlog {
+  bottom: calc(var(--bar) + 8px + var(--pad-lift) + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Everything down here slides rather than jumps when chat or the keyboard
