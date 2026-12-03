@@ -245,6 +245,32 @@ body.touch #btns button.on {
   color: #cdf1e6;
 }
 
+/* Running is latched too: a tap on the left stick lights the ring and labels it,
+   so the mode shows before you have moved. */
+body.touch #pad-move.run {
+  background: rgba(159, 211, 199, 0.18);
+  border-color: rgba(159, 211, 199, 0.6);
+  box-shadow: 0 0 0 2px rgba(159, 211, 199, 0.16);
+}
+
+body.touch #pad-move.run .knob {
+  background: rgba(196, 244, 248, 0.55);
+  border-color: rgba(235, 252, 255, 0.7);
+}
+
+body.touch #pad-move.run::after {
+  content: 'RUN';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  text-align: center;
+  font: 600 9px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  color: #cdf1e6;
+  pointer-events: none;
+}
+
 #start .cta {
   margin-top: 20px;
   color: #9fd3c7;
