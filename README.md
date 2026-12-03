@@ -80,10 +80,14 @@ duplicated in a corner label.
 - `public/main.js` — the viewer: loads the region files, builds the scene, runs
   the avatar, saves through the journal, owns the tool bar, and decides what a
   press means.
-- `public/input.js` — the screen interaction layer. Sticks, arrow buttons, drag,
-  pinch, wheel, keyboard, touch detection and the two phone-only pieces of
-  screen furniture (the floating browser chrome strip and the soft keyboard
-  inset). It reports presses and never acts on them.
+- `public/sticks.js` — the on-screen controls: the two analogue sticks and the
+  jump/crouch arrows. Reads touches and writes deflection numbers; never moves
+  anything itself. The left stick's tap queues running.
+- `public/input.js` — the rest of the screen interaction layer: drag, pinch,
+  wheel, keyboard, whether the sticks should be shown at all (they are on by
+  default and hidden only on a desktop), and the two phone-only pieces of screen
+  furniture (the floating browser chrome strip and the soft keyboard inset). It
+  reports presses and never acts on them.
 - `public/camera.js` — the camera rig: the third person orbit, the pinch walk in
   to mouselook and back out, and turning rather than orbiting once you are
   inside the head.
