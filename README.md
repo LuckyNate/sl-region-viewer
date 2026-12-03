@@ -72,6 +72,28 @@ heightfield with your position and compass bearing on it; the chip is also where
 the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label.
 
+## Scripting
+
+Build mode's **Scripts** button opens the contents of the selected prim, and
+**inventory** lists the scripts you carry. Either opens the same editor: tabs for
+the scripts that are open, colouring from `public/script/language.js`, a symbol
+bar for the characters a phone keyboard hides, Run/Stop and Reset for object
+scripts, and a compiler output list where tapping an error puts the caret on it.
+
+Saving is a native-shaped upload: the source goes to `/api/scripts/<assetId>` and
+the answer carries what the compiler made of it. Installed on a phone with no
+host, the same call keeps the source on the device and runs the same check, and
+the toast says which of the two happened. Drafts are written to local storage
+while you type, so an activity restart, a rotation or a killed app gives the
+source back marked `draft recovered` — a draft is never uploaded on its own.
+
+The compiler is a stand-in (`public/script/check.js`), because there is no
+simulator to compile anything: it reads the source and reports unterminated
+strings and comments, unbalanced brackets, unknown `ll` functions and a missing
+`default` state. It says nothing about whether a script would work. Running,
+stopping and resetting are flags on the prim's record, journalled like every other
+change; nothing executes.
+
 ## How it fits together
 
 Each file owns one thing. `main.js` builds them and runs the loop; everything
@@ -122,6 +144,27 @@ other's insides.
   simulation walks along.
 - `public/coords.js` — the one conversion from SL space to three space, plus the
   clamp both of the above use.
+- `public/script/index.js` — the scripting subsystem's wiring: opening, saving and
+  running a script, plus the builder's Scripts button and the inventory handlers.
+- `public/script/documents.js` — the open scripts: two revisions each, the buffers
+  and the drafts, so an edit made during a save is not overwritten by the reply.
+- `public/script/assets.js` — source in and out: the host's asset endpoints, or the
+  device when the viewer is installed with no host to ask.
+- `public/script/taskinventory.js` — the scripts inside a prim, kept on the prim's
+  own record because contents belong to the object.
+- `public/script/agentinventory.js` — the scripts carried in personal inventory.
+- `public/script/runtime.js` — running, stopping and reset: a flag and a reset count
+  on the item, because there is no simulator to ask.
+- `public/script/diagnostics.js` — compiler results, tied to the revision they were
+  about rather than to whatever is on screen now.
+- `public/script/language.js` — LSL as data: tokens, completions, indentation, and
+  the function names the checker accepts.
+- `public/script/check.js` — the compiler stand-in, shared by the host and the phone
+  so a script cannot pass in one place and fail in the other.
+- `public/script/editor.js` — the editor: a real textarea for the Android keyboard
+  with the colouring painted underneath it, tabs, symbol keys and the output list.
+- `public/script/panels.js` — the prim contents sheet and the personal inventory
+  list, both drawn from the inventories rather than keeping state of their own.
 - `public/sw.js` — network-first cache of the app shell and region files, so the
   installed viewer opens offline. Never caches the journal API.
 - `public/manifest.webmanifest` — installable as an app; installed, it runs with
@@ -143,6 +186,11 @@ place, so the movement maths never has to think about it.
   ownership.
 - The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
+- Scripting has no simulator behind it: "compiled" means it got past the syntax
+  check, and "running" is a flag rather than an execution. Script dialogs, text
+  boxes, permission requests and the debug console are specified but not built.
+- The editor paints its colours under an invisible textarea, which is what keeps
+  the Android keyboard working but leaves the selection highlight faint.
 - No mouselook key: mouselook is reached by spreading two fingers, which is how
   SL reaches it too, but the `M` shortcut is not wired up.
 - The keyboard map is first-person-shooter shaped (A/D strafe, Shift run, Space
