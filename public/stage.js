@@ -36,6 +36,21 @@ export function createStage({ canvas, meta }) {
 
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1200);
 
+  // Turning the phone changes what you can see, not how the world is stretched:
+  // when the surface changes shape both the drawing buffer and the lens are
+  // measured again, so a wider screen shows more of the region rather than the
+  // same picture pulled sideways.
+  function resize() {
+    const width = Math.max(1, Math.round(window.innerWidth));
+    const height = Math.max(1, Math.round(window.innerHeight));
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+  addEventListener('orientationchange', resize);
+  resize();
+
   // Sky dome: a cheap vertical gradient, untouched by fog.
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(900, 32, 16),
@@ -106,5 +121,5 @@ export function createStage({ canvas, meta }) {
   scene.add(sun);
   scene.add(sun.target);
 
-  return { renderer, scene, camera, sky, sun };
+  return { renderer, scene, camera, sky, sun, resize };
 }
