@@ -2,8 +2,8 @@
 
 A walkable Second Life region prototype that runs in a phone browser, Android
 first, with no bundler and no dependencies. One region tile of terrain and water,
-a first-person avatar you can walk, crouch or fly, local chat, a region map, and a
-save journal that keeps your position between visits.
+a first-person avatar you can walk, crouch, run or fly, local chat, a region map,
+and a save journal that keeps your position between visits.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
 is the one piece deliberately left out, and everything that would talk to it goes
@@ -25,12 +25,13 @@ creates it if missing.
 ## Controls
 
 Touch and keyboard work at the same time, so an Android phone, a tablet with a
-keyboard, and a desktop can all drive the same session.
+keyboard, and a desktop can all drive the same session. Touch is the first-class
+one; the keyboard is there for the desktop tests.
 
 | | touch | keyboard and mouse |
 | --- | --- | --- |
 | walk | left stick | W A S D |
-| run | — | Shift |
+| run | tap the left stick, then move | Shift |
 | look | right stick, or drag the view | mouse drag |
 | jump / rise | ↑ | Space |
 | crouch on / off | ↓ | C |
@@ -39,14 +40,18 @@ keyboard, and a desktop can all drive the same session.
 | chat | chat in the tool bar | Enter |
 | region bounds | — | B |
 
-Crouch is a mode, not a held button: one press crouches, the next stands you up,
-and the down arrow stays lit while you are down. Jumping stands you up. Taking
-off clears it, and up there the same arrow descends.
+Running is queued, not held: tap the left stick and its ring lights up and reads
+RUN, and pushing the stick now runs. Tap it again to walk. Crouch works the same
+way: one press crouches, the next stands you up, and the down arrow stays lit
+while you are down. Jumping stands you up. Taking off clears the crouch, and up
+there the same arrow descends.
 
 The tool bar along the bottom holds **chat**, **people**, **inventory**, **map**
 and **fly**. Chat opens an input and the keyboard together and puts both away
 when you tap the world again. The map folds between a metadata chip and the
-heightfield with your position and compass bearing on it.
+heightfield with your position and compass bearing on it; the chip is also where
+the position, bearing, frame rate and save state are printed, so nothing is
+duplicated in a corner label.
 
 ## How it fits together
 
@@ -76,3 +81,6 @@ place, so the movement maths never has to think about it.
 - Chat shows only your own lines, because nothing is listening to a sim.
 - Saving assumes one client. Two clients on one region share a journal with no
   ownership.
+- The keyboard map is first-person-shooter shaped (A/D strafe, Shift run, Space
+  jump) rather than Second Life's, and is deliberately not being touched while
+  the phone is the only thing being tested.
