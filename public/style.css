@@ -237,6 +237,14 @@ body.touch #btns button:active {
   background: rgba(159, 211, 199, 0.3);
 }
 
+/* A latched button, the way the tool bar shows fly: crouch stays lit while you
+   are down, so the mode is visible without reading a label. */
+body.touch #btns button.on {
+  background: rgba(159, 211, 199, 0.28);
+  border-color: rgba(159, 211, 199, 0.55);
+  color: #cdf1e6;
+}
+
 #start .cta {
   margin-top: 20px;
   color: #9fd3c7;

@@ -2,8 +2,8 @@
 
 A walkable Second Life region prototype that runs in a phone browser, Android
 first, with no bundler and no dependencies. One region tile of terrain and water,
-a first-person avatar you can walk or fly, local chat, a region map, and a save
-journal that keeps your position between visits.
+a first-person avatar you can walk, crouch or fly, local chat, a region map, and a
+save journal that keeps your position between visits.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
 is the one piece deliberately left out, and everything that would talk to it goes
@@ -32,11 +32,16 @@ keyboard, and a desktop can all drive the same session.
 | walk | left stick | W A S D |
 | run | — | Shift |
 | look | right stick, or drag the view | mouse drag |
-| jump / rise | up arrow button | Space |
-| descend | down arrow button | C |
+| jump / rise | ↑ | Space |
+| crouch on / off | ↓ | C |
+| descend (while flying) | ↓ | C |
 | fly | fly in the tool bar | F |
 | chat | chat in the tool bar | Enter |
 | region bounds | — | B |
+
+Crouch is a mode, not a held button: one press crouches, the next stands you up,
+and the down arrow stays lit while you are down. Jumping stands you up. Taking
+off clears it, and up there the same arrow descends.
 
 The tool bar along the bottom holds **chat**, **people**, **inventory**, **map**
 and **fly**. Chat opens an input and the keyboard together and puts both away
@@ -47,7 +52,7 @@ heightfield with your position and compass bearing on it.
 
 - `server.mjs` — static host for `public/` and `regions/`, plus `POST /api/journal`
   and `GET /api/state`. No dependencies.
-- `tools/gen-region.mjs` — writes `regions/0-0/`: a 257x257 heightfield, the
+- `tools/gen-region.mjs` — writes `regions/0-0/`: a 257×257 heightfield, the
   region description, an empty prim document and the directories a real region
   will fill later.
 - `public/main.js` — loads the region files, builds the scene, runs the avatar,
