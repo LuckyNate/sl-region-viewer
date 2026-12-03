@@ -1,0 +1,234 @@
+import * as THREE from '/vendor/three.module.js';
+import { createPrimMesh, defaultSize, primLabel } from './prims.js';
+
+// ---------------------------------------------------------------------------
+// The objects in the region, and nothing about how they are edited.
+//
+// A record is the truth — position, rotation, dimensions, colour — and the mesh
+// is drawn from it. Every edit therefore goes through this file, which is what
+// makes the property panel, the handles and undo all agree: they change the same
+// numbers, and the picture follows.
+//
+// Object space is Second Life's: metres, Z up, x east, y north. The one place it
+// becomes three space is sync().
+// ---------------------------------------------------------------------------
+
+// SL axes as three space draws them: x east, y north (three -z), z up (three +y).
+export const SL_TO_THREE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+export const THREE_TO_SL = SL_TO_THREE.clone().invert();
+export const AXIS = {
+  x: new THREE.Vector3(1, 0, 0),
+  y: new THREE.Vector3(0, 0, -1),
+  z: new THREE.Vector3(0, 1, 0),
+};
+
+const _e = new THREE.Euler();
+const _box = new THREE.Box3();
+
+// Rotation is kept as a quaternion and shown as three angles. Converting between
+// them here means the panel and the ring handles can never disagree about what
+// an angle means.
+export function quatFromRot(rot) {
+  const qSl = new THREE.Quaternion().setFromEuler(
+    _e.set(
+      THREE.MathUtils.degToRad(rot.x || 0),
+      THREE.MathUtils.degToRad(rot.y || 0),
+      THREE.MathUtils.degToRad(rot.z || 0),
+      'ZYX'
+    )
+  );
+  return new THREE.Quaternion().copy(SL_TO_THREE).multiply(qSl).multiply(THREE_TO_SL);
+}
+
+export function rotFromQuat(quat) {
+  const qSl = new THREE.Quaternion().copy(THREE_TO_SL).multiply(quat).multiply(SL_TO_THREE);
+  _e.setFromQuaternion(qSl, 'ZYX');
+  return {
+    x: +THREE.MathUtils.radToDeg(_e.x).toFixed(1),
+    y: +THREE.MathUtils.radToDeg(_e.y).toFixed(1),
+    z: +THREE.MathUtils.radToDeg(_e.z).toFixed(1),
+  };
+}
+
+export function createModel({ scene, heightAt, waterHeight, storageKey = 'slviewer.build.objects.v1' }) {
+  const group = new THREE.Group();
+  group.name = 'prims';
+  scene.add(group);
+
+  const objects = [];
+  let nextName = 1;
+
+  function sync(o) {
+    o.mesh.position.set(o.pos.x, o.pos.z, -o.pos.y);
+    o.mesh.quaternion.copy(o.quat);
+    // SL dimensions: x breadth, y depth, z height. three: x, y up, z depth.
+    o.mesh.scale.set(Math.max(o.size.x, 0.01), Math.max(o.size.z, 0.01), Math.max(o.size.y, 0.01));
+    o.mesh.material.color.set(o.color);
+    o.mesh.material.opacity = o.alpha;
+    o.mesh.material.transparent = o.alpha < 1;
+    o.mesh.userData.record = o;
+    o.rot = rotFromQuat(o.quat);
+  }
+
+  function make(init) {
+    const type = init.type || 'box';
+    // Only x, y and z: a saved record may carry whatever an older version wrote,
+    // and a dimension is never a key that is not an axis.
+    const base = defaultSize(type);
+    const given = init.size || {};
+    const size = {
+      x: Number.isFinite(given.x) ? given.x : base.x,
+      y: Number.isFinite(given.y) ? given.y : base.y,
+      z: Number.isFinite(given.z) ? given.z : base.z,
+    };
+    const quat = init.quat
+      ? init.quat.isQuaternion
+        ? init.quat.clone().normalize()
+        : new THREE.Quaternion().fromArray(init.quat).normalize()
+      : quatFromRot(init.rot || { x: 0, y: 0, z: 0 });
+    const o = {
+      id: init.id || `o${nextName}-${Math.random().toString(36).slice(2, 7)}`,
+      name: init.name || `${primLabel(type)} ${nextName}`,
+      type,
+      pos: { x: 0, y: 0, z: 0, ...(init.pos || {}) },
+      size,
+      quat,
+      rot: { x: 0, y: 0, z: 0 },
+      color: init.color || '#c9d6da',
+      alpha: Number.isFinite(init.alpha) ? init.alpha : 1,
+    };
+    o.mesh = createPrimMesh({ type, color: o.color });
+    o.mesh.name = o.name;
+    sync(o);
+    group.add(o.mesh);
+    objects.push(o);
+    nextName++;
+    return o;
+  }
+
+  // Drop a prim on a surface: the tap gives the point, this puts its base there.
+  function add({ type, at, size, color, name }) {
+    const dims = { ...defaultSize(type), ...(size || {}) };
+    const ground = heightAt(at.x, at.y);
+    const z = Math.max(at.z ?? ground, ground) + dims.z / 2;
+    return make({ type, pos: { x: at.x, y: at.y, z }, size: dims, color, name });
+  }
+
+  function remove(o) {
+    const i = objects.indexOf(o);
+    if (i < 0) return;
+    objects.splice(i, 1);
+    group.remove(o.mesh);
+    o.mesh.material.dispose();
+  }
+
+  function clear() {
+    for (const o of [...objects]) remove(o);
+  }
+
+  function patch(o, props) {
+    if (props.name != null) o.name = String(props.name);
+    if (props.type && props.type !== o.type) {
+      o.type = props.type;
+      // Geometry comes from the shared cache; the material belongs to this object
+      // alone, so it is swapped rather than mutated.
+      const fresh = createPrimMesh({ type: o.type, color: o.color });
+      o.mesh.geometry = fresh.geometry;
+      o.mesh.material.dispose();
+      o.mesh.material = fresh.material;
+    }
+    if (props.pos) Object.assign(o.pos, props.pos);
+    if (props.size) Object.assign(o.size, props.size);
+    if (props.rot && !props.quat) o.quat = quatFromRot({ ...o.rot, ...props.rot });
+    if (props.quat) o.quat = props.quat.clone();
+    if (props.color) o.color = props.color;
+    if (Number.isFinite(props.alpha)) o.alpha = THREE.MathUtils.clamp(props.alpha, 0.05, 1);
+    sync(o);
+  }
+
+  // Closest object under a ray from the camera.
+  function pick(raycaster) {
+    if (!objects.length) return null;
+    const hits = raycaster.intersectObjects(objects.map((o) => o.mesh), false);
+    return hits.length ? hits[0].object.userData.record || null : null;
+  }
+
+  // The point where the ray meets an object's surface, in SL space.
+  function pointAt(raycaster) {
+    if (!objects.length) return null;
+    const hits = raycaster.intersectObjects(objects.map((o) => o.mesh), false);
+    if (!hits.length) return null;
+    const p = hits[0].point;
+    return { x: p.x, y: -p.z, z: p.y };
+  }
+
+  function boxOf(records) {
+    _box.makeEmpty();
+    for (const o of records) _box.expandByObject(o.mesh);
+    return _box.isEmpty() ? new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()) : _box;
+  }
+
+  function serialize() {
+    return objects.map((o) => ({
+      id: o.id,
+      name: o.name,
+      type: o.type,
+      pos: { x: o.pos.x, y: o.pos.y, z: o.pos.z },
+      size: { x: o.size.x, y: o.size.y, z: o.size.z },
+      quat: o.quat.toArray(),
+      color: o.color,
+      alpha: o.alpha,
+    }));
+  }
+
+  function restore(list) {
+    if (!Array.isArray(list)) return;
+    clear();
+    nextName = 1;
+    for (const o of list) {
+      const rec = make({ ...o, quat: o.quat && o.quat.length === 4 ? new THREE.Quaternion().fromArray(o.quat) : undefined });
+      rec.id = o.id || rec.id;
+      if (o.name) rec.name = o.name;
+      rec.mesh.name = rec.name;
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ v: 1, nextName, objects: serialize() }));
+    } catch (err) {
+      console.warn('[build] could not save objects', err);
+    }
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      restore(data.objects || []);
+      return objects.length > 0;
+    } catch (err) {
+      console.warn('[build] could not load objects', err);
+      return false;
+    }
+  }
+
+  return {
+    group,
+    objects,
+    add,
+    make,
+    remove,
+    clear,
+    patch,
+    sync,
+    pick,
+    pointAt,
+    boxOf,
+    serialize,
+    restore,
+    save,
+    load,
+  };
+}
