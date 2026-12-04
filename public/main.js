@@ -92,6 +92,9 @@ const build = createBuild({
   heightAt: ring.heightAt,
   waterHeight: region.meta.waterHeight,
 });
+// Only the region you are in shows its prims: the ground of the others is drawn,
+// their contents wait until you are there.
+build.model.setCell(sim.state.tile);
 $('tool-build').addEventListener('click', () => build.toggle());
 
 // Scripting rides on the builder: it reads the selected prim's contents, writes
@@ -167,7 +170,7 @@ function frame() {
     build.look(input.look.x + turnArrows, input.look.y, dt);
     build.zoom(pinch);
   } else {
-    rig.turn(input.look.x + turnArrows, input.look.y, dt);
+    rigturn(input.look.x + turnArrows, input.look.y, dt);
     // Standing still, the body comes round with the view, so the turn arrows
     // turn you rather than just your eyes.
     if (turnArrows) sim.agent.yaw = rig.state.yaw;
@@ -198,6 +201,9 @@ function frame() {
   if (sim.state.tileChanged) {
     sim.state.tileChanged = false;
     minimap.setCell(sim.state.tile);
+    build.model.setCell(sim.state.tile);
+    // The handles hang off prims that are no longer drawn, so they close with it.
+    if (build.active) build.setActive(false);
   }
 
   // Holding the up arrow took you off the ground, or the down one put you back on
