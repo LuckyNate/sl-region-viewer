@@ -170,7 +170,7 @@ function frame() {
     build.look(input.look.x + turnArrows, input.look.y, dt);
     build.zoom(pinch);
   } else {
-    rigturn(input.look.x + turnArrows, input.look.y, dt);
+    rig.turn(input.look.x + turnArrows, input.look.y, dt);
     // Standing still, the body comes round with the view, so the turn arrows
     // turn you rather than just your eyes.
     if (turnArrows) sim.agent.yaw = rig.state.yaw;
