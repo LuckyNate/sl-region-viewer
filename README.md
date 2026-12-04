@@ -4,7 +4,9 @@ A walkable Second Life region prototype that runs in a phone browser, Android
 first, with no bundler and no dependencies. A region of terrain and water with the
 stand-ins around it you can walk across, an avatar you can walk, crouch, run or fly,
 local chat, a region map,
-and a save journal that keeps your position between visits.
+and a save journal that keeps your position between visits. What you build goes
+into the region's own objects file, so it is still there the next time you open
+the viewer.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
 is the one piece deliberately left out, and everything that would talk to it goes
@@ -77,10 +79,16 @@ heightfield with your position and compass bearing on it; the chip is also where
 the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label.
 
-**cross** runs the border test: it walks you over all eight region borders on
-rails, a few metres either side of each seam, and the toast at the end says how
-many crossed cleanly and the worst single-frame step in ground height. Pressing it
-again stops the run and puts you back. It leaves you where you started.
+A region's contents are drawn only while you are standing in it. A prim belongs
+to the region it stands in, so walking over a border takes the region you left
+out of the picture — its ground stays, its prims do not — and walking back finds
+them where they were. Nothing is unloaded, only hidden.
+
+The border test is reachable from the console rather than the tool bar
+(`__dbg.crossTest.run()`): it walks you over all eight region borders on rails, a
+few metres either side of each seam, and the toast at the end says how many
+crossed cleanly and the worst single-frame step in ground height. Running it again
+stops the run and puts you back. It leaves you where you started.
 
 ## Scripting
 
@@ -110,8 +118,9 @@ Each file owns one thing. `main.js` builds them and runs the loop; everything
 else is asked a question or handed a job, and none of them know about each
 other's insides.
 
-- `server.mjs` — static host for `public/` and `regions/`, plus `POST /api/journal`
-  and `GET /api/state`. No dependencies.
+- `server.mjs` — static host for `public/` and `regions/`, plus `POST /api/journal`,
+  `GET /api/state` and the region's objects file on `GET`/`PUT /api/objects`. No
+  dependencies.
 - `tools/gen-region.mjs` — writes `regions/`: the parent `0-0` and the eight
   stand-ins that touch it, each a 257×257 heightfield and a region description.
   The whole ring is sampled and normalised together, so neighbouring regions meet
@@ -197,8 +206,10 @@ those numbers and nothing turns its own.
 
 ## Known gaps
 
-- No prim ingest yet: prims are built and edited in the viewer, but nothing reads
-  `objects.llsd.xml`, so the region arrives with no objects in it.
+- The region's `objects.llsd.xml` is the viewer's own backup format, one LLSD
+  document per linkset: what you build is written there and read back, so a build
+  outlives the browser. It is not a simulator's dump yet — a real region's export
+  (linksets with their assets, not just shapes and positions) is its own step.
 - The ring is one deep. You walk from the parent into any of the eight stand-ins
   and back as ordinary movement, but the far edge of the ring is where you stop:
   nothing streams in beyond it. The stand-ins are terrain and water only, with no
