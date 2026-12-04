@@ -23,6 +23,11 @@ export const SPAWN_HEIGHT = 22.6;
 
 export const REGIONS_ROOT = path.join(ROOT, 'regions');
 
+// The parent region's folder: the one the host serves, journals into and keeps
+// the objects file in. Named here because the layout of `regions/` is this
+// file's business and nothing else should be spelling it out.
+export const REGION_DIR = path.join(REGIONS_ROOT, `${GRID.x}-${GRID.y}`);
+
 // The parent first, then the eight that touch it. Nothing beyond one ring: the
 // viewer draws these and the fog hides whatever is past them.
 export const RING = [
@@ -226,6 +231,11 @@ export async function ensureRing({ force = false } = {}) {
 
   return REGIONS_ROOT;
 }
+
+// A host serves one region, not the ring, so it asks for the parent by name.
+// Same work: if the ring is there the parent is, and if it is not, generating it
+// brings the stand-ins in with it.
+export const ensureRegion = ensureRing;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   ensureRing({ force: process.argv.includes('--force') }).then((dir) => {
