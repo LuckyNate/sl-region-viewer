@@ -3,32 +3,41 @@ import { clamp } from './coords.js';
 // ---------------------------------------------------------------------------
 // The minimap.
 //
-// A straight top-down drawing of the heightfield that is already in memory, with
-// the agent on top. The base is painted once into an offscreen canvas; each
-// update copies it and draws the dot, so an open map costs one blit and two
-// shapes rather than a pixel loop.
+// A straight top-down drawing of one region's heightfield, with the agent on top.
+// The base is painted once into an offscreen canvas; each update copies it and
+// draws the dot, so an open map costs one blit and two shapes rather than a pixel
+// loop. Walking over a border repaints it once, with the region you are in.
 // ---------------------------------------------------------------------------
 
 const REDRAW_MS = 200;
 
-export function createMinimap({ canvas, panel, button, label, meta, T, heights, rawToMetres, agent }) {
+export function createMinimap({ canvas, panel, button, label, ring, agent }) {
   const ctx = canvas.getContext('2d');
-  const size = meta.size;
+  const size = ring.size;
 
-  if (label) label.textContent = `region ${meta.handle.gridX}-${meta.handle.gridY} · ${size} m`;
-
+  let tile = ring.parent;
   let base = null;
   let open = false;
   let drawnAt = 0;
 
+  function writeLabel() {
+    if (!label) return;
+    const which = tile.standIn ? 'stand-in' : 'region';
+    label.textContent = `${which} ${tile.cell.gx}-${tile.cell.gy} · ${size} m`;
+  }
+  writeLabel();
+
   function paintBase() {
     const N = canvas.width;
+    const heights = tile.heights;
+    const T = tile.T;
+    const rawToMetres = tile.rawToMetres;
     const off = document.createElement('canvas');
     off.width = N;
     off.height = N;
     const bctx = off.getContext('2d');
     const img = bctx.createImageData(N, N);
-    const water = meta.waterHeight;
+    const water = tile.meta.waterHeight;
     const land = Math.max(1, T.maxHeight - water);
 
     for (let py = 0; py < N; py++) {
@@ -72,8 +81,12 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
     if (!base) paintBase();
     const N = canvas.width;
     ctx.drawImage(base, 0, 0);
-    const x = (agent.pos.x / size) * N;
-    const y = (1 - agent.pos.y / size) * N;
+    // Region coordinates are the ring's, so the map takes the dot's offset
+    // inside the region being drawn rather than its position in the ring.
+    const ox = agent.pos.x - tile.cell.gx * size;
+    const oy = agent.pos.y - tile.cell.gy * size;
+    const x = (ox / size) * N;
+    const y = (1 - oy / size) * N;
     ctx.fillStyle = '#eaf2f5';
     ctx.strokeStyle = '#eaf2f5';
     ctx.lineWidth = Math.max(2, N * 0.012);
@@ -85,6 +98,18 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
     // Yaw 0 faces +y (north), which is up on the map.
     ctx.lineTo(x + Math.sin(agent.yaw) * N * 0.075, y - Math.cos(agent.yaw) * N * 0.075);
     ctx.stroke();
+  }
+
+  // The region you are in changed: draw the new one. Stand-ins have terrain of
+  // their own, so there is always a map to show.
+  function setCell(cell) {
+    const next = ring.tileAt(cell.gx, cell.gy);
+    if (!next) return;
+    if (next.cell.gx === tile.cell.gx && next.cell.gy === tile.cell.gy) return;
+    tile = next;
+    base = null;
+    writeLabel();
+    if (open) draw();
   }
 
   function setOpen(next) {
@@ -108,10 +133,14 @@ export function createMinimap({ canvas, panel, button, label, meta, T, heights, 
 
   return {
     setOpen,
+    setCell,
     update,
     draw,
     get open() {
       return open;
+    },
+    get cell() {
+      return tile.cell;
     },
   };
 }
