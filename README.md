@@ -16,8 +16,12 @@ npm start
 ```
 
 Then open <http://localhost:3000>. The first start downloads three.js into
-`public/vendor/`, draws the app icons, and generates `regions/0-0/` from a seed,
-so a fresh clone needs nothing but Node 18 or newer.
+`public/vendor/` and generates `regions/0-0/` from a seed, so a fresh clone needs
+nothing but Node 18 or newer.
+
+The app icons are cut from `assets/icon/regionview.png` by `npm run icons`, which
+needs Python 3 with Pillow; the Android workflow runs it on every build, so a
+release always carries icons made from that one picture.
 
 `npm run regen` throws the region away and draws a new one. `npm run gen` only
 creates it if missing.
@@ -142,8 +146,8 @@ other's insides.
 - `public/camera.js` — the camera rig: the third person orbit turned by the right
   stick, the pinch walk in to mouselook and back out, and the heading the
   simulation walks along.
-- `public/coords.js` — the one conversion from SL space to three space, plus the
-  clamp both of the above use.
+- `public/coords.js` — the world frame and the few conversions that cross it,
+  plus the clamp the others use.
 - `public/script/index.js` — the scripting subsystem's wiring: opening, saving and
   running a script, plus the builder's Scripts button and the inventory handlers.
 - `public/script/documents.js` — the open scripts: two revisions each, the buffers
@@ -170,15 +174,15 @@ other's insides.
 - `public/manifest.webmanifest` — installable as an app; installed, it runs with
   no browser chrome at all.
 
-Everything simulates in Second Life coordinates: metres, Z up, x east, y north,
-region origin at a corner. The renderer converts to three's Y-up space in one
-place, so the movement maths never has to think about it.
+Everything is written in Second Life coordinates: metres, Z up, x east, y north,
+region origin at a corner. The world hangs off one frame that carries the quarter
+turn into three's Y-up space, so the terrain, the prims and the camera all speak
+those numbers and nothing turns its own.
 
 ## Known gaps
 
-- No prims yet: `objects.llsd.xml` and `scene.json` are empty placeholders. The
-  next piece is the viewer's own prim geometry (`LLVolume.cpp`) and the LLSD
-  ingest that fills it.
+- No prim ingest yet: prims are built and edited in the viewer, but nothing reads
+  `objects.llsd.xml`, so the region arrives with no objects in it.
 - One region, loaded once and clamped at the edge; border crossing is stubbed at
   `onEnterTile` / `onExitTile` for the handoff.
 - Chat shows only your own lines, because nothing is listening to a sim.
