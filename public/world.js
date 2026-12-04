@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { clamp, toThree } from './coords.js';
+import { clamp } from './coords.js';
 
 // ---------------------------------------------------------------------------
 // The region: its files, its heightfield, and the ground you can see.
@@ -48,17 +48,20 @@ export async function loadRegion({ regionPath }) {
 }
 
 // The region as geometry: the terrain, the sea around it, and the bounds box.
-export function buildScenery({ scene, region }) {
+//
+// All three are written straight in Second Life coordinates — x east, y north,
+// z up — and added to the world frame, so nothing here converts anything.
+export function buildScenery({ world, region }) {
   const { meta, T, heights, size, rawToMetres } = region;
 
-  const terrain = buildTerrain({ scene, meta, T, heights, rawToMetres });
-  const water = buildWater({ scene, meta, size });
-  const bounds = buildBounds({ scene, size });
+  const terrain = buildTerrain({ world, meta, T, heights, rawToMetres });
+  const water = buildWater({ world, meta, size });
+  const bounds = buildBounds({ world, size });
 
   return { terrain, water, bounds };
 }
 
-function buildTerrain({ scene, meta, T, heights, rawToMetres }) {
+function buildTerrain({ world, meta, T, heights, rawToMetres }) {
   const W = T.width;
   const H = T.height;
   const positions = new Float32Array(W * H * 3);
@@ -78,8 +81,8 @@ function buildTerrain({ scene, meta, T, heights, rawToMetres }) {
       const h = at(i, j);
       const o = (j * W + i) * 3;
       positions[o] = i * T.sampleSpacing;
-      positions[o + 1] = h;
-      positions[o + 2] = -j * T.sampleSpacing;
+      positions[o + 1] = j * T.sampleSpacing;
+      positions[o + 2] = h;
 
       // Slope in metres per metre, from the heightfield neighbours, so steep
       // ground can show dirt and rock the way bare terrain does.
@@ -143,13 +146,14 @@ function buildTerrain({ scene, meta, T, heights, rawToMetres }) {
   // Terrain does not cast: with nothing else in the scene it only produced
   // self-shadow banding on flat slopes.
   mesh.castShadow = false;
-  scene.add(mesh);
+  world.add(mesh);
   return mesh;
 }
 
-function buildWater({ scene, meta, size }) {
+function buildWater({ world, meta, size }) {
+  // A plane is drawn facing its own +z, and in this frame +z is up: no rotation
+  // to lay it flat, which is the conversion the frame has already done.
   const geo = new THREE.PlaneGeometry(size * 6, size * 6, 1, 1);
-  geo.rotateX(-Math.PI / 2);
   // The water covers most of the screen whenever the camera looks out to sea, so
   // its material has to be cheap per pixel; nothing is above it to cast onto it.
   const mesh = new THREE.Mesh(
@@ -161,19 +165,20 @@ function buildWater({ scene, meta, size }) {
       depthWrite: false,
     })
   );
-  mesh.position.copy(toThree({ x: size / 2, y: size / 2, z: meta.waterHeight }, new THREE.Vector3()));
+  mesh.position.set(size / 2, size / 2, meta.waterHeight);
   mesh.receiveShadow = false;
-  scene.add(mesh);
+  world.add(mesh);
   return mesh;
 }
 
 // A faint box around the region, so the extent of the sim is visible.
-function buildBounds({ scene, size }) {
+function buildBounds({ world, size }) {
+  // Breadth, depth and height: x and y are the ground plane here, z is up.
   const mesh = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(size, 90, size)),
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(size, size, 90)),
     new THREE.LineBasicMaterial({ color: '#d7f3ea', transparent: true, opacity: 0.26 })
   );
-  mesh.position.copy(toThree({ x: size / 2, y: size / 2, z: 45 }, new THREE.Vector3()));
-  scene.add(mesh);
+  mesh.position.set(size / 2, size / 2, 45);
+  world.add(mesh);
   return mesh;
 }

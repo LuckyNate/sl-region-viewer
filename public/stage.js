@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { toThree } from './coords.js';
+import { createSlFrame, toThree } from './coords.js';
 
 // ---------------------------------------------------------------------------
 // The picture: renderer, camera, sky and sun.
@@ -30,6 +30,14 @@ export function createStage({ canvas, meta }) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
+
+  // The world's own frame: a single quarter turn, applied at the root, so every
+  // scene object is written in Second Life coordinates — metres, Z up, x east,
+  // y north. The sky, the sun and the camera stay outside it, in three's space,
+  // because they are the picture rather than the world.
+  const world = createSlFrame();
+  scene.add(world);
+
   const horizon = new THREE.Color(env.skyHorizon);
   scene.fog = new THREE.FogExp2(horizon, env.fogDensity);
 
@@ -123,5 +131,5 @@ export function createStage({ canvas, meta }) {
   scene.add(sun);
   scene.add(sun.target);
 
-  return { renderer, scene, camera, sky, sun, resize };
+  return { renderer, scene, world, camera, sky, sun, resize };
 }
