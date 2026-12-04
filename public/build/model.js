@@ -1,4 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
+import { toSl } from '../coords.js';
 import { createPrimMesh, defaultSize, primGeometry, primLabel } from './prims.js';
 import { defaultShape } from './volume.js';
 
@@ -10,11 +11,13 @@ import { defaultShape } from './volume.js';
 // makes the property panel, the handles and undo all agree: they change the same
 // numbers, and the picture follows.
 //
-// Object space is Second Life's: metres, Z up, x east, y north. The one place it
-// becomes three space is sync().
+// Object space is Second Life's: metres, Z up, x east, y north — and so is the
+// space the meshes are drawn in, because they hang off the world frame. A record
+// is therefore the same numbers the grid uses, straight across.
 // ---------------------------------------------------------------------------
 
-// SL axes as three space draws them: x east, y north (three -z), z up (three +y).
+// Only for reading scenes saved before the world frame existed, when meshes were
+// drawn in three's own axes and their rotations carried that turn.
 export const SL_TO_THREE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 export const THREE_TO_SL = SL_TO_THREE.clone().invert();
 export const AXIS = {
@@ -31,7 +34,7 @@ const _box = new THREE.Box3();
 // them here means the panel and the ring handles can never disagree about what
 // an angle means.
 export function quatFromRot(rot) {
-  const qSl = new THREE.Quaternion().setFromEuler(
+  return new THREE.Quaternion().setFromEuler(
     _e.set(
       THREE.MathUtils.degToRad(rot.x || 0),
       THREE.MathUtils.degToRad(rot.y || 0),
@@ -39,12 +42,10 @@ export function quatFromRot(rot) {
       'ZYX'
     )
   );
-  return new THREE.Quaternion().copy(SL_TO_THREE).multiply(qSl).multiply(THREE_TO_SL);
 }
 
 export function rotFromQuat(quat) {
-  const qSl = new THREE.Quaternion().copy(THREE_TO_SL).multiply(quat).multiply(SL_TO_THREE);
-  _e.setFromQuaternion(qSl, 'ZYX');
+  _e.setFromQuaternion(quat, 'ZYX');
   return {
     x: +THREE.MathUtils.radToDeg(_e.x).toFixed(1),
     y: +THREE.MathUtils.radToDeg(_e.y).toFixed(1),
@@ -52,19 +53,21 @@ export function rotFromQuat(quat) {
   };
 }
 
-export function createModel({ scene, heightAt, waterHeight, storageKey = 'slviewer.build.objects.v1' }) {
+export function createModel({ frame, heightAt, waterHeight, storageKey = 'slviewer.build.objects.v1' }) {
   const group = new THREE.Group();
   group.name = 'prims';
-  scene.add(group);
+  // Inside the world frame, so a prim's position is its region position and its
+  // quaternion is its region rotation, with no conversion on the way through.
+  frame.add(group);
 
   const objects = [];
   let nextName = 1;
 
   function sync(o) {
-    o.mesh.position.set(o.pos.x, o.pos.z, -o.pos.y);
+    o.mesh.position.set(o.pos.x, o.pos.y, o.pos.z);
     o.mesh.quaternion.copy(o.quat);
-    // SL dimensions: x breadth, y depth, z height. three: x, y up, z depth.
-    o.mesh.scale.set(Math.max(o.size.x, 0.01), Math.max(o.size.z, 0.01), Math.max(o.size.y, 0.01));
+    // SL dimensions: x breadth, y depth, z height — the same axes as the mesh.
+    o.mesh.scale.set(Math.max(o.size.x, 0.01), Math.max(o.size.y, 0.01), Math.max(o.size.z, 0.01));
     o.mesh.material.color.set(o.color);
     o.mesh.material.opacity = o.alpha;
     o.mesh.material.transparent = o.alpha < 1;
@@ -164,8 +167,8 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
     if (!objects.length) return null;
     const hits = raycaster.intersectObjects(objects.map((o) => o.mesh), false);
     if (!hits.length) return null;
-    const p = hits[0].point;
-    return { x: p.x, y: -p.z, z: p.y };
+    const p = toSl(hits[0].point, new THREE.Vector3());
+    return { x: p.x, y: p.y, z: p.z };
   }
 
   function boxOf(records) {
@@ -206,7 +209,7 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
 
   function save() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ v: 1, nextName, objects: serialize() }));
+      localStorage.setItem(storageKey, JSON.stringify({ v: 2, nextName, objects: serialize() }));
     } catch (err) {
       console.warn('[build] could not save objects', err);
     }
@@ -217,6 +220,17 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
       const raw = localStorage.getItem(storageKey);
       if (!raw) return false;
       const data = JSON.parse(raw);
+      // Scenes written before the world frame kept rotations in three's axes.
+      // Turning them into region rotations once keeps the prims themselves.
+      if (data.v !== 2) {
+        for (const o of data.objects || []) {
+          if (Array.isArray(o.quat) && o.quat.length === 4) {
+            const q = new THREE.Quaternion().fromArray(o.quat);
+            o.quat = new THREE.Quaternion().copy(THREE_TO_SL).multiply(q).multiply(SL_TO_THREE).toArray();
+          }
+        }
+        data.v = 2;
+      }
       restore(data.objects || []);
       return objects.length > 0;
     } catch (err) {
