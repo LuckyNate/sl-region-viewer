@@ -119,22 +119,51 @@ async function appendJournal(op) {
 }
 
 // ---------------------------------------------------------------------------
-// The region's objects.
+// The regions' objects.
 //
-// A region folder carries `objects.llsd.xml`, one LLSD document per linkset, and
-// that file is the region's contents: a GET hands it to the viewer and a PUT
-// writes what was built back. On disk it is exactly what a build backup is, so a
-// region can be filled by dropping a file in, and carried off by copying one.
+// Every region folder in the ring carries `objects.llsd.xml`, one LLSD document
+// per linkset, and that file is the region's contents: a prim belongs to the
+// region it stands in, so a build in a neighbour is written next door. On disk it
+// is exactly what a build backup is, so a region can be filled by dropping a file
+// in, and carried off by copying one.
+//
+// A GET with no cell hands over every region's documents at once and names the
+// regions it read — an emptied region is still one that exists — and a PUT names
+// the single region it writes.
 // ---------------------------------------------------------------------------
 
-const OBJECTS_FILE = path.join(REGION_DIR, 'objects.llsd.xml');
+// A region folder is named for its grid position, each half of which may be
+// negative: `0-0`, `1-0`, `-1--1`.
+const CELL_NAME = /^-?\d+--?\d+$/;
 
-async function writeObjects(text) {
+function objectsFile(cell) {
+  return path.join(REGIONS_ROOT, cell, 'objects.llsd.xml');
+}
+
+async function readObjectFiles() {
+  const entries = await fsp.readdir(REGIONS_ROOT, { withFileTypes: true }).catch(() => []);
+  const cells = entries
+    .filter((entry) => entry.isDirectory() && CELL_NAME.test(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+  const parts = [];
+  for (const cell of cells) {
+    try {
+      parts.push(await fsp.readFile(objectsFile(cell), 'utf8'));
+    } catch {
+      // A region whose file has not been written yet is empty, not missing.
+    }
+  }
+  return { cells, text: parts.join('\n') };
+}
+
+async function writeObjects(cell, text) {
   // Written beside the file and renamed over it, so a torn write cannot leave a
   // region half built.
-  const tmp = `${OBJECTS_FILE}.tmp`;
+  const file = objectsFile(cell);
+  const tmp = `${file}.tmp`;
   await fsp.writeFile(tmp, text);
-  await fsp.rename(tmp, OBJECTS_FILE);
+  await fsp.rename(tmp, file);
 }
 
 // ---------------------------------------------------------------------------
@@ -204,21 +233,45 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/objects') {
+      const cell = url.searchParams.get('cell');
+      if (cell !== null && !CELL_NAME.test(cell)) {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('bad region name');
+        return;
+      }
+
       if (req.method === 'GET') {
-        let text;
-        try {
-          text = await fsp.readFile(OBJECTS_FILE, 'utf8');
-        } catch {
-          res.writeHead(404, { 'Content-Type': 'text/plain' });
-          res.end('this region has no objects file');
+        if (cell) {
+          let text;
+          try {
+            text = await fsp.readFile(objectsFile(cell), 'utf8');
+          } catch {
+            res.writeHead(404, { 'Content-Type': 'text/plain' });
+            res.end('this region has no objects file');
+            return;
+          }
+          res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(text);
           return;
         }
-        res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(text);
+
+        const all = await readObjectFiles();
+        res.writeHead(200, {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'no-store',
+          // The regions that were read, so the viewer knows which files exist.
+          'X-Region-Cells': all.cells.join(','),
+        });
+        res.end(all.text);
         return;
       }
 
       if (req.method === 'PUT') {
+        if (!cell) {
+          res.writeHead(400, { 'Content-Type': 'text/plain' });
+          res.end('name the region');
+          return;
+        }
         const text = await readBody(req);
         // Not a parser: a file that does not open like an objects file is refused
         // rather than written over the region's contents.
@@ -227,10 +280,10 @@ const server = http.createServer(async (req, res) => {
           res.end('not an objects file');
           return;
         }
-        await writeObjects(text);
+        await writeObjects(cell, text);
         // Documents, not mentions: the header comment names `<llsd>` too.
         const linksets = (text.match(/<llsd>\s*<map/g) || []).length;
-        await appendJournal({ type: 'objects.save', linksets, bytes: text.length });
+        await appendJournal({ type: 'objects.save', cell, linksets, bytes: text.length });
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         res.end();
         return;
