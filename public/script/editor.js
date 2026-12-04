@@ -76,6 +76,31 @@ export function createScriptEditor({ documents, actions }) {
   let activeId = null;
   let composing = false;
 
+  // --- the keyboard ---------------------------------------------------------
+  //
+  // On the phone, putting the caret in this field is not always enough for the
+  // keyboard to appear: the app hosts the page in a WebView, and focus handed
+  // over from script does not reliably reach the input method. The app answers
+  // these two calls, so the editor opens able to type instead of needing a
+  // second tap on code that already holds the caret. In a browser the app is
+  // not there and both calls do nothing.
+
+  function raiseKeyboard() {
+    try {
+      globalThis.SLViewer?.showKeyboard?.();
+    } catch (err) {
+      console.warn('[script] the app would not raise the keyboard', err);
+    }
+  }
+
+  function lowerKeyboard() {
+    try {
+      globalThis.SLViewer?.hideKeyboard?.();
+    } catch (err) {
+      console.warn('[script] the app would not put the keyboard away', err);
+    }
+  }
+
   function doc() {
     return activeId ? documents.getDocument(activeId) : null;
   }
@@ -330,6 +355,7 @@ export function createScriptEditor({ documents, actions }) {
     // own turn: that is what raises the keyboard on Android, and asking for a
     // second tap on the code before a phone will type is one tap too many.
     src.focus();
+    raiseKeyboard();
   }
 
   function closeDocument(id) {
@@ -360,6 +386,7 @@ export function createScriptEditor({ documents, actions }) {
     // Put the keyboard away with the editor rather than leaving it up for a
     // textarea nobody can see any more.
     src.blur();
+    lowerKeyboard();
     root.hidden = true;
     document.body.classList.remove('script-open');
     activeId = null;
@@ -381,6 +408,11 @@ export function createScriptEditor({ documents, actions }) {
   });
   src.addEventListener('scroll', syncScroll);
   src.addEventListener('click', cursorMoved);
+  // Taking the caret again asks for the keyboard again: the field may already
+  // have held it since the editor opened, and a second ask is what a phone needs
+  // when the first one arrived before it was ready to listen.
+  src.addEventListener('focus', raiseKeyboard);
+  src.addEventListener('pointerup', raiseKeyboard);
   src.addEventListener('keyup', (e) => {
     if (e.key !== 'Escape') cursorMoved();
     if (e.key === 'Escape') hideCompletions();

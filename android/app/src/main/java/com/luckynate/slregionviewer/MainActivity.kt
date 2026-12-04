@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -66,7 +68,45 @@ class MainActivity : Activity() {
                 request?.url?.let { assetLoader.shouldInterceptRequest(it) }
         }
 
+        // The page and the keyboard.
+        //
+        // A tap focuses a field by itself, but a WebView that is handed focus
+        // from script does not always pass that focus on to the input method: the
+        // caret blinks on the code and no keyboard ever appears. The script
+        // editor opens careted and ready to type, so it asks for the keyboard
+        // through these two calls and gets one.
+        web.addJavascriptInterface(
+            object {
+                @JavascriptInterface
+                fun showKeyboard() {
+                    runOnUiThread {
+                        val imm = getSystemService(InputMethodManager::class.java)
+                            ?: return@runOnUiThread
+                        web.requestFocus()
+                        // One frame later: the focus request has to have reached the
+                        // WebView before the input method is asked about it.
+                        web.post { imm.showSoftInput(web, InputMethodManager.SHOW_IMPLICIT) }
+                    }
+                }
+
+                @JavascriptInterface
+                fun hideKeyboard() {
+                    runOnUiThread {
+                        val imm = getSystemService(InputMethodManager::class.java)
+                            ?: return@runOnUiThread
+                        imm.hideSoftInputFromWindow(web.windowToken, 0)
+                    }
+                }
+            },
+            "SLViewer",
+        )
+
         setContentView(web)
+        // The WebView is the only thing on screen and the only thing that can take
+        // focus, so it holds it outright rather than waiting for a first tap.
+        web.isFocusable = true
+        web.isFocusableInTouchMode = true
+        web.requestFocus()
         hideSystemUi()
 
         if (savedInstanceState == null) {
