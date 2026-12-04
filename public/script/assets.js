@@ -40,11 +40,18 @@ export function createAssets({ host = '/api/scripts', now = () => Date.now() } =
       const res = await fetch(`${host}/${encodeURIComponent(assetId)}`, {
         headers: { Accept: 'application/json' },
       });
-      if (res.status === 404) {
+      if (!res.ok) {
+        // A host that answers but will not hand the source over: on a phone the
+        // copy kept here is the record, because the app ships with no host to
+        // read from. Only a source that was never on this device is unreadable.
+        const kept = readLocal()[assetId];
+        if (kept) {
+          lastRoute = 'device';
+          return { ...kept, route: 'device' };
+        }
         lastRoute = 'host';
         return null;
       }
-      if (!res.ok) throw new Error(`asset ${res.status}`);
       lastRoute = 'host';
       return await res.json();
     } catch {
