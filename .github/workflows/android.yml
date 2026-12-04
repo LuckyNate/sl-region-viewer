@@ -81,7 +81,9 @@ jobs:
           rm -rf android/app/src/main/assets
           mkdir -p android/app/src/main/assets/regions
           cp -R public/. android/app/src/main/assets/
-          cp -R regions/0-0 android/app/src/main/assets/regions/0-0
+          # The parent and its ring of stand-ins: crossing a border needs the
+          # region you are walking into to already be there.
+          cp -R regions/. android/app/src/main/assets/regions/
 
       - name: Build signed release APK
         shell: bash
