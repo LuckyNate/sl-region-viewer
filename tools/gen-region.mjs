@@ -53,160 +53,195 @@ const NOISE_SEED = 0x9e3779b1;
 // Height band the region is normalised into. Water sits at 20, so roughly the
 // lowest quarter of the ring ends up submerged.
 const BAND_MIN = 12;
-const BAND_MAXÈHÂ‚™[˜İ[Ûˆ\ÚŠ^^KÙYY
-HÂˆ]HX]š[][
-^ÍÍÍŒLÎLÊHˆX]š[][
-^KLŒÊHˆX]š[][
-ÙYYLÍLŒMÊNÂˆHX]š[][
-ˆ
-ˆLÊKLÍLŒMÍÊNÂˆHˆMÂˆ™]\›ˆ
-ˆ
-HÈMMÌMNÂŸB‚˜ÛÛœİÛ[ÛİH
-
-HOˆ
-ˆ
-ˆ
-ÈHˆ
-ˆ
-NÂ‚™[˜İ[Ûˆ˜[YS›Ú\ÙJKÙYY
-HÂˆÛÛœİ^HX]™›ÛÜŠ
-NÂˆÛÛœİ^HHX]™›ÛÜŠJNÂˆÛÛœİHÛ[Ûİ
-H^
-NÂˆÛÛœİHHÛ[Ûİ
-HH^JNÂˆÛÛœİHH\ÚŠ^^KÙYY
-NÂˆÛÛœİˆH\ÚŠ^
-ÈK^KÙYY
-NÂˆÛÛœİÈH\ÚŠ^^H
-ÈKÙYY
-NÂˆÛÛœİH\ÚŠ^
-ÈK^H
-ÈKÙYY
-NÂˆ™]\›ˆ
-H
-ˆ
-HH
-H
-Èˆ
-ˆ
-H
-ˆ
-HHJH
-È
-È
-ˆ
-HH
-H
-È
-ˆ
-H
-ˆNÂŸB‚™[˜İ[Ûˆ˜›JKØİ]™\ÈH
-HÂˆ]İ[HHÂˆ][\HNÂˆ]œ™\HHNÂˆ›Üˆ
-]ÈHÈÈØİ]™\ÎÈÊÊÊHÂˆİ[H
-ÏH[\
-ˆ˜[YS›Ú\ÙJ
-ˆœ™\KH
-ˆœ™\K“ÒTÑWÔÑQQ
-ÈÈ
-ˆLÌJNÂˆœ™\H
-HÂˆ[\
-HNÂˆBˆ™]\›ˆİ[NÂŸB‚‹ËÈ˜]È
-[››Ü›X[\ÙY
-H\œ˜Z[ˆÚ\H]HÛØ˜[ÜšYÜÚ][Û‹[ˆY]™\Ë‚™[˜İ[Ûˆ˜]ÒZYÚ
-ŞŞJHÂˆÛÛœİ[ÈH˜›JŞÈLLŞHÈLL
-NÂˆÛÛœİ]Z[H˜›JŞÈÍ
-ÈLŞHÈÍH
-NÂˆ™]\›ˆ[È
-ˆÎ
-È]Z[
-ˆŒŒÂŸB‚˜\Ş[˜È[˜İ[ÛˆÜš]RY“Z\ÜÚ[™Êš[K]JHÂˆHÂˆ]ØZ]œÜÜš]Qš[Jš[K]KÈ›YÎˆ	Ş	ÈJNÂˆHØ]Ú
-\œŠHÂˆYˆ
-\œ‹˜ÛÙHOOH	ÑQVTÕ	ÊH›İÈ\œÂˆBŸB‚™[˜İ[Ûˆ™YÚ[Û‘\ŠŞŞJHÂˆ™]\›ˆ]š›Ú[Š‘QÒSÓ”×Ô“ÓÕ	ÙŞKIÙŞ_X
-NÂŸB‚™[˜İ[Ûˆ™YÚ[Û“Y]JŞŞKZ[‹X^
-HÂˆÛÛœİ\™[HŞOOHÔ’Q	‰ˆŞHOOHÔ’QNÂˆ™]\›ˆÂˆ›Ü›X]ˆKˆ˜[YNˆ\™[È	Ô›İİ\H™YÚ[Û‰Èˆİ[™Z[ˆ	ÙŞKIÙŞ_Xˆİ[™[ˆ\\™[ˆ[™NˆÈÜšYˆŞÜšYNˆŞHKˆÚ^™Nˆ‘QÒSÓ—ÔÒV‘KˆØ]\’ZYÚˆĞUT—ÒRQÒˆÜ]Ûˆ\™[ÈÈˆ‘QÒSÓ—ÔÒV‘HÈ‹Nˆ‘QÒSÓ—ÔÒV‘HÈ‹ˆÔUÓ—ÒRQÒHˆ[ˆ[š\›Û›Y[ˆÂˆİ[^š[]]ˆŒKˆİ[‘[]˜][ÛˆÎˆÚŞUÜˆ	ÈÍÙ˜N	ËˆÚŞRÜš^›Ûˆ	ÈØÙ™LN	ËˆKˆ\œ˜Z[ˆÂˆš[Nˆ	İ\œ˜Z[‹œ˜]ÉËˆÚYˆĞSTTËˆZYÚˆĞSTTËˆØ[\TÜXÚ[™ÎˆÔPÒS‘Ëˆ[˜ÛÙ[™Îˆ	İZ[M›IËˆZ[’ZYÚˆZ[‹ˆX^ZYÚˆX^ˆKˆNÂŸB‚™^Ü\Ş[˜È[˜İ[Ûˆ[œİ\™Tš[™ÊÈ›Ü˜ÙHH˜[ÙHHHßJHÂˆÛÛœİ\™[Y]HH]š›Ú[Š™YÚ[Û‘\ŠÔ’QÔ’QJK	Ü™YÚ[Û‹šœÛÛ‰ÊNÂˆÛÛœİ^\İÈH]ØZ]œÜˆ˜XØÙ\ÜÊ\™[Y]JBˆ[Š
+const BAND_MAX = 40;
 
-HOˆYJBˆ˜Ø]Ú
+function hash2(ix, iy, seed) {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967295;
+}
 
+const smooth = (t) => t * t * (3 - 2 * t);
 
-HOˆ˜[ÙJNÂˆYˆ
-^\İÈ	‰ˆY›Ü˜ÙJH™]\›ˆ‘QÒSÓ”×Ô“ÓÕÂ‚ˆËÈKˆØ[\HHÚÛHš[™ÈÛ˜ÙK[ˆÛØ˜[ÜšYÜXÙK‚ˆÛÛœİšY[H™]È›Ø]\œ˜^J’QÈ
-ˆ’QÊNÂˆ]˜]ÓZ[ˆH[™š[š]NÂˆ]˜]ÓX^HR[™š[š]NÂˆ›Üˆ
-]ˆHÈˆ’QÎÈŠÊÊHÂˆ›Üˆ
-]HHÈH’QÎÈJÊÊHÂˆÛÛœİŞH’S‘×ÓRSˆ
-ˆ‘QÒSÓ—ÔÒV‘H
-ÈH
-ˆÔPÒS‘ÎÂˆÛÛœİŞHH’S‘×ÓRSˆ
-ˆ‘QÒSÓ—ÔÒV‘H
-Èˆ
-ˆÔPÒS‘ÎÂˆÛÛœİˆH˜]ÒZYÚ
-ŞŞJNÂˆšY[Úˆ
-ˆ’QÈ
-ÈWHHÂˆYˆ
-ˆ˜]ÓZ[ŠH˜]ÓZ[ˆHÂˆYˆ
-ˆˆ˜]ÓX^
-H˜]ÓX^HÂˆBˆB‚ˆËÈ‹ˆ›Ü›X[\ÙH[ÈHZYÚ˜[™ˆH\™[ÙY\ÈH›]Ü]ÛˆÚ[ˆ[‚ˆËÈ]ÈZYNÈHİ[™Z[œÈ\™HY\È^HÛÛYHİ]ÙˆH›Ú\ÙK‚ˆÛÛœİÜ[ˆHX]›X^
-YKM‹˜]ÓX^H˜]ÓZ[ŠNÂˆÛÛœİ\™[œ›ÛHH
-Ô’QH’S‘×ÓRSŠH
-ˆ‘QÒSÓ—ÔÒV‘NÂˆÛÛœİ\™[ÈH\™[œ›ÛH
-È‘QÒSÓ—ÔÒV‘NÂˆÛÛœİ\™[Ù[™HH\™[œ›ÛH
-È‘QÒSÓ—ÔÒV‘HÈÂˆÛÛœİZYÚÓHH™]È›Ø]\œ˜^JšY[›[™İ
-NÂˆ]Z[ˆH[™š[š]NÂˆ]X^HR[™š[š]NÂˆ›Üˆ
-]ˆHÈˆ’QÎÈŠÊÊHÂˆ›Üˆ
-]HHÈH’QÎÈJÊÊHÂˆÛÛœİÈHˆ
-ˆ’QÈ
-ÈNÂˆ]HS‘ÓRSˆ
-È
+function valueNoise(x, y, seed) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = smooth(x - ix);
+  const fy = smooth(y - iy);
+  const a = hash2(ix, iy, seed);
+  const b = hash2(ix + 1, iy, seed);
+  const c = hash2(ix, iy + 1, seed);
+  const d = hash2(ix + 1, iy + 1, seed);
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+}
 
-šY[Ú×HH˜]ÓZ[ŠHÈÜ[ŠH
-ˆ
-S‘ÓPVHS‘ÓRSŠNÂˆÛÛœİ[œÚYT\™[HHH\™[œ›ÛH	‰ˆHH\™[È	‰ˆˆH\™[œ›ÛH	‰ˆˆH\™[ÎÂˆYˆ
-[œÚYT\™[
-HÂˆÛÛœİHX]š\İ
-HH\™[Ù[™KˆH\™[Ù[™JNÂˆÛÛœİÚ[ˆHHHÛ[Ûİ
-X]›Z[ŠKÈŠJNÂˆH
-ˆ
-HHÚ[ŠH
-ÈÔUÓ—ÒRQÒ
-ˆÚ[ÂˆBˆZYÚÓVÚ×HHÂˆYˆ
-Z[ŠHZ[ˆHÂˆYˆ
-ˆX^
-HX^HÂˆBˆB‚ˆËÈËˆÛ™HÙ]Ùˆ[˜ÛÙH›İ[™È›ÜˆHš[™ËÛÈHÚ\™YYÙ\ÈYÜ™YK‚ˆZ[ˆHX]™›ÛÜŠZ[ˆ
-ˆL
-HÈLÂˆX^HX]˜ÙZ[
-X^
-ˆL
-HÈLÂˆÛÛœİİ]Ü[ˆHX]›X^
-ŒKX^HZ[ŠNÂ‚ˆ›Üˆ
-ÛÛœİÙŞŞWHÙˆ’S‘ÊHÂˆÛÛœİ\ˆH™YÚ[Û‘\ŠŞŞJNÂˆ]ØZ]œÜ›ZÙ\Š\‹È™Xİ\œÚ]™NˆYHJNÂ‚ˆËÈH™YÚ[Û‰ÜÈİÛˆÛÜ›™\ˆÙˆHš[™ËÛÜ›™\ˆÈÛÜ›™\ˆ[˜Û\Ú]™KÛÈBˆËÈ\İÛÛ[[ˆÙˆÛ™H\ÈHš\œİÛÛ[[ˆÙˆH™^‚ˆÛÛœİœ›ÛVH
-ŞH’S‘×ÓRSŠH
-ˆ‘QÒSÓ—ÔÒV‘NÂˆÛÛœİœ›ÛVHH
-ŞHH’S‘×ÓRSŠH
-ˆ‘QÒSÓ—ÔÒV‘NÂˆÛÛœİ˜]ÈH™]ÈZ[M\œ˜^JĞSTTÈ
-ˆĞSTTÊNÂˆ›Üˆ
-]ˆHÈˆĞSTTÎÈŠÊÊHÂˆ›Üˆ
-]HHÈHĞSTTÎÈJÊÊHÂˆÛÛœİHZYÚÓVÊœ›ÛVH
-ÈŠH
-ˆ’QÈ
-È
-œ›ÛV
-ÈJWNÂˆÛÛœİˆHX]œ›İ[™
+function fbm(x, y, octaves = 4) {
+  let sum = 0;
+  let amp = 0.5;
+  let freq = 1;
+  for (let o = 0; o < octaves; o++) {
+    sum += amp * valueNoise(x * freq, y * freq, NOISE_SEED + o * 131);
+    freq *= 2;
+    amp *= 0.5;
+  }
+  return sum;
+}
 
+// Raw (unnormalised) terrain shape at a global grid position, in metres.
+function rawHeight(gx, gy) {
+  const hills = fbm(gx / 110, gy / 110);
+  const detail = fbm(gx / 34 + 100, gy / 34 - 40);
+  return hills * 0.78 + detail * 0.22;
+}
 
-HZ[ŠHÈİ]Ü[ŠH
-ˆMLÍJNÂˆ˜]ÖÚˆ
-ˆĞSTTÈ
-ÈWHHX]›X^
-X]›Z[ŠMLÍKŠJNÂˆBˆBˆ]ØZ]œÜÜš]Qš[J]š›Ú[Š\‹	İ\œ˜Z[‹œ˜]ÉÊKY™™\‹™œ›ÛJ˜]Ë˜Y™™\‹˜]Ë˜]SÙ™œÙ]˜]Ë˜]S[™İ
-JNÂ‚ˆÛÛœİY]HH™YÚ[Û“Y]JŞŞKZ[‹X^
-NÂˆ]ØZ]œÜÜš]Qš[J]š›Ú[Š\‹	Ü™YÚ[Û‹šœÛÛ‰ÊK”ÓÓ‹œİš[™ÚYJY]K[ŠH
-È	×‰ÊNÂ‚ˆËÈ]™\H™YÚ[ÛˆÙY\È]ÈİÛˆÛÛ[ÎˆHš[H™[Û™ÜÈÈH™YÚ[Ûˆ]ˆËÈİ[™È[‹ÛÈÚ]\ÈZ[[ˆH™ZYÚ›İ\ˆ\ÈÜš][ˆ™^ÛÜˆ[œİXYÙ‚ˆËÈ[ÈH\™[	ÜÈš[K‚ˆ]ØZ]Üš]RY“Z\ÜÚ[™Êˆ]š›Ú[Š\‹	ÛØš™XİË›Ù[	ÊKˆ	ÏŞ[™\œÚ[ÛHŒKŒˆ[˜ÛÙ[™ÏH•U‹NÏ—KKHšY]Ù\ˆZ[˜XÚİ\ÈÛÈ\™KÛ™HÙˆØİ[Y[\ˆ[šÜÙ]ˆKO—ÙX\ÏÛÙ—‰Âˆ
-NÂ‚ˆYˆ
-ŞOOHÔ’Q	‰ˆŞHOOHÔ’QJHÂˆ›Üˆ
-ÛÛœİİXˆÙˆÉÚ›İ\›˜[	Ë	ØØXÚIË	İ^\™\ÉË	ÛY\Ú\É×JHÂˆ]ØZ]œÜ›ZÙ\Š]š›Ú[Š\‹İXŠKÈ™Xİ\œÚ]™NˆYHJNÂˆBˆ]ØZ]Üš]RY“Z\ÜÚ[™Êˆ]š›Ú[Š\‹	ÛX[šY™\İšœÛÛ‰ÊKˆ”ÓÓ‹œİš[™ÚYJÈ›Ü›X]ˆK^\™\Îˆ×KY\Ú\Îˆ×K›İNˆ	ÛZ\ÜÚ[™È\ÜÙ]È™\ÛÛ™HÈ™]]˜[Ü™^IÈK[ŠH
-È	×‰Âˆ
-NÂˆ]ØZ]Üš]RY“Z\ÜÚ[™Êˆ]š›Ú[Š\‹	ÜØÙ[™KšœÛÛ‰ÊKˆ”ÓÓ‹œİš[™ÚYJÈ›Ü›X]ˆK›İNˆ	Û›Ü›X[\ÙY[[YH›Ü›KÙ[™\˜]Yœ›ÛHØš™XİË›Ù[	ËØš™XİÎˆ×HK[ŠH
-È	×‰Âˆ
-NÂˆBˆB‚ˆ™]\›ˆ‘QÒSÓ”×Ô“ÓÕÂŸB‚‹ËÈHÜİÙ\™\ÈÛ™H™YÚ[Û‹›İHš[™ËÛÈ]\ÚÜÈ›ÜˆH\™[H˜[YK‚‹ËÈØ[YHÛÜšÎˆYˆHš[™È\È\™HH\™[\Ë[™Yˆ]\È›İÙ[™\˜][™È]‹ËÈœš[™ÜÈHİ[™Z[œÈ[ˆÚ]]‚™^ÜÛÛœİ[œİ\™T™YÚ[ÛˆH[œİ\™Tš[™ÎÂ‚šYˆ
-›ØÙ\ÜË˜\™İ–ÌWH	‰ˆ]œ™\ÛÛ™J›ØÙ\ÜË˜\™İ–ÌWJHOOHš[UT“Ô]
-[\Ü›Y]K\›
-JHÂˆ[œİ\™Tš[™ÊÈ›Ü˜ÙNˆ›ØÙ\ÜË˜\™İ‹š[˜ÛY\Ê	ËKY›Ü˜ÙIÊHJK[Š
-\ŠHOˆÂˆÛÛœÛÛK›ÙÊ	Ü™YÚ[ÛœÈ™XYN‰Ë\ŠNÂˆJNÂŸB
+async function writeIfMissing(file, data) {
+  try {
+    await fsp.writeFile(file, data, { flag: 'wx' });
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err;
+  }
+}
+
+function regionDir(gx, gy) {
+  return path.join(REGIONS_ROOT, `${gx}-${gy}`);
+}
+
+function regionMeta(gx, gy, min, max) {
+  const parent = gx === GRID.x && gy === GRID.y;
+  return {
+    format: 1,
+    name: parent ? 'Prototype Region' : `Stand-in ${gx}-${gy}`,
+    standIn: !parent,
+    handle: { gridX: gx, gridY: gy },
+    size: REGION_SIZE,
+    waterHeight: WATER_HEIGHT,
+    spawn: parent ? { x: REGION_SIZE / 2, y: REGION_SIZE / 2, z: SPAWN_HEIGHT } : null,
+    environment: {
+      sunAzimuth: 225,
+      sunElevation: 38,
+      skyTop: '#4b7fa8',
+      skyHorizon: '#cfe0e8',
+    },
+    terrain: {
+      file: 'terrain.raw',
+      width: SAMPLES,
+      height: SAMPLES,
+      sampleSpacing: SPACING,
+      encoding: 'uint16le',
+      minHeight: min,
+      maxHeight: max,
+    },
+  };
+}
+
+export async function ensureRing({ force = false } = {}) {
+  const parentMeta = path.join(regionDir(GRID.x, GRID.y), 'region.json');
+  const exists = await fsp
+    .access(parentMeta)
+    .then(() => true)
+    .catch(() => false);
+  if (exists && !force) return REGIONS_ROOT;
+
+  // 1. Sample the whole ring once, in global grid space.
+  const field = new Float64Array(BIG * BIG);
+  let rawMin = Infinity;
+  let rawMax = -Infinity;
+  for (let j = 0; j < BIG; j++) {
+    for (let i = 0; i < BIG; i++) {
+      const gx = RING_MIN * REGION_SIZE + i * SPACING;
+      const gy = RING_MIN * REGION_SIZE + j * SPACING;
+      const v = rawHeight(gx, gy);
+      field[j * BIG + i] = v;
+      if (v < rawMin) rawMin = v;
+      if (v > rawMax) rawMax = v;
+    }
+  }
+
+  // 2. Normalise into the height band. The parent keeps a flat spawn shelf in
+  //    its middle; the stand-ins are left as they come out of the noise.
+  const span = Math.max(1e-6, rawMax - rawMin);
+  const parentFrom = (GRID.x - RING_MIN) * REGION_SIZE;
+  const parentTo = parentFrom + REGION_SIZE;
+  const parentCentre = parentFrom + REGION_SIZE / 2;
+  const heightsM = new Float64Array(field.length);
+  let min = Infinity;
+  let max = -Infinity;
+  for (let j = 0; j < BIG; j++) {
+    for (let i = 0; i < BIG; i++) {
+      const k = j * BIG + i;
+      let h = BAND_MIN + ((field[k] - rawMin) / span) * (BAND_MAX - BAND_MIN);
+      const insideParent = i >= parentFrom && i <= parentTo && j >= parentFrom && j <= parentTo;
+      if (insideParent) {
+        const d = Math.hypot(i - parentCentre, j - parentCentre);
+        const shelf = 1 - smooth(Math.min(1, d / 26));
+        h = h * (1 - shelf) + SPAWN_HEIGHT * shelf;
+      }
+      heightsM[k] = h;
+      if (h < min) min = h;
+      if (h > max) max = h;
+    }
+  }
+
+  // 3. One set of encode bounds for the ring, so the shared edges agree.
+  min = Math.floor(min * 10) / 10;
+  max = Math.ceil(max * 10) / 10;
+  const outSpan = Math.max(0.1, max - min);
+
+  for (const [gx, gy] of RING) {
+    const dir = regionDir(gx, gy);
+    await fsp.mkdir(dir, { recursive: true });
+
+    // The region's own corner of the ring, corner to corner inclusive, so the
+    // last column of one is the first column of the next.
+    const fromX = (gx - RING_MIN) * REGION_SIZE;
+    const fromY = (gy - RING_MIN) * REGION_SIZE;
+    const raw = new Uint16Array(SAMPLES * SAMPLES);
+    for (let j = 0; j < SAMPLES; j++) {
+      for (let i = 0; i < SAMPLES; i++) {
+        const h = heightsM[(fromY + j) * BIG + (fromX + i)];
+        const v = Math.round(((h - min) / outSpan) * 65535);
+        raw[j * SAMPLES + i] = Math.max(0, Math.min(65535, v));
+      }
+    }
+    await fsp.writeFile(path.join(dir, 'terrain.raw'), Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength));
+
+    const meta = regionMeta(gx, gy, min, max);
+    await fsp.writeFile(path.join(dir, 'region.json'), JSON.stringify(meta, null, 2) + '\n');
+
+    // Every region keeps its own contents: a prim belongs to the region it
+    // stands in, so what is built in a neighbour is written next door instead of
+    // into the parent's file.
+    await writeIfMissing(
+      path.join(dir, 'objects.llsd.xml'),
+      '<?xml version="1.0" encoding="UTF-8"?>\n<!-- Viewer build backups go here, one <llsd> document per linkset. -->\n<llsd><map/></llsd>\n'
+    );
+
+    if (gx === GRID.x && gy === GRID.y) {
+      for (const sub of ['journal', 'cache', 'textures', 'meshes']) {
+        await fsp.mkdir(path.join(dir, sub), { recursive: true });
+      }
+      await writeIfMissing(
+        path.join(dir, 'manifest.json'),
+        JSON.stringify({ format: 1, textures: [], meshes: [], note: 'missing assets resolve to neutral grey' }, null, 2) + '\n'
+      );
+      await writeIfMissing(
+        path.join(dir, 'scene.json'),
+        JSON.stringify({ format: 1, note: 'normalised runtime form, generated from objects.llsd.xml', objects: [] }, null, 2) + '\n'
+      );
+    }
+  }
+
+  return REGIONS_ROOT;
+}
+
+// A host serves one region, not the ring, so it asks for the parent by name.
+// Same work: if the ring is there the parent is, and if it is not, generating it
+// brings the stand-ins in with it.
+export const ensureRegion = ensureRing;
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  ensureRing({ force: process.argv.includes('--force') }).then((dir) => {
+    console.log('regions ready:', dir);
+  });
+}
