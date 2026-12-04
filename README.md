@@ -77,6 +77,11 @@ heightfield with your position and compass bearing on it; the chip is also where
 the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label.
 
+**cross** runs the border test: it walks you over all eight region borders on
+rails, a few metres either side of each seam, and the toast at the end says how
+many crossed cleanly and the worst single-frame step in ground height. Pressing it
+again stops the run and puts you back. It leaves you where you started.
+
 ## Scripting
 
 Build mode's **Scripts** button opens the contents of the selected prim, and
@@ -124,6 +129,10 @@ other's insides.
 - `public/sim.js` — the simulation: agent state, walk/run/crouch/fly speeds,
   gravity, jumps, the ring's edge and the tile change that follows you across a
   border. No DOM, no camera.
+- `public/crosstest.js` — the border test behind the **cross** button: for each of
+  the eight neighbours it stands you six metres inside the border, steps the real
+  simulation across it, and checks the ground height on every frame and the tile
+  you end up in. It puts you back where you were standing afterwards.
 - `public/avatar.js` — the body: the stand-in capsule, where it stands, and the
   eye heights the camera and the crouch share.
 - `public/modes.js` — the switches: crouch, run queued, fly, inventory, and the
