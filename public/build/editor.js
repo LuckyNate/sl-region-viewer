@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { toThree } from '../coords.js';
+import { toSl, toThree, toThreeQuat } from '../coords.js';
 import { createBuildCamera } from './camera.js';
 import { createGestures } from './gestures.js';
 import { beginDrag, createGizmo } from './gizmo.js';
@@ -53,8 +53,8 @@ const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 
-export function createBuild({ canvas, camera, scene, terrain, hud, agent, heightAt, waterHeight }) {
-  const model = createModel({ scene, heightAt, waterHeight });
+export function createBuild({ canvas, camera, scene, world, terrain, hud, agent, heightAt, waterHeight }) {
+  const model = createModel({ frame: world || scene, heightAt, waterHeight });
   model.load();
 
   const cam = createBuildCamera({ camera, heightAt, waterHeight });
@@ -224,10 +224,15 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
     }
   }
 
+  // A record holds its rotation in region axes, which is what the picture uses.
+  // Handles are drawn in the scene's axes, so the turn is applied once here.
+  const _spaceQuat = new THREE.Quaternion();
+  const _axisSl = new THREE.Vector3();
+
   function spaceQuat() {
     if (state.space === 'world') return _identity;
     const ref = state.space === 'reference' ? state.reference || selection[selection.length - 1] : selection[0];
-    return ref ? ref.quat : _identity;
+    return ref ? toThreeQuat(ref.quat, _spaceQuat) : _identity;
   }
 
   function refreshGizmo() {
@@ -383,8 +388,8 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
     if (terrain) {
       const hits = raycaster.intersectObject(terrain, false);
       if (hits.length) {
-        const p = hits[0].point;
-        at = { x: p.x, y: -p.z, z: p.y };
+        const p = toSl(hits[0].point, new THREE.Vector3());
+        at = { x: p.x, y: p.y, z: p.z };
       }
     }
     if (!at) at = model.pointAt(raycaster);
@@ -521,7 +526,9 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
       if (d.kind === 'ring' && d.axisVec) {
         let angle = d.angle;
         if (snapping) angle = THREE.MathUtils.degToRad(snapTo(THREE.MathUtils.radToDeg(angle), state.snap.rotate));
-        _q.setFromAxisAngle(d.axisVec, angle);
+        // The ring turned about a handle's axis; the record turns about the
+        // region axis in the same direction.
+        _q.setFromAxisAngle(toSl(d.axisVec, _axisSl), angle);
         for (const s of st.records) {
           s.o.quat.copy(_q).multiply(s.quat);
           model.sync(s.o);
@@ -529,8 +536,8 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
         ui.showHint(`${snapTo(THREE.MathUtils.radToDeg(angle), snapping ? state.snap.rotate : 0.1).toFixed(0)}°`);
         done = true;
       } else if (d.kind === 'sphere' && d.right && d.up) {
-        _q.setFromAxisAngle(d.right, d.freeX);
-        _q2.setFromAxisAngle(d.up, d.freeY).multiply(_q);
+        _q.setFromAxisAngle(toSl(d.right, _axisSl), d.freeX);
+        _q2.setFromAxisAngle(toSl(d.up, _axisSl), d.freeY).multiply(_q);
         for (const s of st.records) {
           s.o.quat.copy(_q2).multiply(s.quat);
           model.sync(s.o);
