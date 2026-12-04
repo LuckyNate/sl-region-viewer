@@ -1,51 +1,44 @@
 import * as THREE from '/vendor/three.module.js';
+import { SHAPE_OF, defaultShape, shapeKey, volumeGeometry } from './volume.js';
 
 // ---------------------------------------------------------------------------
 // The primitives a builder can place.
 //
-// Every one is a unit-sized shape centred on its own origin: one metre across
-// each way, and the object's dimensions are the mesh's scale. That is what makes
-// scaling a handle drag rather than a new geometry, and what lets one property
-// panel mean the same thing for all eight.
+// The seven shapes are Second Life's own: each is a profile swept along a path
+// (volume.js), so hollow, twist, taper and the two cuts are properties of the
+// shape rather than of a model file. Every one is a unit-sized shape centred on
+// its own origin, and the object's dimensions are the mesh's scale, which is what
+// makes scaling a handle drag rather than a new geometry.
 // ---------------------------------------------------------------------------
 
 export const PRIMS = [
   { id: 'box', label: 'Box' },
-  { id: 'sphere', label: 'Sphere' },
   { id: 'cylinder', label: 'Cylinder' },
-  { id: 'cone', label: 'Cone' },
+  { id: 'prism', label: 'Prism' },
+  { id: 'sphere', label: 'Sphere' },
   { id: 'torus', label: 'Torus' },
   { id: 'tube', label: 'Tube' },
-  { id: 'pyramid', label: 'Pyramid' },
-  { id: 'plane', label: 'Plane' },
+  { id: 'ring', label: 'Ring' },
 ];
 
-// Geometries are shared between objects: two hundred boxes should not upload
-// two hundred copies of the same twelve triangles.
-const cache = new Map();
+// Shapes the palette no longer offers but that an older journal may still name.
+// They keep rendering so a region built before the prim work does not fall apart.
+const LEGACY = new Set(['cone', 'pyramid', 'plane']);
 
-export function primGeometry(type) {
+// Geometries are shared between objects: two hundred boxes should not upload two
+// hundred copies of the same twelve triangles. The key carries the shape
+// parameters, so two prims that differ only in twist get their own.
+const cache = new Map();
+const CACHE_MAX = 160;
+
+function legacyGeometry(type) {
   const hit = cache.get(type);
   if (hit) return hit;
 
   let geometry;
   switch (type) {
-    case 'sphere':
-      geometry = new THREE.SphereGeometry(0.5, 24, 16);
-      break;
-    case 'cylinder':
-      geometry = new THREE.CylinderGeometry(0.5, 0.5, 1, 24, 1, false);
-      break;
     case 'cone':
       geometry = new THREE.ConeGeometry(0.5, 1, 24);
-      break;
-    case 'torus':
-      // Lying flat, the way SL's torus is: the hole faces up.
-      geometry = new THREE.TorusGeometry(0.35, 0.15, 14, 32);
-      geometry.rotateX(Math.PI / 2);
-      break;
-    case 'tube':
-      geometry = new THREE.CylinderGeometry(0.5, 0.5, 1, 24, 1, true);
       break;
     case 'pyramid':
       geometry = new THREE.ConeGeometry(0.7, 1, 4);
@@ -56,7 +49,6 @@ export function primGeometry(type) {
       geometry = new THREE.PlaneGeometry(1, 1);
       geometry.rotateX(-Math.PI / 2);
       break;
-    case 'box':
     default:
       geometry = new THREE.BoxGeometry(1, 1, 1);
       break;
@@ -68,13 +60,32 @@ export function primGeometry(type) {
   return geometry;
 }
 
+export function primGeometry(type, shape) {
+  if (LEGACY.has(type) || !SHAPE_OF[type]) return legacyGeometry(type);
+
+  const key = shapeKey(type, shape);
+  const hit = cache.get(key);
+  if (hit) {
+    // Keep recently used shapes at the front, so a region of similar prims keeps
+    // hitting the cache while a stale one falls out.
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
+
+  const geometry = volumeGeometry(type, shape || defaultShape(type));
+  cache.set(key, geometry);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  return geometry;
+}
+
 export function primLabel(type) {
   return PRIMS.find((p) => p.id === type)?.label || type;
 }
 
 // One object's mesh. Each gets its own material, because colour and transparency
 // are properties of the object, not of its shape.
-export function createPrimMesh({ type, color = '#c9d6da' }) {
+export function createPrimMesh({ type, color = '#c9d6da', shape }) {
   const material = new THREE.MeshStandardMaterial({
     color,
     roughness: 0.62,
@@ -83,7 +94,7 @@ export function createPrimMesh({ type, color = '#c9d6da' }) {
     opacity: 1,
     side: THREE.DoubleSide,
   });
-  const mesh = new THREE.Mesh(primGeometry(type), material);
+  const mesh = new THREE.Mesh(primGeometry(type, shape), material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.prim = true;
@@ -93,6 +104,5 @@ export function createPrimMesh({ type, color = '#c9d6da' }) {
 // Default dimensions in SL metres. A plane is thin; everything else is a cube.
 export function defaultSize(type) {
   if (type === 'plane') return { x: 2, y: 2, z: 0.04 };
-  if (type === 'tube') return { x: 1, y: 1, z: 1 };
   return { x: 1, y: 1, z: 1 };
 }
