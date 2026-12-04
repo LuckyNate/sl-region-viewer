@@ -5,8 +5,8 @@ first, with no bundler and no dependencies. A region of terrain and water with t
 stand-ins around it you can walk across, an avatar you can walk, crouch, run or fly,
 local chat, a region map,
 and a save journal that keeps your position between visits. What you build goes
-into the objects file of the region you built it in â€” every region keeps its own â€”
-so it is still there, in that region, the next time you open the viewer.
+into the region's own objects file, so it is still there the next time you open
+the viewer.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
 is the one piece deliberately left out, and everything that would talk to it goes
@@ -22,24 +22,212 @@ Then open <http://localhost:3000>. The first start downloads three.js into
 `public/vendor/` and generates the parent region and the eight stand-ins around it
 from a seed, so a fresh clone needs nothing but Node 18 or newer.
 
-The app icons are cut from `assets/icon/regionview.pngHœH[ˆXÛÛœØÚXÚ›™YYÈ]ÛˆÈÚ][İÎÈH[™›ÚYÛÜšÙ›İÈ[œÈ]Ûˆ]™\HZ[ÛÈBœ™[X\ÙH[Ø^\ÈØ\œšY\ÈXÛÛœÈXYHœ›ÛH]Û™HXİ\™K‚‚˜œH[ˆ™YÙ[˜›İÜÈH™YÚ[Ûˆ]Ø^H[™˜]ÜÈH™]ÈÛ™KˆœH[ˆÙ[˜Û›B˜Ü™X]\È]YˆZ\ÜÚ[™Ë‚‚ˆÈÈÛÛ›ÛÂ‚•İXÚ[™Ù^X›Ø\™ÛÜšÈ]HØ[YH[YKÛÈ[ˆ[™›ÚYÛ™KHX›]Ú]BšÙ^X›Ø\™[™H\ÚİÜØ[ˆ[š]™HHØ[YHÙ\ÜÚ[Û‹ˆİXÚ\ÈHš\œİXÛ\ÜÂ›Û™NÈHÙ^X›Ø\™\È\™H›ÜˆH\ÚİÜ\İË‚‚ŸİXÚÙ^X›Ø\™[™[İ\ÙHŸKKHKKHKKHŸØ[ÈYİXÚÈÈHÈŸ[ˆ\HYİXÚË[ˆ[İ™HÚYŸ\›ˆHØ[Y\˜HšYÚİXÚÈ8 %Ÿš\œİ\œÛÛˆÜ™XYÛÈš[™Ù\œÈ[[HØ[Y\˜H™XXÚ\È[İ\ˆ^Y\È8 %Ÿ›ÛÛH[˜Ú8 %Ÿ[\Èš\ÙH8¡¤HÜXÙHŸÜ›İXÚÛˆÈÙ™ˆ8¡¤ÈÈŸ\ØÙ[™
-Ú[H›Z[™ÊH8¡¤ÈÈŸ›H›H[ˆHÛÛ˜\ˆˆŸÚ]Ú][ˆHÛÛ˜\ˆ[\ˆŸ™YÚ[Ûˆ›İ[™È8 %ˆ‚”[›š[™È\È]Y]YY›İ[ˆ\HYİXÚÈ[™]Èš[™ÈYÚÈ\[™™XYÂ”•S‹[™\Ú[™ÈHİXÚÈ›İÈ[œËˆ\]YØZ[ˆÈØ[ËˆÜ›İXÚÛÜšÜÈHØ[YBØ^NˆÛ™H™\ÜÈÜ›İXÚ\ËH™^İ[™È[İH\[™HİÛˆ\œ›İÈİ^\È]Ú[H[İH\™HİÛ‹ˆ[\[™Èİ[™È[İH\ˆZÚ[™ÈÙ™ˆÛX\œÈHÜ›İXÚ[™\\™HHØ[YH\œ›İÈ\ØÙ[™Ë‚‚•HØ[Y\˜H\ÈÙXÛÛ™Y™IÜÈY˜][šY]È˜]\ˆ[ˆHÚÛİ\ˆØ[Y\˜Nˆ]Ú]Â˜™Z[™H]˜]\ˆ[™Ü˜š]È][™HšYÚİXÚÈ\ÈHÛ›H[™È][İ™\Âš]8 %›İ[™ÈÛˆHÛÜ›]Ù[ˆ\›œÈHšY]ËˆØ[Ú[™ÈÛÙ\ÈÚ\™HHØ[Y\˜B›ÛÚÜË[™H›ÙH\›œÈÈ˜XÙHHØ^H]\ÈÛÚ[™Ëˆ]ÈZYÚ›ÛİÜÈB˜Ü›İXÚ[™]YÈÙ™ˆHÜ›İ[™[™İ]ÙˆHØ]\ˆ[œİXYÙˆÛ\[™Â›İYÚˆH›ÙH[ˆœ›ÛÙˆ]\ÈHØ\İ[HÚ]HXYHÚ\İ[™[[™Bœİš\HİÛˆ]È˜XÚËÛÈH˜XÚ[™È™XYÈœ›ÛH[H[™ÛHÚ[H\™H\È›È]˜]\‚›Y\ÚY]‚‚”Ü™XY[™ÈÛÈš[™Ù\œÈØ[ÜÈ]Ø[Y\˜H›ÜØ\™[[]™XXÚ\È[İ\ˆ^Y\Ë[™\™H]\ÈÙXÛÛ™Y™IÜÈ[İ\Ù[ÛÚÎˆHØ[Y\˜HÚ]È]^YHZYÚHØ\İ[Bš\ÈY[ˆ™XØ]\ÙH[İH\™H[œÚYHHXYHšYÚİXÚÈ\›œÈ[İH[œİXYÙ‚›Ü˜š][™Ë[™HX\Ú\Ø^\È’T”ÕT”ÓÓ‹ˆ[˜ÚHš[™Ù\œÈ˜XÚÈÙÙ]\‚˜[™H›ÙHÛÛY\È˜XÚËˆ\™H\È›ÈÙ\\˜]H[ÙHİÚ]ÚÈ™\ÜÈ8 %ÓÙ]Â\™HH›ÛÛZ[™È[ˆÛË[™HÛ™H\È›ÈØÜ›ÛÚY[ÛÈHÛËYš[™Ù\‚œÜ™XY\ÈHØ[YHÙ\İ\™K‚‚•HÛÛ˜\ˆ[Û™ÈH›İÛHÛÈ
-Š˜Ú]
-Š‹
-Šœ[ÜJŠ‹
-Šš[™[ÜJŠ‹
-Š›X\
-Š‚˜[™
-Š™›JŠ‹ˆÚ]Ü[œÈ[ˆ[œ][™HÙ^X›Ø\™ÙÙ]\ˆ[™]È›İ]Ø^BÚ[ˆ[İH\HÛÜ›YØZ[‹ˆHX\›ÛÈ™]ÙY[ˆHY]Y]HÚ\[™BšZYÚšY[Ú][İ\ˆÜÚ][Ûˆ[™ÛÛ\\ÜÈ™X\š[™ÈÛˆ]ÈHÚ\\È[ÛÈÚ\™BHÜÚ][Û‹™X\š[™Ëœ˜[YH˜]H[™Ø]™Hİ]H\™Hš[YÛÈ›İ[™È\Â™\XØ]Y[ˆHÛÜ›™\ˆX™[‚‚H™YÚ[Û‰ÜÈÛÛ[È\™H˜]ÛˆÛ›HÚ[H[İH\™Hİ[™[™È[ˆ]ˆHš[H™[Û™ÜÂÈH™YÚ[Ûˆ]İ[™È[‹ÛÈØ[Ú[™Èİ™\ˆH›Ü™\ˆZÙ\ÈH™YÚ[Ûˆ[İHY›İ]ÙˆHXİ\™H8 %]ÈÜ›İ[™İ^\Ë]Èš[\ÈÈ›İ8 %[™Ø[Ú[™È˜XÚÈš[™Â[HÚ\™H^HÙ\™Kˆ›İ[™È\È[›ØYYÛ›HY[‹‚‚•H›Ü™\ˆ\İ\È™XXÚX›Hœ›ÛHHÛÛœÛÛH˜]\ˆ[ˆHÛÛ˜\‚Š×Ù™Ë˜Ü›ÜÜÕ\İœ[Š
-X
-Nˆ]Ø[ÜÈ[İHİ™\ˆ[ZYÚ™YÚ[Ûˆ›Ü™\œÈÛˆ˜Z[ËB™™]ÈY]™\ÈZ]\ˆÚYHÙˆXXÚÙX[K[™HØ\İ]H[™Ø^\ÈİÈX[B˜Ü›ÜÜÙYÛX[›H[™HÛÜœİÚ[™ÛKYœ˜[YHİ\[ˆÜ›İ[™ZYÚˆ[›š[™È]YØZ[‚œİÜÈH[ˆ[™]È[İH˜XÚËˆ]X]™\È[İHÚ\™H[İHİ\Y‚‚ˆÈÈØÜš\[™Â‚Z[[ÙIÜÈ
-Š”ØÜš\ÊŠˆ]ÛˆÜ[œÈHÛÛ[ÈÙˆHÙ[XİYš[K[™ŠŠš[™[ÜJŠˆ\İÈHØÜš\È[İHØ\œKˆZ]\ˆÜ[œÈHØ[YHY]ÜˆXœÈ›Ü‚HØÜš\È]\™HÜ[‹ÛÛİ\š[™Èœ›ÛHX›XËÜØÜš\Û[™İXYÙKšœØHŞ[X›Û˜˜\ˆ›ÜˆHÚ\˜Xİ\œÈHÛ™HÙ^X›Ø\™Y\Ë[‹ÔİÜ[™™\Ù]›ÜˆØš™XİœØÜš\Ë[™HÛÛ\[\ˆİ]]\İÚ\™H\[™È[ˆ\œ›Üˆ]ÈHØ\™]Ûˆ]‚‚”Ø]š[™È\ÈH˜]]™K\Ú\Y\ØYˆHÛİ\˜ÙHÛÙ\ÈÈØ\KÜØÜš\ËÏ\ÜÙ]Y˜[™H[œİÙ\ˆØ\œšY\ÈÚ]HÛÛ\[\ˆXYHÙˆ]ˆ[œİ[YÛˆHÛ™HÚ]›ÂšÜİHØ[YHØ[ÙY\ÈHÛİ\˜ÙHÛˆH]šXÙH[™[œÈHØ[YHÚXÚË[™HØ\İØ^\ÈÚXÚÙˆHÛÈ\[™Yˆ˜YÈ\™HÜš][ˆÈØØ[İÜ˜YÙBÚ[H[İH\KÛÈ[ˆXİ]š]H™\İ\H›İ][ÛˆÜˆHÚ[Y\Ú]™\ÈBœÛİ\˜ÙH˜XÚÈX\šÙY˜Y™XÛİ™\™Y8 %H˜Y\È™]™\ˆ\ØYYÛˆ]ÈİÛ‹‚‚•HÛÛ\[\ˆ\ÈHİ[™Z[ˆ
-X›XËÜØÜš\ØÚXÚËšœØ
-K™XØ]\ÙH\™H\È›ÂœÚ[][]ÜˆÈÛÛ\[H[][™Îˆ]™XYÈHÛİ\˜ÙH[™™\ÜÈ[\›Z[˜]Yœİš[™ÜÈ[™ÛÛ[Y[Ë[˜˜[[˜ÙYœ˜XÚÙ]Ë[šÛ›İÛˆ[˜İ[ÛœÈ[™HZ\ÜÚ[™Â˜Y˜][İ]Kˆ]Ø^\È›İ[™ÈX›İ]Ú]\ˆHØÜš\Ûİ[ÛÜšËˆ[›š[™ËœİÜ[™È[™™\Ù][™È\™H›YÜÈÛˆHš[IÜÈ™XÛÜ™›İ\›˜[YZÙH]™\Hİ\‚˜Ú[™ÙNÈ›İ[™È^Xİ]\Ë‚‚ˆÈÈİÈ]š]ÈÙÙ]\‚‚‘XXÚš[HİÛœÈÛ™H[™ËˆXZ[‹šœØZ[È[H[™[œÈHÛÜÈ]™\][™Â™[ÙH\È\ÚÙYH]Y\İ[ÛˆÜˆ[™YH›Ø‹[™›Û™HÙˆ[HÛ›İÈX›İ]XXÚ›İ\‰ÜÈ[œÚY\Ë‚‚‹HÙ\™\‹›ZœØ8 %İ]XÈÜİ›ÜˆX›XËØ[™™YÚ[ÛœËØ\ÈÔÕØ\KÚ›İ\›˜[ˆÑUØ\KÜİ]X[™H™YÚ[ÛœÉÈØš™XİÈš[\ÎˆÛ™HÑUØ\KÛØš™XİØ[™Âˆİ™\ˆ]™\H™YÚ[Û‰ÜÈ]Û˜ÙH[™˜[Y\È[K[™UØ\KÛØš™XİÏØÙ[YŞYŞXˆÜš]\ÈÛ™Kˆ›È\[™[˜ÚY\Ë‚‹HÛÛËÙÙ[‹\™YÚ[Û‹›ZœØ8 %Üš]\È™YÚ[ÛœËØˆH\™[L[™HZYÚˆİ[™Z[œÈ]İXÚ]XXÚHMğåÌMÈZYÚšY[[™H™YÚ[Ûˆ\ØÜš\[Û‹‚ˆHÚÛHš[™È\ÈØ[\Y[™›Ü›X[\ÙYÙÙ]\‹ÛÈ™ZYÚ›İ\š[™È™YÚ[ÛœÈYY]ˆÛˆHÚ\™YYÙHÚ]›ÈÙX[H[™HØ[YHØ]\ˆ]™[ˆH\™[[ÛÈÙ]Âˆ[ˆ[\Hš[HØİ[Y[[™H\™XİÜšY\ÈH™X[™YÚ[ÛˆÚ[š[]\‹‚‹HX›XËÛXZ[‹šœØ8 %HÚ\š[™ÎˆZ[ÈHYXÙ\È™[İË[™ÈXXÚÛ™HÚ]]ˆ™YYË[™[œÈÛ™HÛÜ]İ\ÈHÚ[][][Ûˆ[™˜]ÜÈHXİ\™Kˆ]ˆÛÈ›È[\ÈÙˆ]ÈİÛ‹‚‹HX›XËÜİYÙKšœØ8 %HXİ\™Nˆ™[™\™\ˆ[™]Èœ˜[YHYÙ]Ø[Y\˜KÚŞBˆÜ˜YY[İ[ˆ[™ÚYİÈX\Û™HX\[™Ë[™H›ÙÈ]Y\ÈHYÙHÙ‚ˆHÛÜ›
-[ˆH™YÚ[Ûˆ]Ø^HÈÛ™H[™H[ŠK‚‹HX›XËİÛÜ›šœØ8 %Hš[™ÎˆØY[™ÈH\™[[™]Èİ[™Z[œËHš[[™X\‚ˆZYÚ]XÜ›ÜÜÈ[Ùˆ[K[™H\œ˜Z[‹ÙXH[™›İ[™ÈY\Ú\ËˆBˆİ[™Z[œÈ\™H˜]Ûˆ][ˆ™\ÛÛ][Ûˆ\İH›ÙÈZ\ˆ]Z[Ø[››İ™HÙY[‹‚‹HX›XËÜÚ[KšœØ8 %HÚ[][][ÛˆYÙ[İ]KØ[ËÜ[‹ØÜ›İXÚÙ›HÜYYËˆÜ˜]š]K[\ËHš[™ÉÜÈYÙH[™H[HÚ[™ÙH]›ÛİÜÈ[İHXÜ›ÜÜÈBˆ›Ü™\‹ˆ›ÈÓK›ÈØ[Y\˜K‚‹HX›XËØÜ›ÜÜİ\İšœØ8 %H›Ü™\ˆ\İ™Z[™H
-Š˜Ü›ÜÜÊŠˆ]Ûˆ›ÜˆXXÚÙ‚ˆHZYÚ™ZYÚ›İ\œÈ]İ[™È[İHÚ^Y]™\È[œÚYHH›Ü™\‹İ\ÈH™X[ˆÚ[][][ÛˆXÜ›ÜÜÈ][™ÚXÚÜÈHÜ›İ[™ZYÚÛˆ]™\Hœ˜[YH[™H[Bˆ[İH[™\[‹ˆ]]È[İH˜XÚÈÚ\™H[İHÙ\™Hİ[™[™ÈY\Ø\™Ë‚‹HX›XËØ]˜]\‹šœØ8 %H›ÙNˆHİ[™Z[ˆØ\İ[KÚ\™H]İ[™Ë[™Bˆ^YHZYÚÈHØ[Y\˜H[™HÜ›İXÚÚ\™K‚‹HX›XËÛ[Ù\ËšœØ8 %HİÚ]Ú\ÎˆÜ›İXÚ[ˆ]Y]YY›K[™[ÜK[™BˆÛÛ˜\ˆ]ÛœÈ]›\[K‚‹HX›XËÚ[[ËšœØ8 %Ú]H™\ÜÈYX[œÎˆHÛ™HİÚ]Ú]\›œÈ™\ÜYˆ™\ÜÙ\È[È[™ÜÈ\[š[™Ë‚‹HX›XËÚYšœØ8 %H™XYİ]ÎˆHX\Ú\HØ\İ[™HYÙH›İK‚‹HX›XËÛZ[š[X\šœØ8 %HX\ˆÛ™H™YÚ[Û‰ÜÈZYÚšY[Z[YÛ˜ÙKHİˆ[™H™X\š[™ÈÛˆÜH[™[[™]È›ÛYİ]KˆÜ›ÜÜÚ[™ÈH›Ü™\‚ˆ™\Z[È]Ú]H™YÚ[Ûˆ[İHØ[ÙY[Ë‚‹HX›XËØÚ]šœØ8 %ØØ[Ú]ˆH[™H\İ[™H[œ]˜\‹‚‹HX›XËÜØ]™KšœØ8 %H›İ\›˜[ˆYÙ[ÜËÛ˜ÙHHÙXÛÛ™[™ÛˆYÙHYK‚‹HX›XËÜ]X[]KšœØ8 %Hœ˜[YHYÙ]Ûİ™\››ÜˆÚ]™\È\™\ÛÛ][Ûˆ[™[‚ˆÚYİÜÈ[[œ˜[Y\ÈÛX\ˆŒœË‚‹HX›XËØÛÛ›ÛËšœØ8 %HÛ‹\ØÜ™Y[ˆÛÛ›ÛÎˆHÛÈ[˜[ÙİYHYÈ[™Bˆ[\ØÜ›İXÚ\œ›İÜËˆ™XYÈ™\ÜÙ\È[™Üš]\ÈY›Xİ[Ûˆ[X™\œÎÈ™]™\ˆ[İ™\Âˆ[][™È]Ù[‹[™™]™\ˆİXÚ\ÈHØ[Y\˜KˆH™\ÜÈ™[Û™ÜÈÈHš[™Ù\‚ˆ˜]\ˆ[ˆÈ[ˆ]™[İ™X[Nˆ][™ÈÚ[ˆH\İÛÛXİÛ[™È]\ÂˆÛÛ™KÛÈHœ›İÜÙ\ˆØ[˜Ù[[™È]ÈÚ[\ˆZYY˜YÈØ[››İ\›ˆHÛ[ÈBˆ\[™HYÚÜÙH™\ÜÈØ\ÈÜİZÙ\È]Ù[ˆ˜XÚÈÛˆH™^[İ™[Y[ˆBˆYY	ÜÈ\]Y]Y\È[›š[™ËˆHÛÛ›ÛÈ\™H[Ø^\ÈÛˆHYÙNˆ›İ[™ÂˆXÚY\ÈÈYH[K‚‹HX›XËÚ[œ]šœØ8 %H™\İÙˆHØÜ™Y[ˆ[\˜Xİ[Ûˆ^Y\ˆHÛËYš[™Ù\‚ˆ[˜ÚHÙ^X›Ø\™[™HÛÈÛ™K[Û›HYXÙ\ÈÙˆØÜ™Y[ˆ\›š]\™H
-Bˆ›Ø][™Èœ›İÜÙ\ˆÚ›ÛYHİš\[™HÛÙÙ^X›Ø\™[œÙ]
-Kˆ]™\ÜÈ™\ÜÙ\Âˆ[™™]™\ˆXİÈÛˆ[K‚‹HX›XËØØ[Y\˜KšœØ8 %HØ[Y\˜HšYÎˆH\™\œÛÛˆÜ˜š]\›™YHHšYÚˆİXÚËH[˜ÚØ[È[ˆÈ[İ\Ù[ÛÚÈ[™˜XÚÈİ][™HXY[™ÈBˆÚ[][][ÛˆØ[ÜÈ[Û™Ë‚‹HX›XËØÛÛÜ™ËšœØ8 %HÛÜ›œ˜[YH[™H™]ÈÛÛ™\œÚ[ÛœÈ]Ü›ÜÜÈ]ˆ\ÈHÛ[\Hİ\œÈ\ÙK‚‹HX›XËÜØÜš\Ú[™^šœØ8 %HØÜš\[™ÈİXœŞ\İ[IÜÈÚ\š[™ÎˆÜ[š[™ËØ]š[™È[™ˆ[›š[™ÈHØÜš\\ÈHZ[\‰ÜÈØÜš\È]Ûˆ[™H[™[ÜH[™\œË‚‹HX›XËÜØÜš\ÙØİ[Y[ËšœØ8 %HÜ[ˆØÜš\ÎˆÛÈ™]š\Ú[ÛœÈXXÚHY™™\œÂˆ[™H˜YËÛÈ[ˆY]XYH\š[™ÈHØ]™H\È›İİ™\Üš][ˆHH™\K‚‹HX›XËÜØÜš\Ø\ÜÙ]ËšœØ8 %Ûİ\˜ÙH[ˆ[™İ]ˆHÜİ	ÜÈ\ÜÙ][™Ú[ËÜˆBˆ]šXÙHÚ[ˆHšY]Ù\ˆ\È[œİ[YÚ]›ÈÜİÈ\ÚË‚‹HX›XËÜØÜš\İ\ÚÚ[™[ÜKšœØ8 %HØÜš\È[œÚYHHš[KÙ\ÛˆHš[IÜÂˆİÛˆ™XÛÜ™™XØ]\ÙHÛÛ[È™[Û™ÈÈHØš™Xİ‚‹HX›XËÜØÜš\ØYÙ[[™[ÜKšœØ8 %HØÜš\ÈØ\œšYY[ˆ\œÛÛ˜[[™[ÜK‚‹HX›XËÜØÜš\Ü[[YKšœØ8 %[›š[™ËİÜ[™È[™™\Ù]ˆH›YÈ[™H™\Ù]Ûİ[ˆÛˆH][K™XØ]\ÙH\™H\È›ÈÚ[][]ÜˆÈ\ÚË‚‹HX›XËÜØÜš\ÙXYÛ›ÜİXÜËšœØ8 %ÛÛ\[\ˆ™\İ[ËYYÈH™]š\Ú[Ûˆ^HÙ\™BˆX›İ]˜]\ˆ[ˆÈÚ]]™\ˆ\ÈÛˆØÜ™Y[ˆ›İË‚‹HX›XËÜØÜš\Û[™İXYÙKšœØ8 %Ó\È]NˆÚÙ[œËÛÛ\][ÛœË[™[][Û‹[™ˆH[˜İ[Ûˆ˜[Y\ÈHÚXÚÙ\ˆXØÙ\Ë‚‹HX›XËÜØÜš\ØÚXÚËšœØ8 %HÛÛ\[\ˆİ[™Z[‹Ú\™YHHÜİ[™HÛ™BˆÛÈHØÜš\Ø[››İ\ÜÈ[ˆÛ™HXÙH[™˜Z[[ˆHİ\‹‚‹HX›XËÜØÜš\ÙY]Ü‹šœØ8 %HY]ÜˆH™X[^\™XH›ÜˆH[™›ÚYÙ^X›Ø\™ˆÚ]HÛÛİ\š[™ÈZ[Y[™\›™X]]XœËŞ[X›ÛÙ^\È[™Hİ]]\İ‚‹HX›XËÜØÜš\Ü[™[ËšœØ8 %Hš[HÛÛ[ÈÚY][™H\œÛÛ˜[[™[ÜBˆ\İ›İ˜]Ûˆœ›ÛHH[™[ÜšY\È˜]\ˆ[ˆÙY\[™Èİ]HÙˆZ\ˆİÛ‹‚‹HX›XËÜİËšœØ8 %™]ÛÜšËYš\œİØXÚHÙˆH\Ú[[™™YÚ[Ûˆš[\ËÛÈBˆ[œİ[YšY]Ù\ˆÜ[œÈÙ™›[™Kˆ™]™\ˆØXÚ\ÈH›İ\›˜[TK‚‹HX›XËÛX[šY™\İÙX›X[šY™\İ8 %[œİ[X›H\È[ˆ\È[œİ[Y][œÈÚ]ˆ›Èœ›İÜÙ\ˆÚ›ÛYH][‚‚‘]™\][™È\ÈÜš][ˆ[ˆÙXÛÛ™Y™HÛÛÜ™[˜]\ÎˆY]™\Ëˆ\X\İH›Üœ™YÚ[ÛˆÜšYÚ[ˆ]HÛÜ›™\‹ˆHÛÜ›[™ÜÈÙ™ˆÛ™Hœ˜[YH]Ø\œšY\ÈH]X\\‚\›ˆ[È™YIÜÈK]\ÜXÙKÛÈH\œ˜Z[‹Hš[\È[™HØ[Y\˜H[ÜXZÂÜÙH[X™\œÈ[™›İ[™È\›œÈ]ÈİÛ‹‚‚ˆÈÈÛ›İÛˆØ\Â‚‹HH™YÚ[Û‰ÜÈØš™XİË›Ù[\ÈHšY]Ù\‰ÜÈİÛˆ˜XÚİ\›Ü›X]Û™HÑˆØİ[Y[\ˆ[šÜÙ]ˆÚ][İHZ[\ÈÜš][ˆ\™H[™™XY˜XÚËÛÈHZ[ˆİ]]™\ÈHœ›İÜÙ\‹ˆÜÚ][ÛœÈ[ˆ]\™HHšY]Ù\‰ÜÈÛÜ›ÛÛÜ™[˜]\È˜]\‚ˆ[ˆH™YÚ[Û‰ÜÈİÛ‹ÚXÚH[™Ù\İİ\Ú[]™HÈ˜[œÛ]Kˆ]\È›İBˆÚ[][]Ü‰ÜÈ[\Y]8 %H™X[™YÚ[Û‰ÜÈ^Ü
-[šÜÙ]ÈÚ]Z\ˆ\ÜÙ]Ë›İˆ\İÚ\\È[™ÜÚ][ÛœÊH\È]ÈİÛˆİ\‚‹HHš[™È\ÈÛ™HY\ˆ[İHØ[Èœ›ÛHH\™[[È[HÙˆHZYÚİ[™Z[œÂˆ[™˜XÚÈ\ÈÜ™[˜\H[İ™[Y[]H˜\ˆYÙHÙˆHš[™È\ÈÚ\™H[İHİÜ‚ˆ›İ[™Èİ™X[\È[ˆ™^[Û™]ˆHİ[™Z[œÈÙY\ÛÛ[ÈÙˆZ\ˆİÛˆ8 %]™\Bˆ™YÚ[Ûˆ\È[ˆØš™XİÈš[K[™Hš[H™[Û™ÜÈÈH™YÚ[Ûˆ]İ[™È[ˆ8 %]ˆZ\ˆÜ›İ[™\È˜]Ûˆ][ˆ™\ÛÛ][Ûˆ[™›İ[™È\™H\ÈH^\™K‚‹HÜ›ÜÜÚ[™È\ÈØØ[ˆ][İ™\È[İH[™HX\[ÈH™^™YÚ[Û‹]›İ[™Âˆ[ÈHÚ[H8 %Û‘^][XÈÛ‘[\•[X\™HHÙX[HÈ[™È]Û‹‚‹HÚ]ÚİÜÈÛ›H[İ\ˆİÛˆ[™\Ë™XØ]\ÙH›İ[™È\È\İ[š[™ÈÈHÚ[K‚‹HØ]š[™È\Üİ[Y\ÈÛ™HÛY[ˆÛÈÛY[ÈÛˆÛ™H™YÚ[ÛˆÚ\™HH›İ\›˜[Ú]›ÂˆİÛ™\œÚ\‚‹HH]˜]\ˆ\ÈHİ[™Z[ˆØ\İ[K›İ[ˆ]˜]\ˆ›ÈY\Ú›È]XÚY[Ë›Âˆ[š[X][Û‹[™HÜ›İXÚ\ÈHÛX[Ü]X\Ú˜]\ˆ[ˆHÜÙK‚‹HØÜš\[™È\È›ÈÚ[][]Üˆ™Z[™]ˆ˜ÛÛ\[YˆYX[œÈ]Ûİ\İHŞ[^ˆÚXÚË[™œ[›š[™Èˆ\ÈH›YÈ˜]\ˆ[ˆ[ˆ^Xİ][Û‹ˆØÜš\X[ÙÜË^ˆ›Ş\Ë\›Z\ÜÚ[Ûˆ™\]Y\İÈ[™HXYÈÛÛœÛÛH\™HÜXÚYšYY]›İZ[‚‹HHY]ÜˆZ[È]ÈÛÛİ\œÈ[™\ˆ[ˆ[š\ÚX›H^\™XKÚXÚ\ÈÚ]ÙY\ÂˆH[™›ÚYÙ^X›Ø\™ÛÜšÚ[™È]X]™\ÈHÙ[Xİ[ÛˆYÚYÚ˜Z[‚‹H›È[İ\Ù[ÛÚÈÙ^Nˆ[İ\Ù[ÛÚÈ\È™XXÚYHÜ™XY[™ÈÛÈš[™Ù\œËÚXÚ\ÈİÂˆÓ™XXÚ\È]ÛË]HXÚÜİ]\È›İÚ\™Y\‚‹HHÙ^X›Ø\™X\\Èš\œİ\\œÛÛ‹\ÚÛİ\ˆÚ\Y
-KÑİ˜Y™KÚY[‹ÜXÙBˆ[\
-H˜]\ˆ[ˆÙXÛÛ™Y™IÜË[™\È[X™\˜][H›İ™Z[™ÈİXÚYÚ[BˆHÛ™H\ÈHÛ›H[™È™Z[™È\İY‚
+The app icons are cut from `assets/icon/regionview.png` by `npm run icons`, which
+needs Python 3 with Pillow; the Android workflow runs it on every build, so a
+release always carries icons made from that one picture.
+
+`npm run regen` throws the region away and draws a new one. `npm run gen` only
+creates it if missing.
+
+## Controls
+
+Touch and keyboard work at the same time, so an Android phone, a tablet with a
+keyboard, and a desktop can all drive the same session. Touch is the first-class
+one; the keyboard is there for the desktop tests.
+
+| | touch | keyboard and mouse |
+| --- | --- | --- |
+| walk | left stick | W A S D |
+| run | tap the left stick, then move | Shift |
+| turn the camera | right stick | â€” |
+| first person | spread two fingers until the camera reaches your eyes | â€” |
+| zoom | pinch | â€” |
+| jump / rise | â†‘ | Space |
+| crouch on / off | â†“ | C |
+| descend (while flying) | â†“ | C |
+| fly | fly in the tool bar | F |
+| chat | chat in the tool bar | Enter |
+| region bounds | â€” | B |
+
+Running is queued, not held: tap the left stick and its ring lights up and reads
+RUN, and pushing the stick now runs. Tap it again to walk. Crouch works the same
+way: one press crouches, the next stands you up, and the down arrow stays lit
+while you are down. Jumping stands you up. Taking off clears the crouch, and up
+there the same arrow descends.
+
+The camera is Second Life's default view rather than a shooter camera: it sits
+behind the avatar and orbits it, and the right stick is the only thing that moves
+it â€” nothing on the world itself turns the view. Walking goes where the camera
+looks, and the body turns to face the way it is going. Its height follows the
+crouch, and it lifts off the ground and out of the water instead of clipping
+through. The body in front of it is a capsule with a head, a chest panel and a
+stripe down its back, so the facing reads from any angle while there is no avatar
+mesh yet.
+
+Spreading two fingers walks that camera forward until it reaches your eyes, and
+there it is Second Life's mouselook: the camera sits at eye height, the capsule
+is hidden because you are inside the head, the right stick turns you instead of
+orbiting, and the map chip says FIRST PERSON. Pinch the fingers back together
+and the body comes back. There is no separate mode switch to press â€” SL gets
+there by zooming in too, and a phone has no scroll wheel, so the two-finger
+spread is the same gesture.
+
+The tool bar along the bottom holds **chat**, **people**, **inventory**, **map**
+and **fly**. Chat opens an input and the keyboard together and puts both away
+when you tap the world again. The map folds between a metadata chip and the
+heightfield with your position and compass bearing on it; the chip is also where
+the position, bearing, frame rate and save state are printed, so nothing is
+duplicated in a corner label.
+
+A region's contents are drawn only while you are standing in it. A prim belongs
+to the region it stands in, so walking over a border takes the region you left
+out of the picture â€” its ground stays, its prims do not â€” and walking back finds
+them where they were. Nothing is unloaded, only hidden.
+
+The border test is reachable from the console rather than the tool bar
+(`__dbg.crossTest.run()`): it walks you over all eight region borders on rails, a
+few metres either side of each seam, and the toast at the end says how many
+crossed cleanly and the worst single-frame step in ground height. Running it again
+stops the run and puts you back. It leaves you where you started.
+
+## Scripting
+
+Build mode's **Scripts** button opens the contents of the selected prim, and
+**inventory** lists the scripts you carry. Either opens the same editor: tabs for
+the scripts that are open, colouring from `public/script/language.js`, a symbol
+bar for the characters a phone keyboard hides, Run/Stop and Reset for object
+scripts, and a compiler output list where tapping an error puts the caret on it.
+
+Saving is a native-shaped upload: the source goes to `/api/scripts/<assetId>` and
+the answer carries what the compiler made of it. Installed on a phone with no
+host, the same call keeps the source on the device and runs the same check, and
+the toast says which of the two happened. Drafts are written to local storage
+while you type, so an activity restart, a rotation or a killed app gives the
+source back marked `draft recovered` â€” a draft is never uploaded on its own.
+
+The compiler is a stand-in (`public/script/check.js`), because there is no
+simulator to compile anything: it reads the source and reports unterminated
+strings and comments, unbalanced brackets, unknown `ll` functions and a missing
+`default` state. It says nothing about whether a script would work. Running,
+stopping and resetting are flags on the prim's record, journalled like every other
+change; nothing executes.
+
+## How it fits together
+
+Each file owns one thing. `main.js` builds them and runs the loop; everything
+else is asked a question or handed a job, and none of them know about each
+other's insides.
+
+- `server.mjs` â€” static host for `public/` and `regions/`, plus `POST /api/journal`,
+  `GET /api/state` and the region's objects file on `GET`/`PUT /api/objects`. No
+  dependencies.
+- `tools/gen-region.mjs` â€” writes `regions/`: the parent `0-0` and the eight
+  stand-ins that touch it, each a 257Ã—257 heightfield and a region description.
+  The whole ring is sampled and normalised together, so neighbouring regions meet
+  on the shared edge with no seam and the same water level. The parent also gets
+  an empty prim document and the directories a real region will fill later.
+- `public/main.js` â€” the wiring: builds the pieces below, hands each one what it
+  needs, and runs one loop that steps the simulation and draws the picture. It
+  holds no rules of its own.
+- `public/stage.js` â€” the picture: renderer and its frame budget, camera, sky
+  gradient, sun and shadow map, tone mapping, and the fog that hides the edge of
+  the world (half a region away to one and a half).
+- `public/world.js` â€” the ring: loading the parent and its stand-ins, the bilinear
+  `heightAt` across all of them, and the terrain, sea and bounds meshes. The
+  stand-ins are drawn at half resolution: past the fog their detail cannot be seen.
+- `public/sim.js` â€” the simulation: agent state, walk/run/crouch/fly speeds,
+  gravity, jumps, the ring's edge and the tile change that follows you across a
+  border. No DOM, no camera.
+- `public/crosstest.js` â€” the border test behind the **cross** button: for each of
+  the eight neighbours it stands you six metres inside the border, steps the real
+  simulation across it, and checks the ground height on every frame and the tile
+  you end up in. It puts you back where you were standing afterwards.
+- `public/avatar.js` â€” the body: the stand-in capsule, where it stands, and the
+  eye heights the camera and the crouch share.
+- `public/modes.js` â€” the switches: crouch, run queued, fly, inventory, and the
+  tool bar buttons that flip them.
+- `public/intents.js` â€” what a press means: the one switch that turns reported
+  presses into things happening.
+- `public/hud.js` â€” the readouts: the map chip, the toast and the edge note.
+- `public/minimap.js` â€” the map: one region's heightfield painted once, the dot
+  and the bearing on top, the panel and its folded state. Crossing a border
+  repaints it with the region you walked into.
+- `public/chat.js` â€” local chat: the line list and the input bar.
+- `public/save.js` â€” the journal: agent ops, once a second and on page hide.
+- `public/quality.js` â€” the frame budget governor: gives up resolution and then
+  shadows until frames clear 20 fps.
+- `public/controls.js` â€” the on-screen controls: the two analogue pads and the
+  jump/crouch arrows. Reads presses and writes deflection numbers; never moves
+  anything itself, and never touches the camera. A press belongs to the finger
+  rather than to an event stream: it ends when the last contact holding it is
+  gone, so a browser cancelling its pointer mid-drag cannot turn a hold into a
+  tap, and a pad whose press was lost takes itself back on the next movement. The
+  left pad's tap queues running. The controls are always on the page: nothing
+  decides to hide them.
+- `public/input.js` â€” the rest of the screen interaction layer: the two-finger
+  pinch, the keyboard, and the two phone-only pieces of screen furniture (the
+  floating browser chrome strip and the soft keyboard inset). It reports presses
+  and never acts on them.
+- `public/camera.js` â€” the camera rig: the third person orbit turned by the right
+  stick, the pinch walk in to mouselook and back out, and the heading the
+  simulation walks along.
+- `public/coords.js` â€” the world frame and the few conversions that cross it,
+  plus the clamp the others use.
+- `public/script/index.js` â€” the scripting subsystem's wiring: opening, saving and
+  running a script, plus the builder's Scripts button and the inventory handlers.
+- `public/script/documents.js` â€” the open scripts: two revisions each, the buffers
+  and the drafts, so an edit made during a save is not overwritten by the reply.
+- `public/script/assets.js` â€” source in and out: the host's asset endpoints, or the
+  device when the viewer is installed with no host to ask.
+- `public/script/taskinventory.js` â€” the scripts inside a prim, kept on the prim's
+  own record because contents belong to the object.
+- `public/script/agentinventory.js` â€” the scripts carried in personal inventory.
+- `public/script/runtime.js` â€” running, stopping and reset: a flag and a reset count
+  on the item, because there is no simulator to ask.
+- `public/script/diagnostics.js` â€” compiler results, tied to the revision they were
+  about rather than to whatever is on screen now.
+- `public/script/language.js` â€” LSL as data: tokens, completions, indentation, and
+  the function names the checker accepts.
+- `public/script/check.js` â€” the compiler stand-in, shared by the host and the phone
+  so a script cannot pass in one place and fail in the other.
+- `public/script/editor.js` â€” the editor: a real textarea for the Android keyboard
+  with the colouring painted underneath it, tabs, symbol keys and the output list.
+- `public/script/panels.js` â€” the prim contents sheet and the personal inventory
+  list, both drawn from the inventories rather than keeping state of their own.
+- `public/sw.js` â€” network-first cache of the app shell and region files, so the
+  installed viewer opens offline. Never caches the journal API.
+- `public/manifest.webmanifest` â€” installable as an app; installed, it runs with
+  no browser chrome at all.
+
+Everything is written in Second Life coordinates: metres, Z up, x east, y north,
+region origin at a corner. The world hangs off one frame that carries the quarter
+turn into three's Y-up space, so the terrain, the prims and the camera all speak
+those numbers and nothing turns its own.
+
+## Known gaps
+
+- The region's `objects.llsd.xml` is the viewer's own backup format, one LLSD
+  document per linkset: what you build is written there and read back, so a build
+  outlives the browser. It is not a simulator's dump yet â€” a real region's export
+  (linksets with their assets, not just shapes and positions) is its own step.
+- The ring is one deep. You walk from the parent into any of the eight stand-ins
+  and back as ordinary movement, but the far edge of the ring is where you stop:
+  nothing streams in beyond it. The stand-ins are terrain and water only, with no
+  prims and no textures, and building still only lands on the parent's terrain.
+- Crossing is local. It moves you and the map into the next region, but nothing
+  tells a sim â€” `onExitTile` / `onEnterTile` are the seam to hang that on.
+- Chat shows only your own lines, because nothing is listening to a sim.
+- Saving assumes one client. Two clients on one region share a journal with no
+  ownership.
+- The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
+  animation, and the crouch is a small squash rather than a pose.
+- Scripting has no simulator behind it: "compiled" means it got past the syntax
+  check, and "running" is a flag rather than an execution. Script dialogs, text
+  boxes, permission requests and the debug console are specified but not built.
+- The editor paints its colours under an invisible textarea, which is what keeps
+  the Android keyboard working but leaves the selection highlight faint.
+- No mouselook key: mouselook is reached by spreading two fingers, which is how
+  SL reaches it too, but the `M` shortcut is not wired up.
+- The keyboard map is first-person-shooter shaped (A/D strafe, Shift run, Space
+  jump) rather than Second Life's, and is deliberately not being touched while
+  the phone is the only thing being tested.
