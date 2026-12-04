@@ -14,6 +14,9 @@
 // ---------------------------------------------------------------------------
 
 import { fromLlsd, toLlsd } from './llsd.js';
+// The regions the ring is made of, so the store knows which files there are
+// without every caller having to say.
+import { RING } from '../world.js';
 
 // The key the builder's model keeps its device copy under, and the shape it
 // writes: this file seeds that copy, so it has to speak it.
@@ -25,7 +28,7 @@ const WATCH_MS = 700;
 export function createObjectStore({
   host = '/api/objects',
   root = '/regions',
-  cells = [[0, 0]],
+  cells = RING,
   size = 256,
 } = {}) {
   let lastRoute = 'device';
