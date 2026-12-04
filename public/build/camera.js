@@ -5,9 +5,10 @@ import { clamp } from '../world/coords.js';
 // The builder's camera.
 //
 // Building is not walking: the camera has to hold still while your hand is on a
-// handle, swing around the thing you are building, pan across it, and frame it on
-// demand. So it orbits a focus point of its own rather than the avatar, and it is
-// kept entirely apart from the walking rig in camera.js — the two never run in the
+// handle, swing around the thing you are building, pan across it, frame it on
+// demand, and get to the far side of it without losing it out of frame. So it
+// orbits a focus point of its own rather than the avatar, and it is kept
+// entirely apart from the walking rig in camera.js — the two never run in the
 // same frame, and swapping between them cannot drag one's numbers into the other.
 // ---------------------------------------------------------------------------
 
@@ -17,10 +18,18 @@ const ORBIT_RATE = 2.6;
 const PITCH_RATE = 1.7;
 const PITCH_MIN = -1.35;
 const PITCH_MAX = 1.42;
+// How fast the camera flies, as a share of its orbit distance per second. Being
+// a share of the distance is what keeps a metre of travel looking the same on
+// screen whether you are framing one prim or the whole region: a walking pace
+// when you are close in, a brisk one when the region is all in frame.
+const FLY_RATE = 0.35;
 
 const _right = new THREE.Vector3();
 const _up = new THREE.Vector3();
+const _back = new THREE.Vector3();
 const _offset = new THREE.Vector3();
+const _forward = new THREE.Vector3();
+const _worldUp = new THREE.Vector3(0, 1, 0);
 
 export function createBuildCamera({ camera, heightAt, waterHeight }) {
   const state = {
@@ -61,6 +70,41 @@ export function createBuildCamera({ camera, heightAt, waterHeight }) {
     state.dist = clamp(state.dist / factor, MIN_DIST, MAX_DIST);
   }
 
+  // Flying the build camera.
+  //
+  // The focus point goes where the thumb points: forward is the way the camera
+  // is facing with its tilt taken out, so pushing the stick walks you round the
+  // build at the height you were at instead of diving at whatever you are
+  // looking down at. Height is the arrows' job. The camera keeps looking at the
+  // focus point, so the picture slides rather than turns and what you are
+  // building stays in frame while you get to its far side.
+  function fly(x, y, dt) {
+    if (!x && !y) return;
+    const step = state.dist * FLY_RATE * dt;
+    camera.getWorldDirection(_forward);
+    _forward.y = 0;
+    if (_forward.lengthSq() < 1e-6) {
+      // Straight down or straight up: there is no heading to flatten, so the
+      // camera's own axes are the only ones left.
+      camera.matrixWorld.extractBasis(_right, _up, _back);
+      _forward.copy(_back).negate();
+      _forward.y = 0;
+      if (_forward.lengthSq() < 1e-6) _forward.set(0, 0, -1);
+    }
+    _forward.normalize();
+    _right.crossVectors(_forward, _worldUp).normalize();
+    state.focus.addScaledVector(_right, x * step);
+    state.focus.addScaledVector(_forward, y * step);
+  }
+
+  // Up and down is the third axis a two-axis stick cannot give, so the arrows
+  // climb and sink instead — straight up in the region's own z, not along the
+  // camera's tilt, because a builder thinks in heights.
+  function rise(dir, dt) {
+    if (!dir) return;
+    state.focus.y += dir * state.dist * FLY_RATE * dt;
+  }
+
   function update() {
     const cp = Math.cos(state.pitch);
     _offset.set(Math.sin(state.yaw) * cp, Math.sin(state.pitch), -Math.cos(state.yaw) * cp).multiplyScalar(state.dist);
@@ -94,5 +138,5 @@ export function createBuildCamera({ camera, heightAt, waterHeight }) {
     if (Number.isFinite(saved.dist)) state.dist = clamp(saved.dist, MIN_DIST, MAX_DIST);
   }
 
-  return { state, focusOn, pan, orbit, orbitBy, zoom, update, serialize, restore };
+  return { state, focusOn, pan, orbit, orbitBy, fly, rise, zoom, update, serialize, restore };
 }

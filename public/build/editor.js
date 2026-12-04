@@ -923,6 +923,12 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     look: (x, y, dt) => cam.orbit(x, y, dt),
     zoom: (factor) => cam.zoom(factor),
     pan: (dx, dy) => cam.pan(dx, dy),
+    // Free flight for the build camera: the sticks move it, the arrows climb and
+    // sink it. Everything moves the focus point the handles hang off, so what
+    // you are building stays in frame while you get round to its far side.
+    move: (x, y, dt) => cam.fly(x, y, dt),
+    rise: (dir, dt) => cam.rise(dir, dt),
+    nudge: (dir) => cam.rise(dir, 0.22),
     get active() {
       return state.active;
     },

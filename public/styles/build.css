@@ -267,12 +267,8 @@ body.build-mode #invpanel {
   display: none;
 }
 
-/* In build mode the world is being edited, so the walking arrows step aside: a
-   tap meant for a handle must never jump the avatar instead. */
-body.build-mode #btns,
-body.build-mode #pad-move {
-  opacity: 0.35;
-}
+/* The arrows and the left stick fly the build camera while you build, so they
+   are live controls, not the walking furniture they look like in the world. */
 
 /* The sticks stand on the bottom edge of the world rather than being lifted into
    the middle of it: ui.js measures the docked bands and sets --world-bottom, the

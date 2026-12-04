@@ -41,7 +41,8 @@ presses into intents, let the camera or the build camera take the turn the hand
 asked for, step the simulation, follow the agent across a border (map and
 prims), ease the eye height, draw, and update the readouts. The build camera and
 the walking camera never run in the same frame — building holds the frame while a
-handle is being dragged.
+handle is being dragged — and while building the sticks and arrows fly that
+camera, with the body stepped as if nothing were pressed.
 
 ## Coordinates
 

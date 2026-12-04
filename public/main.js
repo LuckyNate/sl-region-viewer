@@ -160,6 +160,11 @@ const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
 // ---------------------------------------------------------------------------
 
 const clock = new THREE.Clock();
+// While building, the sticks and arrows fly the camera instead of walking the
+// body, so the simulation is stepped with nothing pressed: the avatar stands
+// where it was left rather than wandering off under the build.
+const STILL = { x: 0, y: 0 };
+const NOTHING = new Set();
 let frames = 0;
 let fpsAt = performance.now();
 let fps = 0;
@@ -169,7 +174,19 @@ let eye = EYE_HEIGHT;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
 
-  for (const press of input.takeIntents()) intents(press);
+  for (const press of input.takeIntents()) {
+    // Building has the arrows: a press climbs or sinks the build camera rather
+    // than jumping the avatar, and the turn arrows swing that camera from the
+    // stick code below. Nothing here may move the body out from under a build.
+    if (build.active) {
+      if (press.type === 'up' || press.type === 'down') {
+        build.nudge(press.type === 'up' ? 1 : -1);
+        continue;
+      }
+      if (press.type === 'upTap' || press.type === 'left' || press.type === 'right') continue;
+    }
+    intents(press);
+  }
 
   // The right stick swings the camera, and the turn arrows do the same thing a
   // held keyboard arrow does in a viewer. Walking goes where the camera looks.
@@ -183,6 +200,11 @@ function frame() {
   if (build.active) {
     build.look(input.look.x + turnArrows, input.look.y, dt);
     build.zoom(pinch);
+    // The same sticks fly the build camera: the left one goes where you are
+    // looking, the right one swings round what you are looking at, and holding
+    // the up or down arrow climbs or sinks it.
+    build.move(input.move.x, input.move.y, dt);
+    build.rise((input.held.has('up') ? 1 : 0) - (input.held.has('down') ? 1 : 0), dt);
   } else {
     rig.turn(input.look.x + turnArrows, input.look.y, dt);
     // Standing still, the body comes round with the view, so the turn arrows
@@ -196,13 +218,16 @@ function frame() {
   const walked = crossTest.update(dt);
   sim.step(
     dt,
-    walked ?? {
-      movePad: input.move,
-      keys: input.keys,
-      held: input.held,
-      running: modes.runQueued,
-      heading: rig.state.yaw,
-    }
+    walked ??
+      (build.active
+        ? { movePad: STILL, keys: NOTHING, held: NOTHING, running: false, heading: rig.state.yaw }
+        : {
+            movePad: input.move,
+            keys: input.keys,
+            held: input.held,
+            running: modes.runQueued,
+            heading: rig.state.yaw,
+          })
   );
 
   if (sim.state.edgeHit) {

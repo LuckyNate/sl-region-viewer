@@ -39,6 +39,15 @@ It reports, it does not act: `takePinch()` drains the zoom for the frame and
 The one switch that turns a reported press into something happening: jump, crouch,
 fly, chat, the region bounds, the border test.
 
+## While building
+
+Build mode borrows the same furniture instead of adding its own. The left stick
+flies the build camera, the right stick swings it, and the up and down arrows
+climb and sink it; the turn arrows join the swing. `main.js` routes those presses
+and deflections to the builder rather than to `intents.js`, and steps the
+simulation with nothing pressed, so the avatar stands where it was left while the
+camera goes where you point it.
+
 ## modes.js — the switches
 
 Crouch on and off, running queued rather than held, flying, inventory, and the

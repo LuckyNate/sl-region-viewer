@@ -11,7 +11,7 @@ tap, a drag, a long press and a double tap mean, holds selection, undo and redo
 (40 entries), and owns the build camera. Exposed as:
 
 ```js
-{ toggle, setActive, frame, look, zoom, pan, active, state, selection, gestures, ui, model, _debug }
+{ toggle, setActive, frame, look, zoom, pan, move, rise, nudge, active, state, selection, gestures, ui, model, _debug }
 ```
 
 `frame(dt)` replaces the walking camera for the frame, so the two never both run.
@@ -70,6 +70,15 @@ a sphere is a surface rather than a solid.
 
 Orbits a focus point of its own, pans, zooms, frames a selection, and never sits
 inside the hill or under the sea.
+
+It also flies. The left stick moves the focus point along the camera's own
+heading — forward is whatever you are looking at, with its tilt taken out — and
+the right stick swings round that same point, so the picture slides rather than
+turns and what you are building stays in frame while you get round to its far
+side. The up and down arrows climb and sink it in the region's own z, which is
+the third axis a two-axis stick cannot give. Flight speed is a share of the orbit
+distance, so a walking pace close in and a brisk one when the whole region is in
+frame.
 
 ## llsd.js, store.js — where the objects live
 
