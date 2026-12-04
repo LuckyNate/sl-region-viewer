@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { clamp, toThree } from './coords.js';
+import { clamp } from './coords.js';
 
 // ---------------------------------------------------------------------------
 // The camera rig.
@@ -30,7 +30,7 @@ const PITCH_RATE = 1.7;
 export const PITCH_MIN = -0.45;
 export const PITCH_MAX = 1.15;
 
-export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }) {
+export function createCameraRig({ camera, avatar, frame, agent, heightAt, waterHeight }) {
   const state = {
     // The heading the camera looks along, around the avatar. It starts pointing
     // the way the body does, so the first view is the one you arrived in.
@@ -45,6 +45,12 @@ export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }
 
   const lookTarget = new THREE.Vector3();
   const eyePoint = new THREE.Vector3();
+
+  // The rig reasons in region coordinates, like the rest of the world, and steps
+  // into the scene's axes only to stand the camera somewhere.
+  function toWorld(p, out) {
+    return frame.localToWorld(out.set(p.x, p.y, p.z));
+  }
 
   function setDist(d) {
     state.dist = clamp(d, DIST_MIN, DIST_MAX);
@@ -80,13 +86,18 @@ export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }
       // At the eyes, looking where you look. View pitch is the negative of the
       // orbit pitch, so one stored pitch drives both views without a second
       // number to keep in step.
-      toThree({ x: agent.pos.x, y: agent.pos.y, z: eyeZ }, camera.position);
+      toWorld({ x: agent.pos.x, y: agent.pos.y, z: eyeZ }, camera.position);
       const p = -state.pitch;
       const cp = Math.cos(p);
-      lookTarget.set(
-        camera.position.x + Math.sin(state.yaw) * cp,
-        camera.position.y + Math.sin(p),
-        camera.position.z - Math.cos(state.yaw) * cp
+      // Where you look, in region terms: yaw round the vertical, pitch up and
+      // down, measured in the same axes the sim walks in.
+      toWorld(
+        {
+          x: agent.pos.x + Math.sin(state.yaw) * cp,
+          y: agent.pos.y + Math.cos(state.yaw) * cp,
+          z: eyeZ + Math.sin(p),
+        },
+        lookTarget
       );
       camera.lookAt(lookTarget);
       // You are inside the head; a body drawn there would be a screen of capsule.
@@ -105,8 +116,8 @@ export function createCameraRig({ camera, avatar, agent, heightAt, waterHeight }
     // camera is deflected by the world instead of clipping through it.
     const cz = Math.max(lookZ + state.dist * Math.sin(state.pitch), heightAt(cx, cy) + 0.45, waterHeight + 0.3);
 
-    toThree({ x: cx, y: cy, z: cz }, camera.position);
-    toThree({ x: agent.pos.x, y: agent.pos.y, z: lookZ }, eyePoint);
+    toWorld({ x: cx, y: cy, z: cz }, camera.position);
+    toWorld({ x: agent.pos.x, y: agent.pos.y, z: lookZ }, eyePoint);
     camera.lookAt(eyePoint);
   }
 

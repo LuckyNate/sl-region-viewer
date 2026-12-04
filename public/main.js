@@ -41,7 +41,7 @@ if ('serviceWorker' in navigator) {
 const region = await loadRegion({ regionPath: REGION_PATH });
 
 const stage = createStage({ canvas, meta: region.meta });
-const scenery = buildScenery({ scene: stage.scene, region });
+const scenery = buildScenery({ world: stage.world, region });
 
 const sim = createSim({
   meta: region.meta,
@@ -53,12 +53,13 @@ const sim = createSim({
 // Resume where the journal left you, or face the low ground on a fresh arrival.
 if (!sim.restore(region.saved)) sim.faceLowGround();
 
-const avatar = createAvatar({ scene: stage.scene });
+const avatar = createAvatar({ world: stage.world });
 const input = createInput({ canvas, startEl: $('start') });
 
 const rig = createCameraRig({
   camera: stage.camera,
   avatar: avatar.group,
+  frame: stage.world,
   agent: sim.agent,
   heightAt: region.heightAt,
   waterHeight: region.meta.waterHeight,
@@ -80,6 +81,7 @@ const build = createBuild({
   canvas,
   camera: stage.camera,
   scene: stage.scene,
+  world: stage.world,
   terrain: scenery.terrain,
   hud,
   agent: sim.agent,
@@ -221,6 +223,7 @@ function frame() {
 window.__dbg = {
   THREE,
   scene: stage.scene,
+  world: stage.world,
   camera: stage.camera,
   renderer: stage.renderer,
   agent: sim.agent,
