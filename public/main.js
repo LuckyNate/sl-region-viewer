@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { loadRegion, buildScenery } from './world.js';
+import { loadRing, buildScenery } from './world.js';
 import { createStage } from './stage.js';
 import { createAvatar, EYE_HEIGHT, CROUCH_EYE_HEIGHT } from './avatar.js';
 import { createSim } from './sim.js';
@@ -25,7 +25,7 @@ import { createScripting } from './script/index.js';
 // works.
 // ---------------------------------------------------------------------------
 
-const REGION_PATH = '/regions/0-0';
+const REGIONS_ROOT = '/regions';
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('view');
@@ -37,18 +37,21 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('[sw] not registered', err));
 }
 
-// The region first: its metadata tells the stage what the light should be.
-const region = await loadRegion({ regionPath: REGION_PATH });
+// The ring first: the parent's metadata tells the stage what the light should
+// be, and the stand-ins around it give the world somewhere to continue to.
+const ring = await loadRing({ root: REGIONS_ROOT });
+const region = ring.parent;
 
 const stage = createStage({ canvas, meta: region.meta });
-const scenery = buildScenery({ world: stage.world, region });
+const scenery = buildScenery({ world: stage.world, ring });
 
 const sim = createSim({
   meta: region.meta,
   T: region.T,
   heights: region.heights,
   rawToMetres: region.rawToMetres,
-  heightAt: region.heightAt,
+  heightAt: ring.heightAt,
+  bounds: ring.bounds,
 });
 // Resume where the journal left you, or face the low ground on a fresh arrival.
 if (!sim.restore(region.saved)) sim.faceLowGround();
@@ -61,7 +64,7 @@ const rig = createCameraRig({
   avatar: avatar.group,
   frame: stage.world,
   agent: sim.agent,
-  heightAt: region.heightAt,
+  heightAt: ring.heightAt,
   waterHeight: region.meta.waterHeight,
 });
 
@@ -85,7 +88,7 @@ const build = createBuild({
   terrain: scenery.terrain,
   hud,
   agent: sim.agent,
-  heightAt: region.heightAt,
+  heightAt: ring.heightAt,
   waterHeight: region.meta.waterHeight,
 });
 $('tool-build').addEventListener('click', () => build.toggle());
@@ -107,10 +110,7 @@ const minimap = createMinimap({
   panel: $('mappanel'),
   button: $('tool-map'),
   label: $('mapregion'),
-  meta: region.meta,
-  T: region.T,
-  heights: region.heights,
-  rawToMetres: region.rawToMetres,
+  ring,
   agent: sim.agent,
 });
 
@@ -181,6 +181,13 @@ function frame() {
     sim.state.edgeHit = false;
   }
 
+  // Walking over a region border is not a special case for the sim, but the map
+  // shows one region at a time, so it follows you across.
+  if (sim.state.tileChanged) {
+    sim.state.tileChanged = false;
+    minimap.setCell(sim.state.tile);
+  }
+
   // Holding the up arrow took you off the ground, or the down one put you back on
   // it: the mode and the toast keep up with the simulation.
   if (sim.state.tookOff) {
@@ -230,7 +237,8 @@ window.__dbg = {
   avatar: avatar.group,
   rig,
   input,
-  heightAt: region.heightAt,
+  heightAt: ring.heightAt,
+  ring,
   meta: region.meta,
   movePad: input.move,
   lookPad: input.look,
