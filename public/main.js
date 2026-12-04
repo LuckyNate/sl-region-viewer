@@ -10,6 +10,7 @@ import { createSaver } from './save.js';
 import { createChat } from './chat.js';
 import { createMinimap } from './minimap.js';
 import { createModes } from './modes.js';
+import { createCrossTest } from './crosstest.js';
 import { createIntents } from './intents.js';
 import { createQuality } from './quality.js';
 import { createBuild } from './build/editor.js';
@@ -129,6 +130,11 @@ const modes = createModes({
   crouchEl: $('btn-down'),
 });
 
+// The border test drives the walk itself, so it needs the simulation, where the
+// camera is pointing, and the switches it has to leave the way it found them.
+const crossTest = createCrossTest({ sim, ring, modes, rig, hud });
+$('tool-cross').addEventListener('click', () => crossTest.run());
+
 const intents = createIntents({ modes, sim, scenery, chat, hud, rig });
 const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
 
@@ -168,13 +174,19 @@ function frame() {
     rig.zoom(pinch);
   }
 
-  sim.step(dt, {
-    movePad: input.move,
-    keys: input.keys,
-    held: input.held,
-    running: modes.runQueued,
-    heading: rig.state.yaw,
-  });
+  // While the border test runs, its walk is the input: the sticks are ignored so
+  // what it measures is the crossing and nothing else.
+  const walked = crossTest.update(dt);
+  sim.step(
+    dt,
+    walked ?? {
+      movePad: input.move,
+      keys: input.keys,
+      held: input.held,
+      running: modes.runQueued,
+      heading: rig.state.yaw,
+    }
+  );
 
   if (sim.state.edgeHit) {
     hud.edge();
@@ -243,6 +255,7 @@ window.__dbg = {
   movePad: input.move,
   lookPad: input.look,
   setMapOpen: minimap.setOpen,
+  crossTest,
   drawMap: minimap.draw,
   toggleFly: modes.toggleFly,
   toggleCrouch: modes.toggleCrouch,
