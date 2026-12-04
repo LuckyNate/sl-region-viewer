@@ -61,12 +61,17 @@ jobs:
         with:
           node-version: '22'
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build the web app the APK carries
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check pillow
           node tools/vendor-three.mjs
-          node tools/make-icons.mjs
+          python3 tools/make-icons.py
           node tools/gen-region.mjs
 
       - name: Stage the web app and the region inside the APK
