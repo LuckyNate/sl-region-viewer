@@ -407,6 +407,7 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
       pos: { x: o.pos.x + 0.5, y: o.pos.y + 0.5, z: o.pos.z },
       size: { ...o.size },
       quat: o.quat.clone(),
+      shape: { ...o.shape },
       name: `${o.name} copy`,
       color: o.color,
       alpha: o.alpha,
@@ -696,22 +697,25 @@ export function createBuild({ canvas, camera, scene, terrain, hud, agent, height
   // The property panel.
   // -------------------------------------------------------------------------
 
-  function onField({ tab, key, axis, value }) {
+  function onField({ tab, key, axis, value, live }) {
     if (!selection.length) return;
     for (const o of selection) {
       if (key === 'name') model.patch(o, { name: String(value) });
       else if (key === 'type') model.patch(o, { type: String(value) });
       else if (key === 'color') model.patch(o, { color: String(value) });
       else if (key === 'alpha') model.patch(o, { alpha: Number(value) });
+      else if (key === 'shape') model.patch(o, { shape: { [axis]: Number(value) } });
       else if (key === 'pos') model.patch(o, { pos: { [axis]: Number(value) } });
       else if (key === 'rot') model.patch(o, { rot: { [axis]: Number(value) } });
       else if (key === 'size') model.patch(o, { size: { [axis]: Math.max(0.05, Number(value)) } });
     }
     rebuildHelpers();
     refreshGizmo();
-    if (key === 'color' || key === 'alpha') commitSoon();
+    // A slider being dragged reports live: the picture follows the thumb, and the
+    // panel is left alone so the control is not rebuilt under the finger.
+    if (key === 'color' || key === 'alpha' || live) commitSoon();
     else commit();
-    ui.showProps(selection);
+    if (!live) ui.showProps(selection);
   }
 
   // -------------------------------------------------------------------------
