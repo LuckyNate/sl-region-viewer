@@ -136,7 +136,6 @@ const modes = createModes({
 // The border test drives the walk itself, so it needs the simulation, where the
 // camera is pointing, and the switches it has to leave the way it found them.
 const crossTest = createCrossTest({ sim, ring, modes, rig, hud });
-$('tool-cross').addEventListener('click', () => crossTest.run());
 
 const intents = createIntents({ modes, sim, scenery, chat, hud, rig });
 const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
