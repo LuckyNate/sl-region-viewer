@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Reading a finger.
 //
-// The contacts come from ../contacts.js, the one place that reads the device,
+// The contacts come from ../device/contacts.js, the one place that reads the device,
 // so this file never has to know which event family a phone reports.
 //
 // The whole of section 14 of the build spec lives here: when a touch is a tap,
@@ -14,7 +14,7 @@
 // the only way precision dragging is possible on a phone.
 // ---------------------------------------------------------------------------
 
-import { contacts } from '../contacts.js';
+import { contacts } from '../device/contacts.js';
 
 const LONG_MS = 500;
 const DOUBLE_MS = 300;

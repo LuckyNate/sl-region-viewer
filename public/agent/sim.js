@@ -1,4 +1,4 @@
-import { clamp } from './coords.js';
+import { clamp } from '../world/coords.js';
 import { PITCH_MIN, PITCH_MAX } from './camera.js';
 import { EYE_HEIGHT } from './avatar.js';
 

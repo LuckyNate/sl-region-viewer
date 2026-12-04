@@ -8,7 +8,7 @@
 // The journal API is never cached: agent state has to be the host's, or the
 // "always saved" promise means nothing.
 
-const CACHE = 'region-shell-v16';
+const CACHE = 'region-shell-v17';
 
 // Only the viewer's own files may enter the cache. Anything else — an error page
 // from a tunnel, a proxy notice, an API reply — must never be served back later
@@ -16,10 +16,10 @@ const CACHE = 'region-shell-v16';
 const SHELL = new Set([
   '/',
   '/index.html',
-  '/style.css',
-  '/dpad.css',
-  '/build.css',
-  '/script.css',
+  '/styles/style.css',
+  '/styles/dpad.css',
+  '/styles/build.css',
+  '/styles/script.css',
   '/script/index.js',
   '/script/documents.js',
   '/script/assets.js',
@@ -33,22 +33,23 @@ const SHELL = new Set([
   '/script/diagnostics.js',
   '/manifest.webmanifest',
   '/main.js',
-  '/coords.js',
-  '/world.js',
-  '/stage.js',
-  '/avatar.js',
-  '/sim.js',
-  '/crosstest.js',
-  '/camera.js',
-  '/input.js',
-  '/controls.js',
-  '/intents.js',
-  '/modes.js',
-  '/hud.js',
-  '/minimap.js',
-  '/chat.js',
-  '/save.js',
-  '/quality.js',
+  '/device/contacts.js',
+  '/controls/controls.js',
+  '/controls/input.js',
+  '/controls/intents.js',
+  '/controls/modes.js',
+  '/world/coords.js',
+  '/world/world.js',
+  '/world/stage.js',
+  '/world/quality.js',
+  '/agent/avatar.js',
+  '/agent/sim.js',
+  '/agent/camera.js',
+  '/agent/crosstest.js',
+  '/agent/save.js',
+  '/hud/hud.js',
+  '/hud/minimap.js',
+  '/hud/chat.js',
 ]);
 
 function cacheable(pathname) {

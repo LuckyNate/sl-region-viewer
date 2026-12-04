@@ -1,6 +1,6 @@
-import { clamp } from './coords.js';
+import { clamp } from '../world/coords.js';
 import { createControls } from './controls.js';
-import { contacts } from './contacts.js';
+import { contacts } from '../device/contacts.js';
 
 // ---------------------------------------------------------------------------
 // The screen interaction layer.
@@ -143,7 +143,7 @@ export function createInput({ canvas, startEl }) {
   // on Android, so everything near the bottom lifts by its height and the view
   // stays playable underneath. --kb is read by the pads, the buttons and the chat
   // bar in style.css.
-  // ---------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
 
   const viewport = window.visualViewport;
 

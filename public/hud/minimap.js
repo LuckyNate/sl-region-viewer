@@ -1,4 +1,4 @@
-import { clamp } from './coords.js';
+import { clamp } from '../world/coords.js';
 
 // ---------------------------------------------------------------------------
 // The minimap.

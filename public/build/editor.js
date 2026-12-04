@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { toSl, toThree, toThreeQuat } from '../coords.js';
+import { toSl, toThree, toThreeQuat } from '../world/coords.js';
 import { createBuildCamera } from './camera.js';
 import { createGestures } from './gestures.js';
 import { beginDrag, createGizmo } from './gizmo.js';

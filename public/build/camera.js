@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { clamp } from '../coords.js';
+import { clamp } from '../world/coords.js';
 
 // ---------------------------------------------------------------------------
 // The builder's camera.

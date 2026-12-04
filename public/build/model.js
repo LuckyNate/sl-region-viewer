@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { toSl } from '../coords.js';
+import { toSl } from '../world/coords.js';
 import { createPrimMesh, defaultSize, primGeometry, primLabel } from './prims.js';
 import { defaultShape } from './volume.js';
 

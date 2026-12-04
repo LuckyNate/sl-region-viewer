@@ -1,0 +1,65 @@
+# The app
+
+A walkable Second Life region prototype that runs in a phone browser, Android
+first, with no bundler and no dependencies. Nine regions of terrain and water —
+the parent and the eight stand-ins that touch it — an avatar you can walk,
+crouch, run or fly, local chat, a region map, a build mode with its own handles,
+a script editor, and a journal that keeps your position between visits. What you
+build is written to the region's own `objects.llsd.xml`, so it outlives the
+browser.
+
+It is a prototype of the client a full viewer would grow from: the sim connection
+is the one piece deliberately left out, and everything that would talk to it goes
+through stand-ins that behave the same way.
+
+## How it is assembled
+
+`public/main.js` is the only file that knows the app as a whole. It builds each
+system, hands it what it needs, and runs one frame loop. Nothing below it imports
+another system's insides, so a system can be replaced without touching the
+viewer.
+
+```
+main.js
+  ├─ world/     loadRing, createStage, buildScenery, createQuality
+  ├─ agent/     createSim, createAvatar, createCameraRig, createSaver, createCrossTest
+  ├─ device/    contacts            (one reader for every mode)
+  ├─ controls/  createInput, createIntents, createModes
+  ├─ hud/       createHud, createMinimap, createChat
+  ├─ build/     createBuild (handed the store in build/store.js)
+  └─ script/    createScripting (rides on the builder)
+```
+
+`main.js` is written as a list of what the app is made of: build the ring, the
+stage, the simulation, the body, the camera; load the region's contents and seed
+the builder with them; then loop.
+
+## The loop
+
+Each frame: read the contacts the device reader has already classified, turn
+presses into intents, let the camera or the build camera take the turn the hand
+asked for, step the simulation, follow the agent across a border (map and
+prims), ease the eye height, draw, and update the readouts. The build camera and
+the walking camera never run in the same frame — building holds the frame while a
+handle is being dragged.
+
+## Coordinates
+
+Everything is written in Second Life coordinates: metres, Z up, x east, y north,
+region origin at a corner. One frame carries the quarter turn into three's Y-up
+space (`world/coords.js`), so terrain, prims and cameras all speak those numbers
+and nothing turns its own.
+
+## What is a stand-in
+
+- The sim connection: absent. Tile changes are local; `onExitTile` /
+  `onEnterTile` are the seam to hang a real one on.
+- The script compiler: `script/check.js` reports syntax, never behaviour.
+- Running a script: a flag on the record, journalled like any other change.
+- The avatar: a capsule, not a mesh.
+
+## Where everything is
+
+One directory per system under `public/`, and one page per system here in
+`docs/`. Change a system, change its page in the same commit — that rule is in
+[docs/README.md](README.md).

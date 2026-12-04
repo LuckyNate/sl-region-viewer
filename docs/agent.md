@@ -1,0 +1,45 @@
+# agent — the body, the walking, the cameras, the journal
+
+`public/agent/` — five modules.
+
+## sim.js — the simulation
+
+Agent state and the rules of movement: walk, run and crouch speeds, flying,
+gravity, jumps, the ring's edge, and the tile change that follows you across a
+border. No DOM and no camera, so movement can be reasoned about — and fixed —
+without either of them present.
+
+It reports `tile` (`{ gx, gy }`, the region you are in), `tileChanged` for one
+frame, `edgeHit`, `tookOff` and `landed`; `main.js` turns those into a map
+repaint and a mode change.
+
+## avatar.js — the body
+
+The stand-in capsule with a head, a chest panel and a stripe down its back, where
+it stands, and the two eye heights (standing, crouching) the camera eases
+between.
+
+## camera.js — the walking camera
+
+Second Life's default view rather than a shooter camera: it sits behind the
+avatar and orbits it, the right stick is the only thing that moves it, walking
+goes where it looks, and spreading two fingers walks it in until it is
+mouselook. No separate mode switch.
+
+## crosstest.js — the border test
+
+Behind the **cross** button: for each of the eight neighbours it stands you six
+metres inside the border, steps the real simulation across, and checks the ground
+height on every frame and the tile you end up in. It puts you back afterwards.
+
+## save.js — the journal
+
+Position and ops, sent to the host's journal once a second and again as the page
+goes. Two clients on one region share a journal with no ownership — saving
+assumes one.
+
+## The build camera is not here
+
+Building has its own camera with its own focus point, in `build/camera.js`. The
+two never run in the same frame, so swapping between them cannot drag one's
+numbers into the other.

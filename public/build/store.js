@@ -16,7 +16,7 @@
 import { fromLlsd, toLlsd } from './llsd.js';
 // The regions the ring is made of, so the store knows which files there are
 // without every caller having to say.
-import { RING } from '../world.js';
+import { RING } from '../world/world.js';
 
 // The key the builder's model keeps its device copy under, and the shape it
 // writes: this file seeds that copy, so it has to speak it.

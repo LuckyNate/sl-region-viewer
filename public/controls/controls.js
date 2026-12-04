@@ -22,7 +22,7 @@
 // half-finished pair of events.
 // ---------------------------------------------------------------------------
 
-import { contacts } from './contacts.js';
+import { contacts } from '../device/contacts.js';
 
 // A tap is not a drag: down and up in nearly the same place, quickly. Generous,
 // because a view under load delivers a press and its lift far apart in wall

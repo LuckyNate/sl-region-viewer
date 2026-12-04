@@ -1,0 +1,42 @@
+# world — the ring, the picture, and the frame everything is measured in
+
+`public/world/` — four modules.
+
+## world.js — the ring
+
+`loadRing({ root })` reads the parent region and the eight stand-ins that touch
+it, and returns them with one bilinear `heightAt` across all nine and the bounds
+of the ring. `buildScenery({ world, ring })` builds the terrain, sea and bounds
+meshes; the stand-ins are drawn at half resolution, because past the fog their
+detail cannot be seen.
+
+`RING` is the list of the nine cells, so anything that needs to know which
+regions exist (`build/store.js`) asks here rather than keeping its own list.
+
+The ring is one deep: walking off the far edge stops you, nothing streams in
+beyond it.
+
+## stage.js — the picture
+
+Renderer, its frame budget, camera, sky gradient, sun and shadow map, tone
+mapping, and the fog that hides the edge of the world (half a region away to one
+and a half).
+
+The canvas box is the picture, not the window: build mode docks its tools in
+bands the world does not extend into, so a `ResizeObserver` on the canvas
+reshapes the lens. Turning the phone shows more of the region rather than
+stretching the same picture.
+
+## quality.js — the frame budget governor
+
+Gives up resolution first, then shadows, until frames clear 20 fps.
+
+## coords.js — the frame
+
+Second Life coordinates everywhere: metres, Z up, x east, y north, region origin
+at a corner. `createSlFrame` is the one place that carries the quarter turn into
+three's Y-up space, with `toSl`, `toThree` and `toThreeQuat` for the conversions
+that cross it, and `clamp` for the rest of the app.
+
+Because prims, terrain and cameras all speak those numbers through this frame,
+no module turns its own.

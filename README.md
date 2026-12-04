@@ -114,97 +114,31 @@ change; nothing executes.
 
 ## How it fits together
 
-Each file owns one thing. `main.js` builds them and runs the loop; everything
-else is asked a question or handed a job, and none of them know about each
-other's insides.
+The code is one directory per system under `public/`, and every system has a page
+in [`docs/`](docs/README.md) that says what it owns and what it hands out:
 
-- `server.mjs` — static host for `public/` and `regions/`, plus `POST /api/journal`,
-  `GET /api/state`, and `GET`/`PUT /api/objects` for the objects files. A plain
-  `GET` returns every region's documents joined together and names them in an
-  `X-Region-Cells` header; `?cell=gx-gy` reads or writes just that one. No
-  dependencies.
-- `tools/gen-region.mjs` — writes `regions/`: the parent `0-0` and the eight
-  stand-ins that touch it, each a 257×257 heightfield and a region description.
-  The whole ring is sampled and normalised together, so neighbouring regions meet
-  on the shared edge with no seam and the same water level. Every region also gets
-  an empty `objects.llsd.xml` of its own, so each one fills up as you build in it.
-- `public/main.js` — the wiring: builds the pieces below, hands each one what it
-  needs, and runs one loop that steps the simulation and draws the picture. It
-  holds no rules of its own.
-- `public/stage.js` — the picture: renderer and its frame budget, camera, sky
-  gradient, sun and shadow map, tone mapping, and the fog that hides the edge of
-  the world (half a region away to one and a half).
-- `public/world.js` — the ring: loading the parent and its stand-ins, the bilinear
-  `heightAt` across all of them, and the terrain, sea and bounds meshes. The
-  stand-ins are drawn at half resolution: past the fog their detail cannot be seen.
-- `public/sim.js` — the simulation: agent state, walk/run/crouch/fly speeds,
-  gravity, jumps, the ring's edge and the tile change that follows you across a
-  border. No DOM, no camera.
-- `public/crosstest.js` — the border test behind the **cross** button: for each of
-  the eight neighbours it stands you six metres inside the border, steps the real
-  simulation across it, and checks the ground height on every frame and the tile
-  you end up in. It puts you back where you were standing afterwards.
-- `public/avatar.js` — the body: the stand-in capsule, where it stands, and the
-  eye heights the camera and the crouch share.
-- `public/modes.js` — the switches: crouch, run queued, fly, inventory, and the
-  tool bar buttons that flip them.
-- `public/intents.js` — what a press means: the one switch that turns reported
-  presses into things happening.
-- `public/hud.js` — the readouts: the map chip, the toast and the edge note.
-- `public/minimap.js` — the map: one region's heightfield painted once, the dot
-  and the bearing on top, the panel and its folded state. Crossing a border
-  repaints it with the region you walked into.
-- `public/chat.js` — local chat: the line list and the input bar.
-- `public/save.js` — the journal: agent ops, once a second and on page hide.
-- `public/quality.js` — the frame budget governor: gives up resolution and then
-  shadows until frames clear 20 fps.
-- `public/controls.js` — the on-screen controls: the two analogue pads and the
-  jump/crouch arrows. Reads presses and writes deflection numbers; never moves
-  anything itself, and never touches the camera. A press belongs to the finger
-  rather than to an event stream: it ends when the last contact holding it is
-  gone, so a browser cancelling its pointer mid-drag cannot turn a hold into a
-  tap, and a pad whose press was lost takes itself back on the next movement. The
-  left pad's tap queues running. The controls are always on the page: nothing
-  decides to hide them.
-- `public/input.js` — the rest of the screen interaction layer: the two-finger
-  pinch, the keyboard, and the two phone-only pieces of screen furniture (the
-  floating browser chrome strip and the soft keyboard inset). It reports presses
-  and never acts on them.
-- `public/camera.js` — the camera rig: the third person orbit turned by the right
-  stick, the pinch walk in to mouselook and back out, and the heading the
-  simulation walks along.
-- `public/coords.js` — the world frame and the few conversions that cross it,
-  plus the clamp the others use.
-- `public/script/index.js` — the scripting subsystem's wiring: opening, saving and
-  running a script, plus the builder's Scripts button and the inventory handlers.
-- `public/script/documents.js` — the open scripts: two revisions each, the buffers
-  and the drafts, so an edit made during a save is not overwritten by the reply.
-- `public/script/assets.js` — source in and out: the host's asset endpoints, or the
-  device when the viewer is installed with no host to ask.
-- `public/script/taskinventory.js` — the scripts inside a prim, kept on the prim's
-  own record because contents belong to the object.
-- `public/script/agentinventory.js` — the scripts carried in personal inventory.
-- `public/script/runtime.js` — running, stopping and reset: a flag and a reset count
-  on the item, because there is no simulator to ask.
-- `public/script/diagnostics.js` — compiler results, tied to the revision they were
-  about rather than to whatever is on screen now.
-- `public/script/language.js` — LSL as data: tokens, completions, indentation, and
-  the function names the checker accepts.
-- `public/script/check.js` — the compiler stand-in, shared by the host and the phone
-  so a script cannot pass in one place and fail in the other.
-- `public/script/editor.js` — the editor: a real textarea for the Android keyboard
-  with the colouring painted underneath it, tabs, symbol keys and the output list.
-- `public/script/panels.js` — the prim contents sheet and the personal inventory
-  list, both drawn from the inventories rather than keeping state of their own.
-- `public/sw.js` — network-first cache of the app shell and region files, so the
-  installed viewer opens offline. Never caches the journal API.
-- `public/manifest.webmanifest` — installable as an app; installed, it runs with
-  no browser chrome at all.
+| system | where | what it is |
+| --- | --- | --- |
+| [app](docs/app.md) | `public/main.js`, `public/index.html` | the assembler and the frame loop |
+| [device](docs/device.md) | `public/device/` | reading the hand: fingers, mice, pens — one reader for every mode |
+| [controls](docs/controls.md) | `public/controls/` | pads, arrows, pinching, the keyboard, what a press means |
+| [world](docs/world.md) | `public/world/` | the ring, the picture, and the one frame everything is measured in |
+| [agent](docs/agent.md) | `public/agent/` | the body, the walking, the two cameras, the journal |
+| [hud](docs/hud.md) | `public/hud/` | the map, the readouts, chat |
+| [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the objects files |
+| [script](docs/script.md) | `public/script/` | the script editor and its stand-in compiler |
+| [host](docs/host.md) | `server.mjs`, `tools/`, `regions/` | the node host, the generators, the region data |
+
+`main.js` builds them and runs one loop; everything else is asked a question or
+handed a job, and none of them know about each other's insides.
 
 Everything is written in Second Life coordinates: metres, Z up, x east, y north,
 region origin at a corner. The world hangs off one frame that carries the quarter
 turn into three's Y-up space, so the terrain, the prims and the camera all speak
 those numbers and nothing turns its own.
+
+**A change to a system updates that system's page in the same commit**, and a
+change to how the systems fit together updates `docs/app.md` and this file.
 
 ## Known gaps
 

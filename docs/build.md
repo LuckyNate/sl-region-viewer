@@ -1,0 +1,69 @@
+# build — build mode
+
+`public/build/` — ten modules. The builder is the largest system: it owns the
+region's objects, the handles that edit them, its own camera, and the files they
+are written to.
+
+## editor.js — the editor
+
+The only thing that changes a prim. Builds the rest of the system, decides what a
+tap, a drag, a long press and a double tap mean, holds selection, undo and redo
+(40 entries), and owns the build camera. Exposed as:
+
+```js
+{ toggle, setActive, frame, look, zoom, pan, active, state, selection, gestures, ui, model, _debug }
+```
+
+`frame(dt)` replaces the walking camera for the frame, so the two never both run.
+
+## model.js — the prims
+
+Records, their meshes, and the region grouping: which prim is in which region
+follows from where it stands, and only the region you are standing in is drawn.
+Nothing is unloaded, so walking back finds everything where it was. Also `pick`
+and `pointAt` for the ray, `serialize`/`restore` for history and saving, and a
+device copy in local storage.
+
+## gestures.js — reading the hand
+
+Tap, long press, drag, and two fingers for the camera, classified once per
+gesture so a handle drag stays a handle drag. It reads contacts from
+`device/contacts.js` — never the device — which is what fixed the handles being
+dead on Android.
+
+## gizmo.js — the handles
+
+Move, rotate and scale handles drawn at a constant screen size, so a prim across
+the region is as easy to grab as a near one.
+
+## ui.js — the furniture
+
+The tool row, the modifier row, the coordinate and snapping switches, the
+primitive palette, the property sheet and the long-press menu. It reports presses
+and prints state; it never edits a prim. It also docks everything: the world's
+box is cut short by the bands the tools sit in, so a sheet opening pushes the
+bottom of the picture up rather than covering it.
+
+## prims.js, volume.js — the shapes
+
+The primitive list and its default dimensions; the geometry each primitive's
+shape parameters (cut, hollow, twist, taper, dimple…) actually build.
+
+## camera.js — the build camera
+
+Orbits a focus point of its own, pans, zooms, frames a selection, and never sits
+inside the hill or under the sea.
+
+## llsd.js, store.js — where the objects live
+
+`llsd.js` reads and writes the region's own backup format, one LLSD document per
+linkset. `store.js` decides which file a prim belongs to: the host answers a
+`GET` with every region's documents and names them in `X-Region-Cells`, and takes
+a `PUT ?cell=gx-gy` for one region at a time. Installed on a phone with no host,
+the device copy is the record, and which of the two answered is reported rather
+than hidden.
+
+## Known limits
+
+A prim's contents (scripts) ride on its record; a real region's export — linksets
+with their assets, not just shapes and positions — is a separate step.
