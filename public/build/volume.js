@@ -272,19 +272,23 @@ function buildRings(type, s) {
     let U;
     let V;
     let W;
+    // The path is walked in the prim's own Second Life axes — x east, y north,
+    // z up — because the geometry is built inside the world frame and never
+    // turned afterwards. A line path climbs z; a circular one turns around z,
+    // with the profile's x running outward from the axis and its y up the axis.
     if (circular) {
       const angle = TAU * turns * t;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
       origin = new THREE.Vector3(0, 0, 0);
-      U = new THREE.Vector3(cos, 0, -sin);
-      V = new THREE.Vector3(0, 1, 0);
-      W = new THREE.Vector3(-sin, 0, -cos);
+      U = new THREE.Vector3(cos, sin, 0);
+      V = new THREE.Vector3(0, 0, 1);
+      W = new THREE.Vector3(-sin, cos, 0);
     } else {
-      origin = new THREE.Vector3(0, t - 0.5, 0);
+      origin = new THREE.Vector3(0, 0, t - 0.5);
       U = new THREE.Vector3(1, 0, 0);
-      V = new THREE.Vector3(0, 0, -1);
-      W = new THREE.Vector3(0, 1, 0);
+      V = new THREE.Vector3(0, 1, 0);
+      W = new THREE.Vector3(0, 0, 1);
     }
 
     // The twist ramps from where it is told to start, so a prim can hold its
@@ -578,12 +582,13 @@ export function volumeGeometry(type, shape) {
 
   // Where a profile collapses to a point — the poles of a sphere, the apex of a
   // fully tapered prim — the triangle there has no area and its normal comes out
-  // as nothing. Those vertices are given the upright normal instead of a zero
+  // as nothing. Those vertices are given the straight-up normal instead of a zero
   // one, which would otherwise shade black and break anything that normalises it.
   const normals = geometry.getAttribute('normal');
   for (let i = 0; i < normals.count; i++) {
     if (!Number.isFinite(normals.getX(i)) || Math.hypot(normals.getX(i), normals.getY(i), normals.getZ(i)) < 1e-6) {
-      normals.setXYZ(i, 0, 1, 0);
+      // Straight up is the prim's own z, as everything else here is.
+      normals.setXYZ(i, 0, 0, 1);
     }
   }
   normals.needsUpdate = true;
