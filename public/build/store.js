@@ -13,6 +13,13 @@
 
 import { fromLlsd, toLlsd } from './llsd.js';
 
+// The key the builder's model keeps its device copy under, and the shape it
+// writes: this file seeds that copy, so it has to speak it.
+const STORAGE_KEY = 'slviewer.build.objects.v1';
+
+// How often the region's file is checked against what has been built.
+const WATCH_MS = 700;
+
 export function createObjectStore({ host = '/api/objects' } = {}) {
   let lastRoute = 'device';
 
@@ -27,6 +34,19 @@ export function createObjectStore({ host = '/api/objects' } = {}) {
     } catch {
       lastRoute = 'device';
       return null;
+    }
+  }
+
+  // Put the region's objects where the model will find them on the way up: the
+  // device copy is what an install with no host has instead of a region file.
+  function seed(records) {
+    if (!Array.isArray(records) || !records.length) return false;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, nextName: 1, objects: records }));
+      return true;
+    } catch (err) {
+      console.warn('[objects] could not seed the device copy', err);
+      return false;
     }
   }
 
@@ -45,16 +65,31 @@ export function createObjectStore({ host = '/api/objects' } = {}) {
       lastRoute = 'host';
       return { route: 'host', count: records.length };
     } catch {
-      // No host: the device copy model.save() already wrote is the region until
+      // No host: the device copy the builder already writes is the region until
       // a host is there to carry it.
       lastRoute = 'device';
       return { route: 'device', count: records.length };
     }
   }
 
+  // What has been built, put where it outlives the browser. The builder writes
+  // its device copy on every change; this notices the change a moment later
+  // rather than being told about it, so no edit path can forget to call it.
+  function watch(read, every = WATCH_MS) {
+    let last = JSON.stringify(read());
+    return setInterval(() => {
+      const now = JSON.stringify(read());
+      if (now === last) return;
+      last = now;
+      save(JSON.parse(now));
+    }, every);
+  }
+
   return {
     load,
+    seed,
     save,
+    watch,
     get route() {
       return lastRoute;
     },
