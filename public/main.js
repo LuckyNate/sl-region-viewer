@@ -14,6 +14,7 @@ import { createCrossTest } from './crosstest.js';
 import { createIntents } from './intents.js';
 import { createQuality } from './quality.js';
 import { createBuild } from './build/editor.js';
+import { createObjectStore } from './build/store.js';
 import { createScripting } from './script/index.js';
 
 // ---------------------------------------------------------------------------
@@ -81,6 +82,13 @@ const hud = createHud({
   saver,
 });
 
+// The region's contents, before the builder exists: what the region holds is the
+// scene the editor starts from — and so what undo starts from — leaving the
+// device copy as what an install with no host has instead.
+const objects = createObjectStore();
+const regionObjects = await objects.load();
+objects.seed(regionObjects);
+
 const build = createBuild({
   canvas,
   camera: stage.camera,
@@ -95,6 +103,13 @@ const build = createBuild({
 // Only the region you are in shows its prims: the ground of the others is drawn,
 // their contents wait until you are there.
 build.model.setCell(sim.state.tile);
+if (regionObjects && regionObjects.length) {
+  hud.toast(`region: ${regionObjects.length} prim${regionObjects.length === 1 ? '' : 's'}`);
+}
+// What gets built reaches the region a moment after it is built, and once more as
+// the page goes, so the last edit before closing is not the one that is lost.
+objects.watch(() => build.model.serialize());
+addEventListener('pagehide', () => objects.save(build.model.serialize(), { keepalive: true }));
 $('tool-build').addEventListener('click', () => build.toggle());
 
 // Scripting rides on the builder: it reads the selected prim's contents, writes
