@@ -16,7 +16,7 @@ import { AXIS } from './model.js';
 const COLOR = { x: '#d7543f', y: '#57a85f', z: '#4d84d6' };
 const WHITE = '#eef4f6';
 const HOVER = '#ffd34d';
-const SCREEN_SIZE = 0.21; // fraction of the view's half height
+const SCREEN_SIZE = 0.36; // fraction of the view's half height
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -88,17 +88,19 @@ export function createGizmo({ scene, viewRect }) {
       const color = COLOR[name];
       const handle = { kind: 'axis', axis: name };
 
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.74, 6), mat(color));
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.74, 8), mat(color));
       shaft.position.copy(a).multiplyScalar(0.44);
       orient(shaft, a);
       group.add(tag(shaft, handle));
 
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.17, 12), mat(color));
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.2, 14), mat(color));
       tip.position.copy(a).multiplyScalar(0.9);
       orient(tip, a);
       group.add(tag(tip, handle));
 
-      addHit(group, new THREE.CylinderGeometry(0.075, 0.075, 0.95, 6), handle, a.clone().multiplyScalar(0.46));
+      // The finger's target runs the length of the arrow and past its tip, so
+      // grabbing it does not depend on landing on the thin shaft.
+      addHit(group, new THREE.CylinderGeometry(0.115, 0.115, 0.95, 6), handle, a.clone().multiplyScalar(0.46));
     }
 
     // Two-axis planes, the squares between the arrows.
@@ -107,17 +109,17 @@ export function createGizmo({ scene, viewRect }) {
       const a = AXIS[na];
       const b = AXIS[nb];
       const normal = new THREE.Vector3().crossVectors(a, b).normalize();
-      const quad = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), mat('#c9d6da', { opacity: 0.5 }));
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), mat('#c9d6da', { opacity: 0.5 }));
       quad.position.copy(a).multiplyScalar(0.3).addScaledVector(b, 0.3);
       quad.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
       group.add(tag(quad, handle));
-      addHit(group, new THREE.BoxGeometry(0.24, 0.24, 0.08), handle, quad.position);
+      addHit(group, new THREE.BoxGeometry(0.32, 0.32, 0.1), handle, quad.position);
     }
 
     const centre = { kind: 'centre' };
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), mat(WHITE));
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), mat(WHITE));
     group.add(tag(ball, centre));
-    addHit(group, new THREE.SphereGeometry(0.13, 10, 8), centre);
+    addHit(group, new THREE.SphereGeometry(0.18, 10, 8), centre);
   }
 
   // --- rotate ---------------------------------------------------------------
@@ -126,16 +128,16 @@ export function createGizmo({ scene, viewRect }) {
     for (const name of ['x', 'y', 'z']) {
       const a = AXIS[name];
       const handle = { kind: 'ring', axis: name };
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.014, 8, 64), mat(COLOR[name]));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.03, 10, 64), mat(COLOR[name]));
       ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), a);
       group.add(tag(ring, handle));
-      addHit(group, new THREE.TorusGeometry(0.85, 0.075, 6, 48), handle).quaternion.copy(ring.quaternion);
+      addHit(group, new THREE.TorusGeometry(0.85, 0.11, 6, 48), handle).quaternion.copy(ring.quaternion);
     }
 
     const free = { kind: 'sphere' };
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), mat(WHITE, { opacity: 0.85 }));
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), mat(WHITE, { opacity: 0.85 }));
     group.add(tag(ball, free));
-    addHit(group, new THREE.SphereGeometry(0.2, 12, 10), free);
+    addHit(group, new THREE.SphereGeometry(0.26, 12, 10), free);
   }
 
   // --- scale ----------------------------------------------------------------
@@ -145,12 +147,12 @@ export function createGizmo({ scene, viewRect }) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), mat(color));
       m.position.copy(pos);
       group.add(tag(m, handle));
-      addHit(group, new THREE.BoxGeometry(size * 1.9, size * 1.9, size * 1.9), handle, pos);
+      addHit(group, new THREE.BoxGeometry(size * 2, size * 2, size * 2), handle, pos);
     };
 
     for (const name of ['x', 'y', 'z']) {
       for (const sign of [1, -1]) {
-        cube(0.075, COLOR[name], { kind: 'face', axes: [name] }, AXIS[name].clone().multiplyScalar(0.85 * sign));
+        cube(0.15, COLOR[name], { kind: 'face', axes: [name] }, AXIS[name].clone().multiplyScalar(0.85 * sign));
       }
     }
 
@@ -158,7 +160,7 @@ export function createGizmo({ scene, viewRect }) {
       for (const sa of [1, -1]) {
         for (const sb of [1, -1]) {
           const pos = AXIS[na].clone().multiplyScalar(0.8 * sa).addScaledVector(AXIS[nb], 0.8 * sb);
-          cube(0.05, WHITE, { kind: 'edge', axes: [na, nb] }, pos);
+          cube(0.12, WHITE, { kind: 'edge', axes: [na, nb] }, pos);
         }
       }
     }
@@ -169,7 +171,7 @@ export function createGizmo({ scene, viewRect }) {
           const pos = AXIS.x.clone().multiplyScalar(0.8 * sx)
             .addScaledVector(AXIS.y, 0.8 * sy)
             .addScaledVector(AXIS.z, 0.8 * sz);
-          cube(0.085, WHITE, { kind: 'corner', axes: ['x', 'y', 'z'] }, pos);
+          cube(0.16, WHITE, { kind: 'corner', axes: ['x', 'y', 'z'] }, pos);
         }
       }
     }
@@ -279,7 +281,7 @@ function basisFor(axis) {
   return { u, v };
 }
 
-export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen }) {
+export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen, rect }) {
   camera.getWorldDirection(_camDir);
   const drag = { kind: handle.kind, axes: handle.axes, axis: handle.axis, origin: origin.clone(), spaceQuat: spaceQuat.clone(), unit };
 
@@ -320,7 +322,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     // its own plane and the maths falls apart. So a ring is turned by the angle
     // of the finger around the gizmo on screen, which works from every angle.
     const p = origin.clone().project(camera);
-    const box = viewRect();
+    const box = rect;
     drag.screenCentre = {
       x: box.left + (p.x * 0.5 + 0.5) * box.width,
       y: box.top + (-p.y * 0.5 + 0.5) * box.height,

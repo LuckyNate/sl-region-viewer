@@ -34,7 +34,16 @@ dead on Android.
 ## gizmo.js — the handles
 
 Move, rotate and scale handles drawn at a constant screen size, so a prim across
-the region is as easy to grab as a near one.
+the region is as easy to grab as a near one. The size is a share of the world's
+box on the glass, not of the prim, so zooming in does not turn a handle into a
+wall and zooming out does not shrink it away. Every handle also carries invisible
+hit geometry a good deal fatter than what is drawn — a finger is not a pixel, and
+a thin ring that is easy to see is still impossible to catch.
+
+A ring is turned by the angle of the finger around the gizmo on screen, measured
+from the handles' own place in the world's box, rather than by where the ray
+lands on a ring seen edge-on. The drag maths lives here too, so a transform stays
+a few vectors and an angle.
 
 ## ui.js — the furniture
 

@@ -481,7 +481,19 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     const box = model.boxOf(selection);
     const origin = box.getCenter(new THREE.Vector3());
     const quat = spaceQuat().clone();
-    const drag = beginDrag({ handle, ray: raycaster.ray, camera, origin, spaceQuat: quat, unit, screen: { x, y } });
+    // The world's box on the glass goes with the drag: a ring is turned by the
+    // angle of the finger round the gizmo on screen, and that angle is measured
+    // from the handle's own place in the same box.
+    const drag = beginDrag({
+      handle,
+      ray: raycaster.ray,
+      camera,
+      origin,
+      spaceQuat: quat,
+      unit,
+      screen: { x, y },
+      rect: viewRect(),
+    });
     if (!drag) {
       lastDragInfo = { event: 'beginDrag-null', handle };
       return false;
