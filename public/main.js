@@ -1,5 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
-import { loadRing, buildScenery } from './world.js';
+import { loadRing, buildScenery, RING } from './world.js';
 import { createStage } from './stage.js';
 import { createAvatar, EYE_HEIGHT, CROUCH_EYE_HEIGHT } from './avatar.js';
 import { createSim } from './sim.js';
@@ -82,10 +82,11 @@ const hud = createHud({
   saver,
 });
 
-// The region's contents, before the builder exists: what the region holds is the
+// The ring's contents, before the builder exists: what the regions hold is the
 // scene the editor starts from — and so what undo starts from — leaving the
-// device copy as what an install with no host has instead.
-const objects = createObjectStore();
+// device copy as what an install with no host has instead. Each region keeps its
+// own file, so a prim belongs to the region it stands in.
+const objects = createObjectStore({ root: REGIONS_ROOT, cells: RING, size: region.meta.size });
 const regionObjects = await objects.load();
 objects.seed(regionObjects);
 
@@ -178,7 +179,7 @@ function frame() {
     (input.held.has('right') ? 1 : 0) -
     (input.held.has('left') ? 1 : 0) +
     (input.keys.has('ArrowRight') ? 1 : 0) -
-    (input.keys.has('ArrowLeft') ? 1 : 0);
+    (input.keys.has('ArrowLeft') ? 1 : 0;
   const pinch = input.takePinch();
   if (build.active) {
     build.look(input.look.x + turnArrows, input.look.y, dt);
