@@ -347,12 +347,12 @@ export function volumeGeometry(type, shape) {
   if (!SHAPE_OF[type]) return new THREE.BufferGeometry();
 
   const hollow = clamp(num(s.hollow, 0), 0, 0.95);
-  let outer = contourOf(type, s);
-  // A hollow contour has to stay closed, or the inside wall would have no ends
-  // to meet: the cut is dropped rather than the wall being left open.
-  const cutBegin = hollow > 0 ? 0 : clamp(num(s.profileCutBegin, 0), 0, 0.99);
-  const cutEnd = hollow > 0 ? 1 : clamp(num(s.profileCutEnd, 1), cutBegin + 0.001, 1);
-  outer = trimContour(outer, cutBegin, cutEnd);
+  const cutBegin = clamp(num(s.profileCutBegin, 0), 0, 0.99);
+  const cutEnd = clamp(num(s.profileCutEnd, 1), cutBegin + 0.001, 1);
+  const outer = trimContour(contourOf(type, s), cutBegin, cutEnd);
+  // A hollow prim keeps its wall when the profile is cut: the inside is the same
+  // trimmed contour pulled in towards the centre, so the outside and the inside
+  // both stop at the cut and the wall shows as a flat face at each end of it.
   const inner = hollow > 0 && !isCircular(type) ? shrink(outer, hollow) : null;
 
   const { rings, circular, open, count } = buildRings(type, s);
@@ -467,18 +467,22 @@ export function volumeGeometry(type, shape) {
     else index.push(a, c, b, a, d, c);
   }
 
-  // A cut leaves a wedge missing, so two flat faces close the solid: each runs
-  // from the centre of the profile out to one end of the arc, along the path.
-  // They face into the gap, which is the direction the missing material was in.
-  function cutWalls(contour) {
+  // A cut leaves a wedge missing, so flat faces close the solid: each runs along
+  // the path from the centre of the profile out to one end of the arc — or, on a
+  // hollow prim, from the inside wall's end out to the outside wall's, which is
+  // the wall itself seen edge on. They face into the gap, which is the direction
+  // the missing material was in.
+  function cutWalls(contour, innerC) {
     if (contour.closed || !contour.centre || contour.pts.length < 2) return;
     const pts = contour.pts;
     const centre = contour.centre;
     const n = pts.length;
+    const innerPts = innerC && innerC.pts.length === n ? innerC.pts : null;
+    const from = (i) => (innerPts ? innerPts[i] : centre);
     const away = (a, b) => new THREE.Vector2(b[0] - a[0], b[1] - a[1]).normalize();
     const ends = [
-      { p: pts[0], want: away(pts[0], pts[1]).negate() },
-      { p: pts[n - 1], want: away(pts[n - 2], pts[n - 1]) },
+      { p: pts[0], q: from(0), want: away(pts[0], pts[1]).negate() },
+      { p: pts[n - 1], q: from(n - 1), want: away(pts[n - 2], pts[n - 1]) },
     ];
     const last = closedPath ? count : count - 1;
     for (const end of ends) {
@@ -487,20 +491,22 @@ export function volumeGeometry(type, shape) {
         const r1 = rings[(r + 1) % count];
         const want = r0.U.clone().multiplyScalar(end.want.x).addScaledVector(r0.V, end.want.y);
         quad(
-          vertex(r0, centre[0], centre[1]),
+          vertex(r0, end.q[0], end.q[1]),
           vertex(r0, end.p[0], end.p[1]),
           vertex(r1, end.p[0], end.p[1]),
-          vertex(r1, centre[0], centre[1]),
+          vertex(r1, end.q[0], end.q[1]),
           want
         );
       }
     }
   }
 
-  // The rim of a hollow prim, joining the outside wall to the inside one.
+  // The rim of a hollow prim, joining the outside wall to the inside one. A cut
+  // profile stops instead of wrapping round, and the cut's own faces close it.
   function rim(outerC, innerC, ring, up) {
     const n = outerC.pts.length;
-    for (let i = 0; i < n; i++) {
+    const edges = outerC.closed ? n : n - 1;
+    for (let i = 0; i < edges; i++) {
       const j = (i + 1) % n;
       const o0 = vertex(ring, outerC.pts[i][0], outerC.pts[i][1]);
       const o1 = vertex(ring, outerC.pts[j][0], outerC.pts[j][1]);
@@ -530,11 +536,13 @@ export function volumeGeometry(type, shape) {
       for (let i = from; i < to; i++) band(outer, i, outer.closed ? (i + 1) % edgeCount : i + 1, false);
     });
   }
-  run(faces + 3, () => cutWalls(outer));
+  run(faces + 3, () => cutWalls(outer, inner));
 
   if (inner) {
     run(faces + 2, () => {
-      for (let i = 0; i < inner.pts.length; i++) band(inner, i, (i + 1) % inner.pts.length, true);
+      const n = inner.pts.length;
+      const edges = inner.closed ? n : n - 1;
+      for (let i = 0; i < edges; i++) band(inner, i, (i + 1) % n, true);
     });
   }
 

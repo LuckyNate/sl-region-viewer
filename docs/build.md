@@ -66,6 +66,17 @@ contour scaled about its own centre, joined to the outside by the rim at each
 end. Box, cylinder and prism have it; a ring's hole is a separate parameter and
 a sphere is a surface rather than a solid.
 
+The profile cut — the two Slice sliders — does the same thing to the profile that
+the Cut sliders do to the path: it keeps a range of the contour's length and
+throws the rest away, which turns a cylinder into a C and a box into a wedge. A
+trimmed profile is open, so its two flat faces are drawn separately, each running
+along the path from the centre of the profile out to one end of the arc and
+facing into the gap the material came from. Hollow and Slice work together: the
+inside wall is the same trimmed contour pulled in towards the centre, so the flat
+faces there run from the inside wall out to the outside one and the cut shows the
+wall's thickness, which is what makes a sliced hollow cylinder a thick C rather
+than a sheet.
+
 ## camera.js — the build camera
 
 Orbits a focus point of its own, pans, zooms, frames a selection, and never sits
