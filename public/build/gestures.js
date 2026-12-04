@@ -1,6 +1,9 @@
 // ---------------------------------------------------------------------------
 // Reading a finger.
 //
+// The contacts come from ../contacts.js, the one place that reads the device,
+// so this file never has to know which event family a phone reports.
+//
 // The whole of section 14 of the build spec lives here: when a touch is a tap,
 // when it is a long press, when it has become a drag, and when a second finger
 // turns the gesture into a camera move. Nothing here knows what an object is —
@@ -10,6 +13,8 @@
 // drag stays a handle drag even if the finger wanders off the handle, which is
 // the only way precision dragging is possible on a phone.
 // ---------------------------------------------------------------------------
+
+import { contacts } from '../contacts.js';
 
 const LONG_MS = 500;
 const DOUBLE_MS = 300;
@@ -46,12 +51,12 @@ export function createGestures({
   function down(e) {
     // Another mode owns the view: say nothing and take nothing.
     if (enabled && !enabled()) return;
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.set(e.id, { x: e.x, y: e.y });
 
     if (pointers.size === 1) {
       mode = 'single';
       dragMoved = false;
-      start = { x: e.clientX, y: e.clientY, t: performance.now() };
+      start = { x: e.x, y: e.y, t: performance.now() };
       clearLong();
       longTimer = setTimeout(() => {
         longTimer = 0;
@@ -72,15 +77,15 @@ export function createGestures({
         dist: Math.hypot(a.x - b.x, a.y - b.y),
       };
     }
-    e.preventDefault?.();
+    e.event?.preventDefault?.();
   }
 
   function move(e) {
     if (!pointers.size) return;
-    const p = pointers.get(e.pointerId);
+    const p = pointers.get(e.id);
     if (!p) return;
-    p.x = e.clientX;
-    p.y = e.clientY;
+    p.x = e.x;
+    p.y = e.y;
 
     if (mode === 'multi') {
       if (pointers.size < 2) return;
@@ -102,12 +107,12 @@ export function createGestures({
       onDragStart?.(start.x, start.y);
     }
 
-    if (mode === 'drag') onDrag?.(e.clientX, e.clientY);
+    if (mode === 'drag') onDrag?.(e.x, e.y);
   }
 
   function up(e) {
-    if (!pointers.has(e.pointerId)) return;
-    pointers.delete(e.pointerId);
+    if (!pointers.has(e.id)) return;
+    pointers.delete(e.id);
 
     if (mode === 'multi') {
       if (pointers.size === 0) {
@@ -146,16 +151,16 @@ export function createGestures({
         Math.hypot(start.x - lastTap.x, start.y - lastTap.y) < 40;
       if (isDouble) {
         lastTap = { t: 0, x: 0, y: 0 };
-        onDouble?.(e.clientX, e.clientY);
+        onDouble?.(e.x, e.y);
       } else {
         lastTap = { t: now, x: start.x, y: start.y };
-        onTap?.(e.clientX, e.clientY);
+        onTap?.(e.x, e.y);
       }
     }
   }
 
   const cancel = (e) => {
-    pointers.delete(e.pointerId);
+    pointers.delete(e.id);
     clearLong();
     if (mode === 'drag') onAbort?.();
     if (pointers.size === 0) {
@@ -168,48 +173,21 @@ export function createGestures({
     }
   };
 
-  // A finger and a mouse arrive through different doors, and phones do not all
-  // open the same ones: some Android WebViews hand over touch events and no
-  // pointer events at all, which is why the pads in controls.js read both. A
-  // finger is read through its touch events and its pointer events are left
-  // alone, so one drag is never counted twice; a mouse or a pen still comes
-  // through the pointer door, where a desktop has always kept it.
-  const asContact = (t) => ({
-    pointerId: `touch-${t.identifier}`,
-    clientX: t.clientX,
-    clientY: t.clientY,
-  });
+  // A contact belongs to this view if it came down on it, wherever the finger is
+  // now: the element a gesture started on is the element it is about.
+  const mine = (c) => c.target === el || !!el.contains?.(c.target);
 
-  el.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') return;
-    down(e);
+  contacts.on('down', (c) => {
+    if (mine(c)) down(c);
   });
-  addEventListener('pointermove', move);
-  addEventListener('pointerup', up);
-  addEventListener('pointercancel', cancel);
-  addEventListener('blur', cancel);
-
-  el.addEventListener(
-    'touchstart',
-    (e) => {
-      for (const t of e.changedTouches) down(asContact(t));
-      if (e.cancelable) e.preventDefault();
-    },
-    { passive: false }
-  );
-  addEventListener(
-    'touchmove',
-    (e) => {
-      for (const t of e.changedTouches) move(asContact(t));
-      if (e.cancelable) e.preventDefault();
-    },
-    { passive: false }
-  );
-  addEventListener('touchend', (e) => {
-    for (const t of e.changedTouches) up(asContact(t));
+  contacts.on('move', (c) => {
+    if (mine(c)) move(c);
   });
-  addEventListener('touchcancel', (e) => {
-    for (const t of e.changedTouches) cancel(asContact(t));
+  contacts.on('up', (c) => {
+    if (mine(c)) up(c);
+  });
+  contacts.on('cancel', (c) => {
+    if (mine(c)) cancel(c);
   });
 
   return {

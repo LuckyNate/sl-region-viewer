@@ -1,5 +1,6 @@
 import { clamp } from './coords.js';
 import { createControls } from './controls.js';
+import { contacts } from './contacts.js';
 
 // ---------------------------------------------------------------------------
 // The screen interaction layer.
@@ -30,7 +31,11 @@ export function createInput({ canvas, startEl }) {
   // The start card.
   // -------------------------------------------------------------------------
 
-  startEl.addEventListener('pointerdown', () => startEl.classList.add('hidden'));
+  // The start card goes away on the first touch of it, whichever event family
+  // the phone reports that touch with.
+  contacts.on('down', (c) => {
+    if (c.target === startEl || startEl.contains?.(c.target)) startEl.classList.add('hidden');
+  });
 
   // Browser gestures that would otherwise steal a drag from the view: long-press
   // callouts, right-click menus and two-finger page zoom.
@@ -48,11 +53,11 @@ export function createInput({ canvas, startEl }) {
   // pad never reaches this, because the pads are not inside the canvas.
   // ---------------------------------------------------------------------------
 
-  // Contacts on the view: 'p<id>' for a mouse or pen, 't<id>' for a finger.
-  const active = new Map();
+  // The contacts that landed on the view and are still down.
+  const onView = new Map();
   let pinchSpacing = 0;
 
-  const points = () => [...active.values()];
+  const points = () => [...onView.values()];
 
   function spacing() {
     const [a, b] = points();
@@ -63,7 +68,7 @@ export function createInput({ canvas, startEl }) {
   // With two contacts down, how far apart they are is the zoom. Lifting to one,
   // or to none, ends the gesture; a new pair starts a fresh one.
   function sync() {
-    if (active.size >= 2) {
+    if (onView.size >= 2) {
       const now = spacing();
       if (pinchSpacing > 0 && now > 0) pinch *= now / pinchSpacing;
       pinchSpacing = now;
@@ -72,68 +77,28 @@ export function createInput({ canvas, startEl }) {
     pinchSpacing = 0;
   }
 
-  const track = (key, x, y) => active.set(key, { x, y });
-  const untrack = (key) => {
-    active.delete(key);
-    sync();
-  };
+  const onCanvas = (c) => c.target === canvas || !!canvas.contains?.(c.target);
 
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') return; // the touch path below owns fingers
-    track('p' + e.pointerId, e.clientX, e.clientY);
+  contacts.on('down', (c) => {
+    if (!onCanvas(c)) return;
+    onView.set(c.id, c);
     // Touching the world means you are done talking.
     intent('tap-world');
     sync();
   });
 
-  addEventListener('pointermove', (e) => {
-    const key = 'p' + e.pointerId;
-    if (!active.has(key)) return;
-    track(key, e.clientX, e.clientY);
+  contacts.on('move', (c) => {
+    if (!onView.has(c.id)) return;
+    onView.set(c.id, c);
     sync();
   });
 
-  const pointerGone = (e) => {
-    if (active.has('p' + e.pointerId)) untrack('p' + e.pointerId);
+  const viewGone = (c) => {
+    if (!onView.delete(c.id)) return;
+    sync();
   };
-  addEventListener('pointerup', pointerGone);
-  addEventListener('pointercancel', pointerGone);
-
-  canvas.addEventListener(
-    'touchstart',
-    (e) => {
-      for (const t of e.changedTouches) track('t' + t.identifier, t.clientX, t.clientY);
-      if (e.touches.length === 1) intent('tap-world');
-      sync();
-      e.preventDefault();
-    },
-    { passive: false }
-  );
-
-  addEventListener(
-    'touchmove',
-    (e) => {
-      let used = false;
-      for (const t of e.changedTouches) {
-        const key = 't' + t.identifier;
-        if (!active.has(key)) continue;
-        track(key, t.clientX, t.clientY);
-        used = true;
-      }
-      if (!used) return;
-      sync();
-      e.preventDefault();
-    },
-    { passive: false }
-  );
-
-  const touchGone = (e) => {
-    for (const t of e.changedTouches) {
-      if (active.has('t' + t.identifier)) untrack('t' + t.identifier);
-    }
-  };
-  addEventListener('touchend', touchGone);
-  addEventListener('touchcancel', touchGone);
+  contacts.on('up', viewGone);
+  contacts.on('cancel', viewGone);
 
   // -------------------------------------------------------------------------
   // Keyboard. Movement keys are read as state; the rest are presses, reported
