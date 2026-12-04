@@ -53,12 +53,47 @@ export function rotFromQuat(quat) {
   };
 }
 
-export function createModel({ frame, heightAt, waterHeight, storageKey = 'slviewer.build.objects.v1' }) {
+export function createModel({ frame, heightAt, waterHeight, size = 256, storageKey = 'slviewer.build.objects.v1' }) {
   const group = new THREE.Group();
   group.name = 'prims';
   // Inside the world frame, so a prim's position is its region position and its
   // quaternion is its region rotation, with no conversion on the way through.
   frame.add(group);
+
+  // A region shows its own contents and nothing else. Which region a prim is in
+  // follows from where it stands, so each region gets a group of its own and
+  // only the one you are standing in is drawn. Nothing is ever unloaded, so
+  // walking back finds everything where it was.
+  const cells = new Map();
+  let shown = null;
+
+  const keyOf = (cell) => `${cell.gx},${cell.gy}`;
+  const cellOf = (pos) => ({ gx: Math.floor(pos.x / size), gy: Math.floor(pos.y / size) });
+
+  function cellGroup(cell) {
+    const key = keyOf(cell);
+    let g = cells.get(key);
+    if (!g) {
+      g = new THREE.Group();
+      g.name = `prims ${key}`;
+      g.visible = !shown || key === keyOf(shown);
+      group.add(g);
+      cells.set(key, g);
+    }
+    return g;
+  }
+
+  function place(o) {
+    o.cell = cellOf(o.pos);
+    const g = cellGroup(o.cell);
+    if (o.mesh.parent !== g) g.add(o.mesh);
+  }
+
+  // The region you are in: its group draws, the rest keep their prims unseen.
+  function setCell(cell) {
+    shown = cell ? { gx: cell.gx, gy: cell.gy } : null;
+    for (const [key, g] of cells) g.visible = !shown || key === keyOf(shown);
+  }
 
   const objects = [];
   let nextName = 1;
@@ -73,6 +108,9 @@ export function createModel({ frame, heightAt, waterHeight, storageKey = 'slview
     o.mesh.material.transparent = o.alpha < 1;
     o.mesh.userData.record = o;
     o.rot = rotFromQuat(o.quat);
+    // Moving a prim can move it into another region, which changes which group
+    // draws it.
+    place(o);
   }
 
   function make(init) {
@@ -108,7 +146,6 @@ export function createModel({ frame, heightAt, waterHeight, storageKey = 'slview
     o.mesh = createPrimMesh({ type, color: o.color, shape: o.shape });
     o.mesh.name = o.name;
     sync(o);
-    group.add(o.mesh);
     objects.push(o);
     nextName++;
     return o;
@@ -126,7 +163,7 @@ export function createModel({ frame, heightAt, waterHeight, storageKey = 'slview
     const i = objects.indexOf(o);
     if (i < 0) return;
     objects.splice(i, 1);
-    group.remove(o.mesh);
+    o.mesh.parent?.remove(o.mesh);
     o.mesh.material.dispose();
   }
 
@@ -155,17 +192,25 @@ export function createModel({ frame, heightAt, waterHeight, storageKey = 'slview
     sync(o);
   }
 
+  // The meshes the region you are in is drawing. A hidden region's prims are not
+  // there to be picked, tapped or measured.
+  function drawn() {
+    return objects.filter((o) => o.mesh.parent && o.mesh.parent.visible).map((o) => o.mesh);
+  }
+
   // Closest object under a ray from the camera.
   function pick(raycaster) {
-    if (!objects.length) return null;
-    const hits = raycaster.intersectObjects(objects.map((o) => o.mesh), false);
+    const meshes = drawn();
+    if (!meshes.length) return null;
+    const hits = raycaster.intersectObjects(meshes, false);
     return hits.length ? hits[0].object.userData.record || null : null;
   }
 
   // The point where the ray meets an object's surface, in SL space.
   function pointAt(raycaster) {
-    if (!objects.length) return null;
-    const hits = raycaster.intersectObjects(objects.map((o) => o.mesh), false);
+    const meshes = drawn();
+    if (!meshes.length) return null;
+    const hits = raycaster.intersectObjects(meshes, false);
     if (!hits.length) return null;
     const p = toSl(hits[0].point, new THREE.Vector3());
     return { x: p.x, y: p.y, z: p.z };
@@ -242,6 +287,11 @@ export function createModel({ frame, heightAt, waterHeight, storageKey = 'slview
   return {
     group,
     objects,
+    setCell,
+    cellOf,
+    get cell() {
+      return shown;
+    },
     add,
     make,
     remove,
