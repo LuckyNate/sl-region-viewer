@@ -53,8 +53,8 @@ const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 
-export function createBuild({ canvas, camera, scene, world, terrain, hud, agent, heightAt, waterHeight }) {
-  const model = createModel({ frame: world || scene, heightAt, waterHeight });
+export function createBuild({ canvas, camera, scene, world, terrain, hud, agent, heightAt, waterHeight, size }) {
+  const model = createModel({ frame: world || scene, heightAt, waterHeight, size });
   model.load();
 
   const cam = createBuildCamera({ camera, heightAt, waterHeight });
@@ -252,6 +252,16 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     refreshGizmo();
     if (propsOpen) ui.showProps(selection);
     syncUI();
+  }
+
+  // The region you are standing in draws its prims; the others keep theirs out of
+  // sight. A selection that is no longer drawn cannot stay selected, or the
+  // handles would float over ground with nothing under them.
+  function setCell(cell) {
+    const before = model.cell;
+    model.setCell(cell);
+    if (cell && before && before.gx === cell.gx && before.gy === cell.gy) return;
+    if (selection.length) setSelection([]);
   }
 
   // A linked assembly is one thing to the hand unless Linked mode says otherwise.
@@ -729,7 +739,7 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
   // Furniture callbacks.
   // -------------------------------------------------------------------------
 
-  const ui = createBuildUI({
+  const ui = createBuildUII{
     onTool: setTool,
     onModifier: toggleModifier,
     onSpace: cycleSpace,
@@ -907,6 +917,7 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
   return {
     toggle,
     setActive,
+    setCell,
     frame,
     look: (x, y, dt) => cam.orbit(x, y, dt),
     zoom: (factor) => cam.zoom(factor),
