@@ -72,7 +72,7 @@ export function createGestures({
         dist: Math.hypot(a.x - b.x, a.y - b.y),
       };
     }
-    e.preventDefault();
+    e.preventDefault?.();
   }
 
   function move(e) {
@@ -162,16 +162,55 @@ export function createGestures({
       mode = 'idle';
       multi = null;
     } else if (pointers.size === 1) {
-      start = { x: pair()[0].x, y: pair()[0].y, t: performance.now() };
+      const [a] = pair();
+      start = { x: a.x, y: a.y, t: performance.now() };
       mode = 'drag';
     }
   };
 
-  el.addEventListener('pointerdown', down);
+  // A finger and a mouse arrive through different doors, and phones do not all
+  // open the same ones: some Android WebViews hand over touch events and no
+  // pointer events at all, which is why the pads in controls.js read both. A
+  // finger is read through its touch events and its pointer events are left
+  // alone, so one drag is never counted twice; a mouse or a pen still comes
+  // through the pointer door, where a desktop has always kept it.
+  const asContact = (t) => ({
+    pointerId: `touch-${t.identifier}`,
+    clientX: t.clientX,
+    clientY: t.clientY,
+  });
+
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    down(e);
+  });
   addEventListener('pointermove', move);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', cancel);
   addEventListener('blur', cancel);
+
+  el.addEventListener(
+    'touchstart',
+    (e) => {
+      for (const t of e.changedTouches) down(asContact(t));
+      if (e.cancelable) e.preventDefault();
+    },
+    { passive: false }
+  );
+  addEventListener(
+    'touchmove',
+    (e) => {
+      for (const t of e.changedTouches) move(asContact(t));
+      if (e.cancelable) e.preventDefault();
+    },
+    { passive: false }
+  );
+  addEventListener('touchend', (e) => {
+    for (const t of e.changedTouches) up(asContact(t));
+  });
+  addEventListener('touchcancel', (e) => {
+    for (const t of e.changedTouches) cancel(asContact(t));
+  });
 
   return {
     get dragging() {
