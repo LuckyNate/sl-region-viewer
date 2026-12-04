@@ -1,4 +1,5 @@
 import { PRIMS, primLabel } from './prims.js';
+import { shapeControls } from './volume.js';
 
 // ---------------------------------------------------------------------------
 // The builder's furniture.
@@ -341,6 +342,39 @@ export function createBuildUI(cb) {
       select.value = o.type;
       select.addEventListener('change', () => cb.onField({ tab: 'geometry', key: 'type', value: select.value }));
       field('Primitive', select);
+
+      // The shape block, one slider per parameter this prim's shape has. The
+      // readout sits in the label so dragging shows the number without the panel
+      // being rebuilt: a control recreated mid-drag would drop the finger.
+      const shape = o.shape || {};
+      for (const [key, label, min, max, step] of shapeControls(o.type)) {
+        const words = (v) =>
+          `${label} ${Number(v).toFixed(step < 1 ? 2 : 0)}${key === 'twist' ? '\u00b0' : ''}`;
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.min = String(min);
+        range.max = String(max);
+        range.step = String(step);
+        range.value = String(shape[key] ?? min);
+
+        const line = document.createElement('label');
+        line.textContent = words(range.value);
+
+        range.addEventListener('input', () => {
+          line.textContent = words(range.value);
+          cb.onField({ tab: 'geometry', key: 'shape', axis: key, value: Number(range.value), live: true });
+        });
+        // Letting go records one history entry and redraws the panel in step with
+        // the shape that was just made.
+        range.addEventListener('change', () => {
+          cb.onField({ tab: 'geometry', key: 'shape', axis: key, value: Number(range.value) });
+        });
+
+        const wrap = document.createElement('div');
+        wrap.className = 'xyz';
+        wrap.append(range);
+        propsBody.append(line, wrap);
+      }
     } else if (currentTab === 'material') {
       const color = document.createElement('input');
       color.type = 'color';
