@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
-import { createPrimMesh, defaultSize, primLabel } from './prims.js';
+import { createPrimMesh, defaultSize, primGeometry, primLabel } from './prims.js';
+import { defaultShape } from './volume.js';
 
 // ---------------------------------------------------------------------------
 // The objects in the region, and nothing about how they are edited.
@@ -95,10 +96,13 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
       size,
       quat,
       rot: { x: 0, y: 0, z: 0 },
+      // The shape block: hollow, cuts, twist, taper and the rest. It rides on the
+      // record the way the grid sends it, so editing a shape is editing a number.
+      shape: { ...defaultShape(type), ...(init.shape || {}) },
       color: init.color || '#c9d6da',
       alpha: Number.isFinite(init.alpha) ? init.alpha : 1,
     };
-    o.mesh = createPrimMesh({ type, color: o.color });
+    o.mesh = createPrimMesh({ type, color: o.color, shape: o.shape });
     o.mesh.name = o.name;
     sync(o);
     group.add(o.mesh);
@@ -131,12 +135,13 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
     if (props.name != null) o.name = String(props.name);
     if (props.type && props.type !== o.type) {
       o.type = props.type;
-      // Geometry comes from the shared cache; the material belongs to this object
-      // alone, so it is swapped rather than mutated.
-      const fresh = createPrimMesh({ type: o.type, color: o.color });
-      o.mesh.geometry = fresh.geometry;
-      o.mesh.material.dispose();
-      o.mesh.material = fresh.material;
+      // Geometry comes from the shared cache, so it is swapped rather than
+      // disposed: another prim may still be holding the same buffers.
+      o.mesh.geometry = primGeometry(o.type, o.shape);
+    }
+    if (props.shape) {
+      Object.assign(o.shape, props.shape);
+      o.mesh.geometry = primGeometry(o.type, o.shape);
     }
     if (props.pos) Object.assign(o.pos, props.pos);
     if (props.size) Object.assign(o.size, props.size);
@@ -177,6 +182,7 @@ export function createModel({ scene, heightAt, waterHeight, storageKey = 'slview
       pos: { x: o.pos.x, y: o.pos.y, z: o.pos.z },
       size: { x: o.size.x, y: o.size.y, z: o.size.z },
       quat: o.quat.toArray(),
+      shape: { ...o.shape },
       color: o.color,
       alpha: o.alpha,
       // A prim's contents are part of the object, the way they are in Second
