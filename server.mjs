@@ -119,6 +119,25 @@ async function appendJournal(op) {
 }
 
 // ---------------------------------------------------------------------------
+// The region's objects.
+//
+// A region folder carries `objects.llsd.xml`, one LLSD document per linkset, and
+// that file is the region's contents: a GET hands it to the viewer and a PUT
+// writes what was built back. On disk it is exactly what a build backup is, so a
+// region can be filled by dropping a file in, and carried off by copying one.
+// ---------------------------------------------------------------------------
+
+const OBJECTS_FILE = path.join(REGION_DIR, 'objects.llsd.xml');
+
+async function writeObjects(text) {
+  // Written beside the file and renamed over it, so a torn write cannot leave a
+  // region half built.
+  const tmp = `${OBJECTS_FILE}.tmp`;
+  await fsp.writeFile(tmp, text);
+  await fsp.rename(tmp, OBJECTS_FILE);
+}
+
+// ---------------------------------------------------------------------------
 // Script assets.
 //
 // Second Life keeps a script's text in its asset service and hands the viewer a
@@ -181,6 +200,44 @@ const server = http.createServer(async (req, res) => {
       await appendJournal(op);
       res.writeHead(204, { 'Cache-Control': 'no-store' });
       res.end();
+      return;
+    }
+
+    if (pathname === '/api/objects') {
+      if (req.method === 'GET') {
+        let text;
+        try {
+          text = await fsp.readFile(OBJECTS_FILE, 'utf8');
+        } catch {
+          res.writeHead(404, { 'Content-Type': 'text/plain' });
+          res.end('this region has no objects file');
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(text);
+        return;
+      }
+
+      if (req.method === 'PUT') {
+        const text = await readBody(req);
+        // Not a parser: a file that does not open like an objects file is refused
+        // rather than written over the region's contents.
+        if (!/^\s*<\?xml/.test(text) || !text.includes('<llsd')) {
+          res.writeHead(400, { 'Content-Type': 'text/plain' });
+          res.end('not an objects file');
+          return;
+        }
+        await writeObjects(text);
+        // Documents, not mentions: the header comment names `<llsd>` too.
+        const linksets = (text.match(/<llsd>\s*<map/g) || []).length;
+        await appendJournal({ type: 'objects.save', linksets, bytes: text.length });
+        res.writeHead(204, { 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+
+      res.writeHead(405, { 'Content-Type': 'text/plain' });
+      res.end('method not allowed');
       return;
     }
 
