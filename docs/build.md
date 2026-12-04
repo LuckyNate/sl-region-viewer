@@ -49,6 +49,14 @@ bottom of the picture up rather than covering it.
 The primitive list and its default dimensions; the geometry each primitive's
 shape parameters (cut, hollow, twist, taper, dimple…) actually build.
 
+Hollow is the share of the profile taken out of the middle, measured from the
+centre line outwards, so it runs the way the grid's slider does: 0 is a solid
+prim, 0.05 is a pinhole bored through a nearly solid one, and 0.95 is a shell
+whose wall is 2.5% of the prim's width at each side. The inside wall is the same
+contour scaled about its own centre, joined to the outside by the rim at each
+end. Box, cylinder and prism have it; a ring's hole is a separate parameter and
+a sphere is a surface rather than a solid.
+
 ## camera.js — the build camera
 
 Orbits a focus point of its own, pans, zooms, frames a selection, and never sits

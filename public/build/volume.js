@@ -225,10 +225,13 @@ function trimContour(contour, begin, end) {
   return { ...contour, pts: kept, closed: false };
 }
 
-// The inside wall of a hollow prim: the same contour, shrunk towards its centre.
+// The inside wall of a hollow prim: the same contour, scaled towards its centre
+// to the fraction a hollow of that size leaves open. Hollow is the share of the
+// profile taken out of the middle, so 0.05 is a pinhole through a solid prim and
+// 0.95 is a shell whose wall is 2.5% of the prim's width at each side.
 function shrink(contour, amount) {
   const [cx, cy] = contour.centre;
-  const k = 1 - amount;
+  const k = clamp(amount, 0, 0.95);
   return { ...contour, pts: contour.pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]), faces: contour.faces };
 }
 
