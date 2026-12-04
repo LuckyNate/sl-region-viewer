@@ -39,7 +39,11 @@ export function createStage({ canvas, meta }) {
   scene.add(world);
 
   const horizon = new THREE.Color(env.skyHorizon);
-  scene.fog = new THREE.FogExp2(horizon, env.fogDensity);
+  // Fog is what hides the edge of the world. It starts half a region away and is
+  // total at one and a half, so the far ground fades into the sky before you can
+  // see where the terrain stops. Linear rather than exponential, because the two
+  // distances are the specification and it should be the same at every angle.
+  scene.fog = new THREE.Fog(horizon, size * 0.5, size * 1.5);
 
   const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1200);
 

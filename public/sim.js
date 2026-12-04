@@ -21,9 +21,14 @@ export const JUMP_SPEED = 4.9;
 // How long the up control has to be held, in the air, before it becomes flight.
 const TAKEOFF_MS = 400;
 
-export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
-  const EDGE_MIN = 0.4;
-  const EDGE_MAX = meta.size - 0.4;
+export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds }) {
+  // The sim runs across the whole ring, not one region: you are stopped at the
+  // far side of the stand-ins, so walking over a region border is ordinary
+  // movement and the seam is nothing to the simulation.
+  const EDGE_MIN_X = bounds.minX + 0.4;
+  const EDGE_MIN_Y = bounds.minY + 0.4;
+  const EDGE_MAX_X = bounds.maxX - 0.4;
+  const EDGE_MAX_Y = bounds.maxY - 0.4;
 
   const agent = {
     pos: { x: meta.spawn.x, y: meta.spawn.y, z: 0 },
@@ -42,8 +47,12 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     grounded: true,
     // How hard the stick is pushing, so the camera knows when you are moving.
     moveMag: 0,
-    // Set for one frame when a step was stopped by the region edge.
+    // Set for one frame when a step was stopped by the edge of the ring.
     edgeHit: false,
+    // The region you are in, and a flag for one frame when it changes, so the
+    // map and the readouts can follow you across a border.
+    tile: { gx: meta.handle.gridX, gy: meta.handle.gridY },
+    tileChanged: false,
     // When the up control went down, so holding it can take you off the ground.
     upHeldAt: 0,
     // Set for one frame when a hold turned into flight, or a descent into a
@@ -64,6 +73,8 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
 
   function onEnterTile(gx, gy) {
     currentTile = { gx, gy };
+    state.tile = { gx, gy };
+    state.tileChanged = true;
     console.log(`[tile] enter ${gx},${gy}`);
   }
 
@@ -77,8 +88,9 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     const a = saved && saved.agent;
     if (!a) return false;
     if (!(Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.z))) return false;
-    agent.pos.x = a.x;
-    agent.pos.y = a.y;
+    // A journal written before the ring existed can name a position outside it.
+    agent.pos.x = clamp(a.x, EDGE_MIN_X, EDGE_MAX_X);
+    agent.pos.y = clamp(a.y, EDGE_MIN_Y, EDGE_MAX_Y);
     agent.pos.z = a.z;
     agent.yaw = Number.isFinite(a.yaw) ? a.yaw : agent.yaw;
     agent.pitch = Number.isFinite(a.pitch) ? clamp(a.pitch, PITCH_MIN, PITCH_MAX) : agent.pitch;
@@ -169,8 +181,8 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt }) {
     // The body turns to face the way it is going.
     if (mag > 0.01) agent.yaw = Math.atan2(vx, vy);
 
-    let nx = clamp(agent.pos.x + vx * dt, EDGE_MIN, EDGE_MAX);
-    let ny = clamp(agent.pos.y + vy * dt, EDGE_MIN, EDGE_MAX);
+    let nx = clamp(agent.pos.x + vx * dt, EDGE_MIN_X, EDGE_MAX_X);
+    let ny = clamp(agent.pos.y + vy * dt, EDGE_MIN_Y, EDGE_MAX_Y);
     if (nx !== agent.pos.x + vx * dt || ny !== agent.pos.y + vy * dt) state.edgeHit = true;
     agent.pos.x = nx;
     agent.pos.y = ny;

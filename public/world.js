@@ -2,40 +2,55 @@ import * as THREE from '/vendor/three.module.js';
 import { clamp } from './coords.js';
 
 // ---------------------------------------------------------------------------
-// The region: its files, its heightfield, and the ground you can see.
+// The region ring: its files, its heightfields, and the ground you can see.
 //
-// Loading, decoding and the terrain mesh all live here, so the rest of the app
-// asks for a height in metres and never touches a raw sample or a buffer.
+// The parent region is drawn in full. The eight around it are stand-ins — the
+// same terrain and water, at half resolution — so the world does not stop at a
+// hard edge when you walk to the border, and so a crossing has somewhere to go.
+// Nothing exists beyond that one ring.
+//
+// Loading, decoding and the terrain meshes all live here, so the rest of the app
+// asks for a height in metres and never touches a raw sample or a buffer. Height
+// is asked for in region coordinates across the whole ring, which is what lets
+// the simulation walk from one region into the next without knowing it happened.
 // ---------------------------------------------------------------------------
 
-// Load region.json, the raw heightfield, and whatever the host last journalled.
-export async function loadRegion({ regionPath }) {
-  const [meta, terrainBuf, saved] = await Promise.all([
-    fetch(`${regionPath}/region.json`).then((r) => {
-      if (!r.ok) throw new Error(`region.json ${r.status}`);
-      return r.json();
-    }),
-    fetch(`${regionPath}/terrain.raw`).then((r) => {
-      if (!r.ok) throw new Error(`terrain.raw ${r.status}`);
-      return r.arrayBuffer();
-    }),
-    fetch('/api/state')
-      .then((r) => (r.ok ? r.json() : { agent: null }))
-      .catch(() => ({ agent: null })),
-  ]);
+// The parent, then the eight that touch it.
+export const RING = [
+  [0, 0],
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+  [-1, -1],
+  [-1, 1],
+  [1, -1],
+  [1, 1],
+];
+
+async function loadTile({ root, gx, gy }) {
+  const dir = `${root}/${gx}-${gy}`;
+  const meta = await fetch(`${dir}/region.json`).then((r) => {
+    if (!r.ok) throw new Error(`region.json ${gx},${gy}: ${r.status}`);
+    return r.json();
+  });
+  const terrainBuf = await fetch(`${dir}/terrain.raw`).then((r) => {
+    if (!r.ok) throw new Error(`terrain.raw ${gx},${gy}: ${r.status}`);
+    return r.arrayBuffer();
+  });
 
   const T = meta.terrain;
   const heights = new Uint16Array(terrainBuf);
   const rawToMetres = (v) => T.minHeight + (v / 65535) * (T.maxHeight - T.minHeight);
 
-  // Bilinear terrain sample, in SL metres.
+  // Bilinear terrain sample, in this region's own metres.
   function heightAt(x, y) {
-    const gx = clamp(x / T.sampleSpacing, 0, T.width - 1.001);
-    const gy = clamp(y / T.sampleSpacing, 0, T.height - 1.001);
-    const x0 = Math.floor(gx);
-    const y0 = Math.floor(gy);
-    const tx = gx - x0;
-    const ty = gy - y0;
+    const gxLocal = clamp(x / T.sampleSpacing, 0, T.width - 1.001);
+    const gyLocal = clamp(y / T.sampleSpacing, 0, T.height - 1.001);
+    const x0 = Math.floor(gxLocal);
+    const y0 = Math.floor(gyLocal);
+    const tx = gxLocal - x0;
+    const ty = gyLocal - y0;
     const i = y0 * T.width + x0;
     const h00 = rawToMetres(heights[i]);
     const h10 = rawToMetres(heights[i + 1]);
@@ -44,26 +59,76 @@ export async function loadRegion({ regionPath }) {
     return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
   }
 
-  return { meta, T, heights, size: meta.size, rawToMetres, heightAt, saved };
+  return { cell: { gx, gy }, meta, T, heights, rawToMetres, heightAt, standIn: !!meta.standIn };
 }
 
-// The region as geometry: the terrain, the sea around it, and the bounds box.
-//
-// All three are written straight in Second Life coordinates — x east, y north,
-// z up — and added to the world frame, so nothing here converts anything.
-export function buildScenery({ world, region }) {
-  const { meta, T, heights, size, rawToMetres } = region;
+// The parent region and, when the files are there, the ring around it. A missing
+// neighbour is not fatal: the viewer draws and walks in the parent alone, which
+// is what it did before the ring existed.
+export async function loadRing({ root = '/regions', cells = RING } = {}) {
+  const parent = await loadTile({ root, gx: 0, gy: 0 });
+  const rest = cells.filter(([gx, gy]) => gx !== 0 || gy !== 0);
+  const neighbours = await Promise.all(
+    rest.map(([gx, gy]) =>
+      loadTile({ root, gx, gy }).catch((err) => {
+        console.warn('[region] neighbour skipped', gx, gy, err.message);
+        return null;
+      })
+    )
+  );
 
-  const terrain = buildTerrain({ world, meta, T, heights, rawToMetres });
-  const water = buildWater({ world, meta, size });
-  const bounds = buildBounds({ world, size });
+  const tiles = [parent, ...neighbours.filter(Boolean)];
+  const byCell = new Map(tiles.map((t) => [`${t.cell.gx},${t.cell.gy}`, t]));
+  const size = parent.meta.size;
+  const waterHeight = parent.meta.waterHeight;
 
-  return { terrain, water, bounds };
+  const xs = tiles.map((t) => t.cell.gx);
+  const ys = tiles.map((t) => t.cell.gy);
+  const bounds = {
+    minX: Math.min(...xs) * size,
+    minY: Math.min(...ys) * size,
+    maxX: (Math.max(...xs) + 1) * size,
+    maxY: (Math.max(...ys) + 1) * size,
+  };
+
+  // Height anywhere in the ring, from region coordinates. Past the ring there is
+  // no tile, so it answers with the sea bed rather than a hole.
+  function heightAt(x, y) {
+    const gx = Math.floor(x / size);
+    const gy = Math.floor(y / size);
+    const tile = byCell.get(`${gx},${gy}`);
+    if (!tile) return waterHeight - 0.6;
+    return tile.heightAt(x - gx * size, y - gy * size);
+  }
+
+  function tileAt(gx, gy) {
+    return byCell.get(`${gx},${gy}`) || null;
+  }
+
+  return { parent, tiles, byCell, size, waterHeight, bounds, heightAt, tileAt };
 }
 
-function buildTerrain({ world, meta, T, heights, rawToMetres }) {
-  const W = T.width;
-  const H = T.height;
+// The ring as geometry: the terrain of every tile, the sea across the whole
+// ring, and the bounds box the simulation is kept inside.
+export function buildScenery({ world, ring }) {
+  const parent = ring.parent;
+  const terrain = buildTerrain({ world, tile: parent, step: 1 });
+  const standIns = ring.tiles
+    .filter((t) => t !== parent)
+    .map((tile) => buildTerrain({ world, tile, step: 2 }));
+  const water = buildWater({ world, ring });
+  const bounds = buildBounds({ world, ring });
+
+  return { terrain, standIns, water, bounds };
+}
+
+// The parent's heightfield, vertex-coloured, and the stand-ins' the same way at
+// every second sample: at the far side of the fog the difference cannot be seen,
+// and it keeps eight extra regions from costing the frame.
+function buildTerrain({ world, tile, step }) {
+  const { cell, meta, T, heights, rawToMetres } = tile;
+  const W = Math.floor((T.width - 1) / step) + 1;
+  const H = Math.floor((T.height - 1) / step) + 1;
   const positions = new Float32Array(W * H * 3);
   const colors = new Float32Array(W * H * 3);
 
@@ -74,19 +139,24 @@ function buildTerrain({ world, meta, T, heights, rawToMetres }) {
   const tmp = new THREE.Color();
   const waterHeight = meta.waterHeight;
 
-  const at = (i, j) => rawToMetres(heights[clamp(j, 0, H - 1) * W + clamp(i, 0, W - 1)]);
+  const at = (i, j) => rawToMetres(heights[clamp(j, 0, T.height - 1) * T.width + clamp(i, 0, T.width - 1)]);
 
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
-      const h = at(i, j);
+      const si = Math.min(T.width - 1, i * step);
+      const sj = Math.min(T.height - 1, j * step);
+      const h = at(si, sj);
       const o = (j * W + i) * 3;
-      positions[o] = i * T.sampleSpacing;
-      positions[o + 1] = j * T.sampleSpacing;
+      positions[o] = si * T.sampleSpacing;
+      positions[o + 1] = sj * T.sampleSpacing;
       positions[o + 2] = h;
 
       // Slope in metres per metre, from the heightfield neighbours, so steep
       // ground can show dirt and rock the way bare terrain does.
-      const slope = Math.hypot((at(i + 1, j) - at(i - 1, j)) / 2, (at(i, j + 1) - at(i, j - 1)) / 2);
+      const slope = Math.hypot(
+        (at(si + step, sj) - at(si - step, sj)) / (2 * step),
+        (at(si, sj + step) - at(si, sj - step)) / (2 * step)
+      );
 
       if (h < waterHeight - 0.1) {
         tmp.copy(wet).lerp(sand, clamp((h - waterHeight + 4) / 4, 0, 1));
@@ -103,7 +173,7 @@ function buildTerrain({ world, meta, T, heights, rawToMetres }) {
 
       // Fine per-vertex variation, so flat lighting does not read as plastic.
       // Hash rather than a modulus, which lays out a visible diagonal lattice.
-      const n = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
+      const n = Math.sin(si * 12.9898 + sj * 78.233) * 43758.5453;
       const dither = n - Math.floor(n) - 0.5;
       tmp.offsetHSL(0, 0.015 * dither, 0.03 * dither);
 
@@ -142,7 +212,9 @@ function buildTerrain({ world, meta, T, heights, rawToMetres }) {
   // physically based shading buys no visible difference and costs a much heavier
   // fragment shader over every pixel of the screen.
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  mesh.receiveShadow = true;
+  mesh.name = `terrain ${cell.gx}-${cell.gy}`;
+  mesh.position.set(cell.gx * meta.size, cell.gy * meta.size, 0);
+  mesh.receiveShadow = step === 1;
   // Terrain does not cast: with nothing else in the scene it only produced
   // self-shadow banding on flat slopes.
   mesh.castShadow = false;
@@ -150,10 +222,16 @@ function buildTerrain({ world, meta, T, heights, rawToMetres }) {
   return mesh;
 }
 
-function buildWater({ world, meta, size }) {
+function buildWater({ world, ring }) {
+  // The sea reaches a region past the ring on every side, so looking outward ends
+  // in haze over water rather than at the edge of a plane: the fog has something
+  // to fade into everywhere you can stand.
+  const margin = ring.size;
+  const width = ring.bounds.maxX - ring.bounds.minX + margin * 2;
+  const depth = ring.bounds.maxY - ring.bounds.minY + margin * 2;
   // A plane is drawn facing its own +z, and in this frame +z is up: no rotation
   // to lay it flat, which is the conversion the frame has already done.
-  const geo = new THREE.PlaneGeometry(size * 6, size * 6, 1, 1);
+  const geo = new THREE.PlaneGeometry(width, depth, 1, 1);
   // The water covers most of the screen whenever the camera looks out to sea, so
   // its material has to be cheap per pixel; nothing is above it to cast onto it.
   const mesh = new THREE.Mesh(
@@ -165,20 +243,22 @@ function buildWater({ world, meta, size }) {
       depthWrite: false,
     })
   );
-  mesh.position.set(size / 2, size / 2, meta.waterHeight);
+  mesh.position.set(ring.bounds.minX - margin + width / 2, ring.bounds.minY - margin + depth / 2, ring.waterHeight);
   mesh.receiveShadow = false;
   world.add(mesh);
   return mesh;
 }
 
-// A faint box around the region, so the extent of the sim is visible.
-function buildBounds({ world, size }) {
+// A faint box around the ring, so the extent of the sim is visible.
+function buildBounds({ world, ring }) {
+  const width = ring.bounds.maxX - ring.bounds.minX;
+  const depth = ring.bounds.maxY - ring.bounds.minY;
   // Breadth, depth and height: x and y are the ground plane here, z is up.
   const mesh = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(size, size, 90)),
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(width, depth, 90)),
     new THREE.LineBasicMaterial({ color: '#d7f3ea', transparent: true, opacity: 0.26 })
   );
-  mesh.position.set(size / 2, size / 2, 45);
+  mesh.position.set(ring.bounds.minX + width / 2, ring.bounds.minY + depth / 2, 45);
   world.add(mesh);
   return mesh;
 }
