@@ -1,8 +1,9 @@
 # sl-region-viewer
 
 A walkable Second Life region prototype that runs in a phone browser, Android
-first, with no bundler and no dependencies. One region tile of terrain and water,
-an avatar you can walk, crouch, run or fly, local chat, a region map,
+first, with no bundler and no dependencies. A region of terrain and water with the
+stand-ins around it you can walk across, an avatar you can walk, crouch, run or fly,
+local chat, a region map,
 and a save journal that keeps your position between visits.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
@@ -16,8 +17,8 @@ npm start
 ```
 
 Then open <http://localhost:3000>. The first start downloads three.js into
-`public/vendor/` and generates `regions/0-0/` from a seed, so a fresh clone needs
-nothing but Node 18 or newer.
+`public/vendor/` and generates the parent region and the eight stand-ins around it
+from a seed, so a fresh clone needs nothing but Node 18 or newer.
 
 The app icons are cut from `assets/icon/regionview.png` by `npm run icons`, which
 needs Python 3 with Pillow; the Android workflow runs it on every build, so a
@@ -106,18 +107,23 @@ other's insides.
 
 - `server.mjs` — static host for `public/` and `regions/`, plus `POST /api/journal`
   and `GET /api/state`. No dependencies.
-- `tools/gen-region.mjs` — writes `regions/0-0/`: a 257×257 heightfield, the
-  region description, an empty prim document and the directories a real region
-  will fill later.
+- `tools/gen-region.mjs` — writes `regions/`: the parent `0-0` and the eight
+  stand-ins that touch it, each a 257×257 heightfield and a region description.
+  The whole ring is sampled and normalised together, so neighbouring regions meet
+  on the shared edge with no seam and the same water level. The parent also gets
+  an empty prim document and the directories a real region will fill later.
 - `public/main.js` — the wiring: builds the pieces below, hands each one what it
   needs, and runs one loop that steps the simulation and draws the picture. It
   holds no rules of its own.
 - `public/stage.js` — the picture: renderer and its frame budget, camera, sky
-  gradient, sun and shadow map, tone mapping.
-- `public/world.js` — the region: loading `region.json` and the heightfield, the
-  bilinear `heightAt`, and the terrain, sea and bounds meshes.
+  gradient, sun and shadow map, tone mapping, and the fog that hides the edge of
+  the world (half a region away to one and a half).
+- `public/world.js` — the ring: loading the parent and its stand-ins, the bilinear
+  `heightAt` across all of them, and the terrain, sea and bounds meshes. The
+  stand-ins are drawn at half resolution: past the fog their detail cannot be seen.
 - `public/sim.js` — the simulation: agent state, walk/run/crouch/fly speeds,
-  gravity, jumps, the region edge and the tile handoff seam. No DOM, no camera.
+  gravity, jumps, the ring's edge and the tile change that follows you across a
+  border. No DOM, no camera.
 - `public/avatar.js` — the body: the stand-in capsule, where it stands, and the
   eye heights the camera and the crouch share.
 - `public/modes.js` — the switches: crouch, run queued, fly, inventory, and the
@@ -125,8 +131,9 @@ other's insides.
 - `public/intents.js` — what a press means: the one switch that turns reported
   presses into things happening.
 - `public/hud.js` — the readouts: the map chip, the toast and the edge note.
-- `public/minimap.js` — the map: the heightfield painted once, the dot and the
-  bearing on top, the panel and its folded state.
+- `public/minimap.js` — the map: one region's heightfield painted once, the dot
+  and the bearing on top, the panel and its folded state. Crossing a border
+  repaints it with the region you walked into.
 - `public/chat.js` — local chat: the line list and the input bar.
 - `public/save.js` — the journal: agent ops, once a second and on page hide.
 - `public/quality.js` — the frame budget governor: gives up resolution and then
@@ -183,8 +190,12 @@ those numbers and nothing turns its own.
 
 - No prim ingest yet: prims are built and edited in the viewer, but nothing reads
   `objects.llsd.xml`, so the region arrives with no objects in it.
-- One region, loaded once and clamped at the edge; border crossing is stubbed at
-  `onEnterTile` / `onExitTile` for the handoff.
+- The ring is one deep. You walk from the parent into any of the eight stand-ins
+  and back as ordinary movement, but the far edge of the ring is where you stop:
+  nothing streams in beyond it. The stand-ins are terrain and water only, with no
+  prims and no textures, and building still only lands on the parent's terrain.
+- Crossing is local. It moves you and the map into the next region, but nothing
+  tells a sim — `onExitTile` / `onEnterTile` are the seam to hang that on.
 - Chat shows only your own lines, because nothing is listening to a sim.
 - Saving assumes one client. Two clients on one region share a journal with no
   ownership.
