@@ -119,13 +119,15 @@ else is asked a question or handed a job, and none of them know about each
 other's insides.
 
 - `server.mjs` — static host for `public/` and `regions/`, plus `POST /api/journal`,
-  `GET /api/state` and the region's objects file on `GET`/`PUT /api/objects`. No
+  `GET /api/state`, and `GET`/`PUT /api/objects` for the objects files. A plain
+  `GET` returns every region's documents joined together and names them in an
+  `X-Region-Cells` header; `?cell=gx-gy` reads or writes just that one. No
   dependencies.
 - `tools/gen-region.mjs` — writes `regions/`: the parent `0-0` and the eight
   stand-ins that touch it, each a 257×257 heightfield and a region description.
   The whole ring is sampled and normalised together, so neighbouring regions meet
-  on the shared edge with no seam and the same water level. The parent also gets
-  an empty prim document and the directories a real region will fill later.
+  on the shared edge with no seam and the same water level. Every region also gets
+  an empty `objects.llsd.xml` of its own, so each one fills up as you build in it.
 - `public/main.js` — the wiring: builds the pieces below, hands each one what it
   needs, and runs one loop that steps the simulation and draws the picture. It
   holds no rules of its own.
@@ -206,14 +208,16 @@ those numbers and nothing turns its own.
 
 ## Known gaps
 
-- The region's `objects.llsd.xml` is the viewer's own backup format, one LLSD
-  document per linkset: what you build is written there and read back, so a build
-  outlives the browser. It is not a simulator's dump yet — a real region's export
-  (linksets with their assets, not just shapes and positions) is its own step.
+- `regions/<gx>-<gy>/objects.llsd.xml` is the viewer's own backup format, one LLSD
+  document per linkset, one file per region: a prim belongs to the region it
+  stands in, so what you build in a neighbour stays in that neighbour's file, and
+  a build outlives the browser. It is not a simulator's dump yet — a real region's
+  export (linksets with their assets, not just shapes and positions) is its own
+  step.
 - The ring is one deep. You walk from the parent into any of the eight stand-ins
   and back as ordinary movement, but the far edge of the ring is where you stop:
-  nothing streams in beyond it. The stand-ins are terrain and water only, with no
-  prims and no textures, and building still only lands on the parent's terrain.
+  nothing streams in beyond it. The stand-ins carry no textures of their own, and
+  each region draws only its own prims; building works in any of the nine.
 - Crossing is local. It moves you and the map into the next region, but nothing
   tells a sim — `onExitTile` / `onEnterTile` are the seam to hang that on.
 - Chat shows only your own lines, because nothing is listening to a sim.
