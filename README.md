@@ -71,11 +71,15 @@ and the body comes back. There is no separate mode switch to press — SL gets
 there by zooming in too, and a phone has no scroll wheel, so the two-finger
 spread is the same gesture.
 
-The tool bar along the bottom holds **chat**, **people**, **inventory**, **map**
-and **fly**. Chat opens an input and the keyboard together and puts both away
-when you tap the world again. The map folds between a metadata chip and the
-heightfield with your position and compass bearing on it; the chip is also where
-the position, bearing, frame rate and save state are printed, so nothing is
+The tool bar along the bottom holds **build**, **chat**, **people**,
+**inventory** and **map**, and every one of them follows the same rule: a press
+turns its thing on and lights the button, the next press turns both off. The
+light is read from the thing rather than remembered, so a panel closed by any
+other door — a tap on the world, a border crossing, **Done** in the builder —
+darkens its button too. Chat opens an input and the keyboard together and puts
+both away when you tap the world again. The map folds between a metadata chip and
+the heightfield with your position and compass bearing on it; the chip is also
+where the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label.
 
 A region's contents are drawn only while you are standing in it. A prim belongs

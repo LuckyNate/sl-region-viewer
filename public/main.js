@@ -10,6 +10,7 @@ import { createSaver } from './agent/save.js';
 import { createChat } from './hud/chat.js';
 import { createMinimap } from './hud/minimap.js';
 import { createModes } from './controls/modes.js';
+import { createToolbelt } from './controls/toolbelt.js';
 import { createCrossTest } from './agent/crosstest.js';
 import { createIntents } from './controls/intents.js';
 import { createQuality } from './world/quality.js';
@@ -126,7 +127,6 @@ if (regionObjects && regionObjects.length) {
 // the page goes, so the last edit before closing is not the one that is lost.
 objects.watch(() => build.model.serialize());
 addEventListener('pagehide', () => objects.save(build.model.serialize(), { keepalive: true }));
-$('tool-build').addEventListener('click', () => build.toggle());
 
 // Scripting rides on the builder: it reads the selected prim's contents, writes
 // them back through the same model, and owns its own editor and lists.
@@ -136,33 +136,41 @@ const chat = createChat({
   input: $('chatinput'),
   bar: $('chatbar'),
   log: $('chatlog'),
-  toolButton: $('tool-chat'),
   onSay: (text) => saver.save({ type: 'chat.say', by: 'you', text }),
 });
 
 const minimap = createMinimap({
   canvas: $('map'),
   panel: $('mappanel'),
-  button: $('tool-map'),
   label: $('mapregion'),
   ring,
   agent: sim.agent,
 });
 
+const invPanel = $('invpanel');
+const peoplePanel = $('peoplepanel');
+
 const modes = createModes({
   agent: sim.agent,
   hud,
-  chat,
-  tool: {
-    chat: $('tool-chat'),
-    people: $('tool-people'),
-    inv: $('tool-inv'),
-    map: $('tool-map'),
-  },
-  invPanel: $('invpanel'),
+  invPanel,
+  peoplePanel,
   movePadEl: $('pad-move'),
   crouchEl: $('btn-down'),
 });
+
+// The tool bar is one row of switches under one rule (controls/toolbelt.js):
+// every button latches, and is lit exactly while its thing is on. The light is
+// read from the thing rather than remembered on the button, so a mode closed by
+// any other door — a tap on the world, a border crossing, the builder's own Done
+// — cannot leave a button glowing.
+const toolbelt = createToolbelt([
+  { el: $('tool-build'), on: () => build.active, flip: () => build.toggle() },
+  { el: $('tool-chat'), on: () => chat.isOpen(), flip: () => chat.toggle() },
+  { el: $('tool-people'), on: () => modes.peopleOpen, flip: () => modes.togglePeople() },
+  { el: $('tool-inv'), on: () => modes.inventoryOpen, flip: () => modes.toggleInventory() },
+  { el: $('tool-map'), on: () => minimap.open, flip: () => minimap.setOpen(!minimap.open) },
+]);
 
 // The border test drives the walk itself, so it needs the simulation, where the
 // camera is pointing, and the switches it has to leave the way it found them.
@@ -186,6 +194,9 @@ let fpsAt = performance.now();
 let fps = 0;
 // Eye height eases between standing and crouching instead of snapping.
 let eye = EYE_HEIGHT;
+// Whether the builder was open last frame, so opening it can put the sheets away
+// once rather than every frame.
+let wasBuilding = false;
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
@@ -300,6 +311,16 @@ function frame() {
   minimap.update(now);
   hud.update(now, { agent: sim.agent, fps, rig });
 
+  // The builder covers the ground the sheets stand on, so it puts them away as
+  // it opens; and the tool bar is then lit from what is actually on, so nothing
+  // is ever glowing for a panel that cannot be seen.
+  if (build.active && !wasBuilding) {
+    modes.closeSheets();
+    minimap.setOpen(false);
+  }
+  wasBuilding = build.active;
+  toolbelt.reflect();
+
   requestAnimationFrame(frame);
 }
 
@@ -326,6 +347,7 @@ window.__dbg = {
   toggleCrouch: modes.toggleCrouch,
   build,
   physics,
+  toolbelt,
 };
 
 frame();

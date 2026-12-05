@@ -11,7 +11,7 @@ import { clamp } from '../world/coords.js';
 
 const REDRAW_MS = 200;
 
-export function createMinimap({ canvas, panel, button, label, ring, agent }) {
+export function createMinimap({ canvas, panel, label, ring, agent }) {
   const ctx = canvas.getContext('2d');
   const size = ring.size;
 
@@ -112,10 +112,12 @@ export function createMinimap({ canvas, panel, button, label, ring, agent }) {
     if (open) draw();
   }
 
+  // Folding and unfolding is all this does. The button that says which it is is
+  // the toolbelt's (controls/toolbelt.js), and it reads `open` rather than
+  // remembering it, so folding the map by tapping the panel darkens it too.
   function setOpen(next) {
     open = !!next;
     panel.classList.toggle('compact', !open);
-    button?.classList.toggle('on', open);
     if (open) draw();
   }
 
@@ -127,7 +129,6 @@ export function createMinimap({ canvas, panel, button, label, ring, agent }) {
     draw();
   }
 
-  button?.addEventListener('click', () => setOpen(!open));
   // Tapping the panel folds it back to the metadata chip, and opens it again.
   panel.addEventListener('click', () => setOpen(!open));
 

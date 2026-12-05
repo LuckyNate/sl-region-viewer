@@ -449,7 +449,8 @@ body {
    Inventory: a compact panel, empty until there is a sim to hand it objects.
 --------------------------------------------------------------------------- */
 
-#invpanel {
+#invpanel,
+#peoplepanel {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -463,18 +464,21 @@ body {
   backdrop-filter: blur(8px);
 }
 
-#invpanel[hidden] {
+#invpanel[hidden],
+#peoplepanel[hidden] {
   display: none;
 }
 
-#invpanel .invhead {
+#invpanel .invhead,
+#peoplepanel .invhead {
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #cfe6ec;
 }
 
-#invpanel .invbody {
+#invpanel .invbody,
+#peoplepanel .invbody {
   margin-top: 3px;
   font-size: 11.5px;
   line-height: 1.35;
@@ -491,7 +495,8 @@ body.chat-open {
   --pad-lift: 52px;
 }
 
-body.inv-open {
+body.inv-open,
+body.people-open {
   --pad-lift: 62px;
 }
 

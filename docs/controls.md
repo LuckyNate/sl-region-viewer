@@ -1,6 +1,6 @@
 # controls — the pads, the arrows, and what a press means
 
-`public/controls/` — four modules, one job each.
+`public/controls/` — five modules, one job each.
 
 ## controls.js — the on-screen controls
 
@@ -48,10 +48,38 @@ and deflections to the builder rather than to `intents.js`, and steps the
 simulation with nothing pressed, so the avatar stands where it was left while the
 camera goes where you point it.
 
+## toolbelt.js — the row along the bottom
+
+The five buttons along the bottom edge — build, chat, people, inventory, map —
+under one rule, which is the whole reason the module exists:
+
+**The toolbelt contract**
+
+1. **Every button is a toggle.** A press turns its thing on; the next press turns
+   it off. A button that only ever does its thing once is a bug.
+2. **A button is lit exactly while its thing is on** — the `on` class, and
+   `aria-pressed` for a reader — and dark while it is off.
+3. **The light is read, never remembered.** The button asks its owner whether the
+   thing is on, after every press and once a frame. So the light cannot disagree
+   with the thing, whichever door changed it: the button itself, the keyboard, a
+   tap on the world closing chat, a border crossing closing the builder.
+4. **One press, one state.** Nothing here acts on release, so a lost finger
+   cannot leave a switch half on.
+
+Each switch is handed in as a pair — how to ask whether its thing is on, and how
+to flip it — so this file knows no more about chat, the map, the sheets or build
+mode than that each of them can be on or off. A new button is one more row in the
+list in `main.js`; there is no other way to light one.
+
+The two sheets share the one slot above the bar, so opening people closes
+inventory and the other way round, and the builder puts both away as it opens:
+a lit button never stands for a panel you cannot see.
+
 ## modes.js — the switches
 
-Crouch on and off, running queued rather than held, flying, inventory, and the
-tool bar buttons that flip them.
+Crouch on and off, running queued rather than held, flying, and the people and
+inventory sheets. It flips state and toasts what it now says; the tool bar's
+buttons belong to toolbelt.js.
 
 ## The boundary
 

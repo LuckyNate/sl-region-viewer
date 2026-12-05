@@ -25,7 +25,7 @@ main.js
   ├─ world/     loadRing, createStage, buildScenery, createQuality
   ├─ agent/     createSim, createAvatar, createCameraRig, createSaver, createCrossTest
   ├─ device/    contacts            (one reader for every mode)
-  ├─ controls/  createInput, createIntents, createModes
+  ├─ controls/  createInput, createIntents, createModes, createToolbelt
   ├─ hud/       createHud, createMinimap, createChat
   ├─ build/     createBuild (handed the store in build/store.js)
   ├─ physics/   createPhysics (the prims as blocks, and the fall)
@@ -43,10 +43,12 @@ presses into intents, let the camera or the build camera take the turn the hand
 asked for, step the physics, step the simulation, follow the agent across a
 border (map and prims), ease the eye height, draw, and update the readouts. The
 physics goes first so the body walks against this frame's prims — the boxes are
-fresh, anything physical has fallen, and then the feet are moved. The build
-camera and the walking camera never run in the same frame — building holds the
-frame while a handle is being dragged — and while building the sticks and arrows
-fly that camera, with the body stepped as if nothing were pressed.
+fresh, anything physical has fallen, and then the feet are moved. The tool bar is
+lit at the end of the frame from what is actually on, so a button can never
+outlive its panel. The build camera and the walking camera never run in the same
+frame — building holds the frame while a handle is being dragged — and while
+building the sticks and arrows fly that camera, with the body stepped as if
+nothing were pressed.
 
 ## Coordinates
 

@@ -23,4 +23,5 @@ is listening to a sim.
 ## The boundary
 
 These modules read the agent and the ring and draw; they never move anything.
-The one thing they own is their own folded state.
+The one thing they own is their own folded state — and the button that says which
+way it is folded belongs to the toolbelt ([controls](controls.md)).

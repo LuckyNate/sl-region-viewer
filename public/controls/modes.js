@@ -1,13 +1,17 @@
 // ---------------------------------------------------------------------------
-// Modes and the tool bar.
+// Modes and the sheets.
 //
 // The switches a viewer has rather than the buttons: crouched or standing, run
-// queued or not, flying or walking, which panel is up. The agent object is the
-// state — this module only flips it and keeps the buttons and the toasts honest
-// about what it now says.
+// queued or not, flying or walking, which sheet is up. The agent object is the
+// state — this module only flips it and keeps the furniture and the toasts
+// honest about what it now says.
+//
+// The tool bar's own buttons are not wired here: every button in it follows the
+// toolbelt contract (toolbelt.js), and this module is only the thing two of them
+// flip.
 // ---------------------------------------------------------------------------
 
-export function createModes({ agent, hud, chat, tool, invPanel, movePadEl, crouchEl }) {
+export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crouchEl }) {
   let runQueued = false;
 
   // Flying is switched by holding the up arrow until you leave the ground, by
@@ -18,7 +22,6 @@ export function createModes({ agent, hud, chat, tool, invPanel, movePadEl, crouc
     const changed = next !== agent.fly;
     agent.fly = next;
     agent.vy = 0;
-    tool.fly?.classList.toggle('on', next);
     // There is no crouching in the air: up there the down arrow is the descent
     // control, so switch the crouch off on the way up.
     if (next) setCrouch(false);
@@ -58,16 +61,31 @@ export function createModes({ agent, hud, chat, tool, invPanel, movePadEl, crouc
     setRun(!runQueued);
   }
 
-  // Inventory: a compact panel, empty until there is a sim to hand it objects.
-  function toggleInventory() {
-    invPanel.hidden = !invPanel.hidden;
-    document.body.classList.toggle('inv-open', !invPanel.hidden);
-    tool.inv.classList.toggle('on', !invPanel.hidden);
+  // The two sheets share the one slot above the tool bar, so opening one closes
+  // the other: drawn over each other, the one on top would hide the button that
+  // turned the other on, and two lit buttons for one visible panel is a lie.
+  function setSheet(which) {
+    invPanel.hidden = which !== 'inventory';
+    peoplePanel.hidden = which !== 'people';
+    document.body.classList.toggle('inv-open', which === 'inventory');
+    document.body.classList.toggle('people-open', which === 'people');
   }
 
-  tool.chat.addEventListener('click', () => chat.toggle());
-  tool.people.addEventListener('click', () => hud.toast('1 in region: you'));
-  tool.inv.addEventListener('click', toggleInventory);
+  function toggleInventory() {
+    setSheet(invPanel.hidden ? 'inventory' : 'none');
+  }
+
+  // People is a sheet like inventory: it is empty until there is a sim to say
+  // who else is here, and it opens and closes rather than toasting once.
+  function togglePeople() {
+    setSheet(peoplePanel.hidden ? 'people' : 'none');
+  }
+
+  // The builder covers the ground the sheets stand on, so it puts them away
+  // rather than leaving a lit button for a panel nobody can see.
+  function closeSheets() {
+    setSheet('none');
+  }
 
   return {
     toggleFly,
@@ -77,8 +95,16 @@ export function createModes({ agent, hud, chat, tool, invPanel, movePadEl, crouc
     setRun,
     toggleRun,
     toggleInventory,
+    togglePeople,
+    closeSheets,
     get runQueued() {
       return runQueued;
+    },
+    get inventoryOpen() {
+      return !invPanel.hidden;
+    },
+    get peopleOpen() {
+      return !peoplePanel.hidden;
     },
   };
 }

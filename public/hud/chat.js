@@ -9,7 +9,7 @@
 const KEEP_LINES = 4;
 const FADE_MS = 20000;
 
-export function createChat({ input, bar, log, toolButton, onSay }) {
+export function createChat({ input, bar, log, onSay }) {
   function addLine(who, text) {
     const line = document.createElement('div');
     line.className = 'line';
@@ -29,9 +29,11 @@ export function createChat({ input, bar, log, toolButton, onSay }) {
     return document.body.classList.contains('chat-open');
   }
 
+  // Opening and closing is all this does: the button that says so is the
+  // toolbelt's (controls/toolbelt.js), which reads this state rather than
+  // remembering it, so a close from any other door darkens it too.
   function setOpen(open) {
     document.body.classList.toggle('chat-open', open);
-    toolButton?.classList.toggle('on', open);
     if (open) input.focus();
     else input.blur();
   }
