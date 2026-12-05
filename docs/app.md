@@ -64,7 +64,7 @@ and nothing turns its own.
   `onEnterTile` are the seam to hang a real one on.
 - The script compiler: `script/check.js` reports syntax, never behaviour.
 - Running a script: a flag on the record, journalled like any other change.
-- The avatar: a capsule, not a mesh.
+- The avatar: the skeleton's bones, not a skinned mesh.
 
 ## Where everything is
 

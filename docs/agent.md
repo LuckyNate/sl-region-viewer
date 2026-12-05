@@ -24,9 +24,16 @@ one path whichever way you arrived.
 
 ## avatar.js — the body
 
-The stand-in capsule with a head, a chest panel and a stripe down its back, where
-it stands, and the two eye heights (standing, crouching) the camera eases
-between.
+Second Life's avatar skeleton, drawn as the bones themselves: mPelvis up through
+the chest and neck to the skull, out along the collars, shoulders, elbows and
+wrists, and down the hips, knees and ankles to feet that point the way the body
+faces. Every joint carries a knob, and the eyes are the last two bones, so a
+symmetric figure still has a front and a back.
+
+It is the rig a mesh would be skinned to, at the simulator's proportions, rather
+than a mesh: no skin is drawn over it. The group's origin is the ground under the
+feet, and it carries where the body stands and the two eye heights (standing,
+crouching) the camera eases between.
 
 ## camera.js — the walking camera
 

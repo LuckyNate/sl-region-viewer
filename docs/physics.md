@@ -16,7 +16,7 @@ generous one for a cylinder, which stops you at its rim instead of curving round
 it. A prim in a region you are not standing in is not drawn and is not there, so
 it cannot stop you from the next region over.
 
-The body is a footprint of 0.3 m — the capsule's own width — and 1.7 m tall. Two
+The body is a footprint of 0.3 m — under the skeleton's arms — and 1.7 m tall. Two
 questions come out of that:
 
 - `floorAt(x, y, feet)` — the top of the highest prim the body is over, within a

@@ -18,7 +18,7 @@ import { GRAVITY } from '../agent/sim.js';
 // round it.
 // ---------------------------------------------------------------------------
 
-// The body's own numbers, from the capsule it is drawn as.
+// The body's own numbers: the skeleton's footprint under its arms, and its crown.
 export const BODY_RADIUS = 0.3;
 export const BODY_HEIGHT = 1.7;
 // A lip lower than this is a step you walk up, not a wall you stop at.

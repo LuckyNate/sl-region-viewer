@@ -59,13 +59,13 @@ behind the avatar and orbits it, and the right stick is the only thing that move
 it — nothing on the world itself turns the view. Walking goes where the camera
 looks, and the body turns to face the way it is going. Its height follows the
 crouch, and it lifts off the ground and out of the water instead of clipping
-through. The body in front of it is a capsule with a head, a chest panel and a
-stripe down its back, so the facing reads from any angle while there is no avatar
-mesh yet.
+through. The body in front of it is Second Life's avatar skeleton drawn as bare
+bones — every joint of the rig, a knob at each one, and eyes that point the way
+you face — so it reads from any angle while there is no avatar mesh yet.
 
 Spreading two fingers walks that camera forward until it reaches your eyes, and
-there it is Second Life's mouselook: the camera sits at eye height, the capsule
-is hidden because you are inside the head, the right stick turns you instead of
+there it is Second Life's mouselook: the camera sits at eye height, the bones
+are hidden because you are inside the skull, the right stick turns you instead of
 orbiting, and the map chip says FIRST PERSON. Pinch the fingers back together
 and the body comes back. There is no separate mode switch to press — SL gets
 there by zooming in too, and a phone has no scroll wheel, so the two-finger
@@ -175,7 +175,7 @@ change to how the systems fit together updates `docs/app.md` and this file.
   offer it makes leads back to the spot the request was made from.
 - The friends sheet is empty, and there is no way to add a name to it yet: a
   friend would have to come from a sim, and there is none.
-- The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
+- The avatar is a skeleton of bones, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
 - Physics is boxes and gravity: a rotated prim is met as its world box, an avatar
   cannot push a prim, and there is no physics shape choice, friction or bounce.
