@@ -13,6 +13,7 @@ have the same name.
 | [agent](agent.md) | the body, the walking simulation, the two cameras, the journal | `public/agent/` |
 | [hud](hud.md) | map, readouts, chat | `public/hud/` |
 | [build](build.md) | build mode: the editor, the handles, the prims, the objects files | `public/build/` |
+| [physics](physics.md) | what is solid, what falls: prims as blocks, gravity | `public/physics/` |
 | [script](script.md) | the script editor and its stand-in compiler | `public/script/` |
 | [host](host.md) | the node host, the generators, the region data | `server.mjs`, `tools/`, `regions/` |
 

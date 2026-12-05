@@ -13,6 +13,10 @@ It reports `tile` (`{ gx, gy }`, the region you are in), `tileChanged` for one
 frame, `edgeHit`, `tookOff` and `landed`; `main.js` turns those into a map
 repaint and a mode change.
 
+What it walks on is handed in rather than looked up: the terrain is its floor,
+and `supportAt` / `blockedAt` let [`physics/`](physics.md) put prim tops under its
+feet and prim sides in its way without the sim ever learning what a prim is.
+
 ## avatar.js — the body
 
 The stand-in capsule with a head, a chest panel and a stripe down its back, where

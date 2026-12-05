@@ -6,7 +6,8 @@ the parent and the eight stand-ins that touch it — an avatar you can walk,
 crouch, run or fly, local chat, a region map, a build mode with its own handles,
 a script editor, and a journal that keeps your position between visits. What you
 build is written to the region's own `objects.llsd.xml`, so it outlives the
-browser.
+browser — and it is solid: you walk into it, stand on it, and a prim marked
+**Physical** falls.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
 is the one piece deliberately left out, and everything that would talk to it goes
@@ -27,6 +28,7 @@ main.js
   ├─ controls/  createInput, createIntents, createModes
   ├─ hud/       createHud, createMinimap, createChat
   ├─ build/     createBuild (handed the store in build/store.js)
+  ├─ physics/   createPhysics (the prims as blocks, and the fall)
   └─ script/    createScripting (rides on the builder)
 ```
 
@@ -38,11 +40,13 @@ the builder with them; then loop.
 
 Each frame: read the contacts the device reader has already classified, turn
 presses into intents, let the camera or the build camera take the turn the hand
-asked for, step the simulation, follow the agent across a border (map and
-prims), ease the eye height, draw, and update the readouts. The build camera and
-the walking camera never run in the same frame — building holds the frame while a
-handle is being dragged — and while building the sticks and arrows fly that
-camera, with the body stepped as if nothing were pressed.
+asked for, step the physics, step the simulation, follow the agent across a
+border (map and prims), ease the eye height, draw, and update the readouts. The
+physics goes first so the body walks against this frame's prims — the boxes are
+fresh, anything physical has fallen, and then the feet are moved. The build
+camera and the walking camera never run in the same frame — building holds the
+frame while a handle is being dragged — and while building the sticks and arrows
+fly that camera, with the body stepped as if nothing were pressed.
 
 ## Coordinates
 

@@ -518,6 +518,11 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
       hud.toast('copied');
     }
 
+    // A prim in the hand is not falling: physics.js leaves a held prim alone
+    // until the handle is let go, so dragging a physical prim does not fight
+    // with gravity for it.
+    for (const o of records) o.held = true;
+
     dragState = {
       handle,
       drag,
@@ -629,6 +634,7 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     if (!dragState) return;
     const st = dragState;
     dragState = null;
+    for (const s of st.records) s.o.held = false;
     gizmo.highlight(null);
     ui.showHint('');
 
@@ -728,6 +734,7 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
       else if (key === 'type') model.patch(o, { type: String(value) });
       else if (key === 'color') model.patch(o, { color: String(value) });
       else if (key === 'alpha') model.patch(o, { alpha: Number(value) });
+      else if (key === 'physical') model.patch(o, { physical: !!value });
       else if (key === 'shape') model.patch(o, { shape: { [axis]: Number(value) } });
       else if (key === 'pos') model.patch(o, { pos: { [axis]: Number(value) } });
       else if (key === 'rot') model.patch(o, { rot: { [axis]: Number(value) } });

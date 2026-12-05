@@ -14,6 +14,7 @@ import { createCrossTest } from './agent/crosstest.js';
 import { createIntents } from './controls/intents.js';
 import { createQuality } from './world/quality.js';
 import { createBuild } from './build/editor.js';
+import { createPhysics } from './physics/physics.js';
 import { createObjectStore } from './build/store.js';
 import { createScripting } from './script/index.js';
 
@@ -47,6 +48,11 @@ const region = ring.parent;
 const stage = createStage({ canvas, meta: region.meta });
 const scenery = buildScenery({ world: stage.world, ring });
 
+// The prims are built after the body that walks among them, so the sim is handed
+// two questions rather than the boxes themselves: what holds the feet up here,
+// and is this spot inside something. Until there is a physics module the answers
+// are "nothing" and "no", which is the terrain-only walk.
+let physics = null;
 const sim = createSim({
   meta: region.meta,
   T: region.T,
@@ -54,6 +60,8 @@ const sim = createSim({
   rawToMetres: region.rawToMetres,
   heightAt: ring.heightAt,
   bounds: ring.bounds,
+  supportAt: (x, y, feet) => (physics ? physics.floorAt(x, y, feet) : -Infinity),
+  blockedAt: (x, y, feet) => (physics ? physics.blockedAt(x, y, feet) : false),
 });
 // Resume where the journal left you, or face the low ground on a fresh arrival.
 if (!sim.restore(region.saved)) sim.faceLowGround();
@@ -100,6 +108,14 @@ const build = createBuild({
   heightAt: ring.heightAt,
   waterHeight: region.meta.waterHeight,
 });
+// The prims are solid once they are here: the boxes, the floors and the fall of
+// anything marked physical all belong to physics.js.
+physics = createPhysics({
+  model: build.model,
+  heightAt: ring.heightAt,
+  waterHeight: region.meta.waterHeight,
+});
+
 // Only the region you are in shows its prims: the ground of the others is drawn,
 // their contents wait until you are there.
 build.model.setCell(sim.state.tile);
@@ -213,6 +229,10 @@ function frame() {
     rig.zoom(pinch);
   }
 
+  // Solid before the walk: the boxes are measured and anything physical falls,
+  // so this frame's body meets this frame's picture.
+  physics.step(dt);
+
   // While the border test runs, its walk is the input: the sticks are ignored so
   // what it measures is the crossing and nothing else.
   const walked = crossTest.update(dt);
@@ -305,6 +325,7 @@ window.__dbg = {
   toggleFly: modes.toggleFly,
   toggleCrouch: modes.toggleCrouch,
   build,
+  physics,
 };
 
 frame();

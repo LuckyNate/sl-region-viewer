@@ -22,7 +22,9 @@ Records, their meshes, and the region grouping: which prim is in which region
 follows from where it stands, and only the region you are standing in is drawn.
 Nothing is unloaded, so walking back finds everything where it was. Also `pick`
 and `pointAt` for the ray, `serialize`/`restore` for history and saving, and a
-device copy in local storage.
+device copy in local storage. A record also carries `physical`: the one flag that
+changes what a prim does rather than what it looks like, read by
+[physics](physics.md).
 
 ## gestures.js — reading the hand
 
@@ -55,10 +57,12 @@ travel means the same thing on a small prim and a large one.
 ## ui.js — the furniture
 
 The tool row, the modifier row, the coordinate and snapping switches, the
-primitive palette, the property sheet and the long-press menu. It reports presses
-and prints state; it never edits a prim. It also docks everything: the world's
-box is cut short by the bands the tools sit in, so a sheet opening pushes the
-bottom of the picture up rather than covering it.
+primitive palette, the property sheet and the long-press menu. The sheet's
+**General** tab carries **Physical**, the switch that lets a prim fall; it
+reports that like any other field and the editor writes it onto the record. It
+reports presses and prints state; it never edits a prim. It also docks
+everything: the world's box is cut short by the bands the tools sit in, so a
+sheet opening pushes the bottom of the picture up rather than covering it.
 
 ## prims.js, volume.js — the shapes
 

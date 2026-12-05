@@ -2,11 +2,10 @@
 
 A walkable Second Life region prototype that runs in a phone browser, Android
 first, with no bundler and no dependencies. A region of terrain and water with the
-stand-ins around it you can walk across, an avatar you can walk, crouch, run or fly,
-local chat, a region map,
-and a save journal that keeps your position between visits. What you build goes
-into the region's own objects file, so it is still there the next time you open
-the viewer.
+stand-ins around it you can walk across, an avatar you can walk, crouch, run or
+fly, local chat, a region map, a build mode that places solid prims, and a save
+journal that keeps your position between visits. What you build goes into the
+region's own objects file, so it is still there the next time you open the viewer.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
 is the one piece deliberately left out, and everything that would talk to it goes
@@ -126,6 +125,7 @@ in [`docs/`](docs/README.md) that says what it owns and what it hands out:
 | [agent](docs/agent.md) | `public/agent/` | the body, the walking, the two cameras, the journal |
 | [hud](docs/hud.md) | `public/hud/` | the map, the readouts, chat |
 | [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the objects files |
+| [physics](docs/physics.md) | `public/physics/` | what is solid, what falls: prims as blocks, gravity |
 | [script](docs/script.md) | `public/script/` | the script editor and its stand-in compiler |
 | [host](docs/host.md) | `server.mjs`, `tools/`, `regions/` | the node host, the generators, the region data |
 
@@ -159,6 +159,10 @@ change to how the systems fit together updates `docs/app.md` and this file.
   ownership.
 - The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
+- Physics is boxes and gravity: a rotated prim is met as its world box, an avatar
+  cannot push a prim, and there is no physics shape choice, friction or bounce.
+  A prim marked **Physical** falls, rests on the ground or on another prim, and
+  stops there.
 - Scripting has no simulator behind it: "compiled" means it got past the syntax
   check, and "running" is a flag rather than an execution. Script dialogs, text
   boxes, permission requests and the debug console are specified but not built.

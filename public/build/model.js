@@ -142,6 +142,9 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
       shape: { ...defaultShape(type), ...(init.shape || {}) },
       color: init.color || '#c9d6da',
       alpha: Number.isFinite(init.alpha) ? init.alpha : 1,
+      // Physics on means the prim falls: physics.js moves it, everything else
+      // stands where it was put.
+      physical: !!init.physical,
     };
     o.mesh = createPrimMesh({ type, color: o.color, shape: o.shape });
     o.mesh.name = o.name;
@@ -189,6 +192,7 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
     if (props.quat) o.quat = props.quat.clone();
     if (props.color) o.color = props.color;
     if (Number.isFinite(props.alpha)) o.alpha = THREE.MathUtils.clamp(props.alpha, 0.05, 1);
+    if (props.physical !== undefined) o.physical = !!props.physical;
     sync(o);
   }
 
@@ -233,6 +237,7 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
       shape: { ...o.shape },
       color: o.color,
       alpha: o.alpha,
+      physical: !!o.physical,
       // A prim's contents are part of the object, the way they are in Second
       // Life: the scripts inside a prim travel with its record.
       contents: (o.contents || []).map((item) => ({ ...item })),

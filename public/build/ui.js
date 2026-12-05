@@ -331,6 +331,16 @@ export function createBuildUI(cb) {
       name.placeholder = sel.length > 1 ? 'multiple' : '';
       name.addEventListener('change', () => cb.onField({ tab: 'general', key: 'name', value: name.value }));
       field('Name', name);
+
+      // Physics is the one switch here that changes what the prim does rather
+      // than what it looks like: on, it falls; off, it stands where it was put.
+      const physical = document.createElement('input');
+      physical.type = 'checkbox';
+      physical.checked = sel.every((r) => !!r.physical);
+      physical.addEventListener('change', () =>
+        cb.onField({ tab: 'general', key: 'physical', value: physical.checked })
+      );
+      field('Physical', physical);
     } else if (currentTab === 'geometry') {
       const select = document.createElement('select');
       for (const p of PRIMS) {

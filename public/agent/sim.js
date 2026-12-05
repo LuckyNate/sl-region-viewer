@@ -21,7 +21,7 @@ export const JUMP_SPEED = 4.9;
 // How long the up control has to be held, in the air, before it becomes flight.
 const TAKEOFF_MS = 400;
 
-export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds }) {
+export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds, supportAt, blockedAt }) {
   // The sim runs across the whole ring, not one region: you are stopped at the
   // far side of the stand-ins, so walking over a region border is ordinary
   // movement and the seam is nothing to the simulation.
@@ -66,9 +66,12 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds }) {
   let currentTile = { gx: meta.handle.gridX, gy: meta.handle.gridY };
 
   // The surface you stand on: terrain, or the water's edge over deep water, so a
-  // swimmer still has a floor rather than sinking for ever.
+  // swimmer still has a floor rather than sinking for ever. Prim tops are floor
+  // too, so what you build is something you can stand on; physics.js answers for
+  // them and knows nothing about walking.
   function floorAt() {
-    return Math.max(heightAt(agent.pos.x, agent.pos.y), meta.waterHeight - 0.6);
+    const base = Math.max(heightAt(agent.pos.x, agent.pos.y), meta.waterHeight - 0.6);
+    return supportAt ? Math.max(base, supportAt(agent.pos.x, agent.pos.y, agent.pos.z)) : base;
   }
 
   function onEnterTile(gx, gy) {
@@ -184,6 +187,10 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds }) {
     let nx = clamp(agent.pos.x + vx * dt, EDGE_MIN_X, EDGE_MAX_X);
     let ny = clamp(agent.pos.y + vy * dt, EDGE_MIN_Y, EDGE_MAX_Y);
     if (nx !== agent.pos.x + vx * dt || ny !== agent.pos.y + vy * dt) state.edgeHit = true;
+    // A solid prim stops that direction and only that one, so a wall is slid
+    // along instead of sticking to.
+    if (blockedAt && blockedAt(nx, agent.pos.y, agent.pos.z)) nx = agent.pos.x;
+    if (blockedAt && blockedAt(agent.pos.x, ny, agent.pos.z)) ny = agent.pos.y;
     agent.pos.x = nx;
     agent.pos.y = ny;
 
