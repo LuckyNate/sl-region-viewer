@@ -1,10 +1,10 @@
 /* ---------------------------------------------------------------------------
    Scripting: the editor, and the two lists that open scripts.
 
-   The editor covers the whole screen and paints itself opaque, so the world, the
-   walk sticks and the tool bar are all behind it rather than half-visible around
-   it. Its own controls live at the bottom, where a thumb already is, and the
-   keyboard's inset is taken off them so nothing ends up under the keys.
+   The editor is a workspace panel: it rises from the bottom of the screen and
+   the world is cut above it, the way build mode cuts its own bands. Its own
+   controls live at the bottom of the panel, where a thumb already is, and the
+   keyboard's inset takes the panel up with it so nothing ends up under the keys.
 --------------------------------------------------------------------------- */
 
 /* --- the prim's contents sheet ------------------------------------------- */
@@ -184,17 +184,37 @@
 
 /* --- the editor ----------------------------------------------------------- */
 
+/* The editor is a workspace panel, not a page: it rises from the bottom of the
+   screen and takes a little over half of it, covering the tool bar and the pads
+   while it is open, and the world is cut above it rather than running behind it
+   (controls/dock.js, or the builder's own docking when a prim's script is opened
+   from build mode). With the soft keyboard up it shrinks to keep the code and a
+   strip of world both readable, rather than filling the page as it used to. */
 #script-editor {
   position: fixed;
-  inset: 0;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--kb, 0px) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px));
-  padding-top: env(safe-area-inset-top, 0px);
-  background: #0b1013;
+  height: clamp(240px, 58vh, calc(100vh - var(--kb, 0px) - 180px));
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  border: 1px solid rgba(160, 200, 210, 0.16);
+  border-bottom: none;
+  background: rgba(11, 16, 19, 0.97);
   color: #eaf2f5;
   font: 500 12px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* A workspace takes the bottom of the screen with it: the tool bar and the pads
+   stand where the code is now, so they go away with it rather than being drawn
+   over or lifted to the middle of the picture. */
+body.script-open #tools,
+body.script-open .pad,
+body.script-open #btns {
+  display: none;
 }
 
 #script-editor[hidden] {
@@ -277,7 +297,9 @@
 .se-main {
   position: relative;
   flex: 1 1 auto;
-  min-height: 0;
+  /* A few lines of code always stay in view: the tools and the symbol bar are
+     what a phone cannot do without, so the code gives way to them first. */
+  min-height: 92px;
   display: flex;
   background: #0d1418;
 }

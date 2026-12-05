@@ -133,6 +133,12 @@ addEventListener('pagehide', () => objects.save(build.model.serialize(), { keepa
 // them back through the same model, and owns its own editor and lists.
 createScripting({ build, hud, saver });
 
+// The script editor is a workspace rather than a strip, but it is docked by the
+// same rule: whatever sits at the bottom of the screen is taken out of the
+// world. The builder measures it too, so build mode cuts its world above it.
+const scriptEditor = $('script-editor');
+build.ui.observeSheet?.(scriptEditor);
+
 const chat = createChat({
   input: $('chatinput'),
   bar: $('chatbar'),
@@ -186,6 +192,7 @@ const dock = createDock({
     { el: $('chatbar'), open: () => chat.isOpen() },
     { el: invPanel, open: () => !invPanel.hidden },
     { el: peoplePanel, open: () => !peoplePanel.hidden },
+    { el: scriptEditor, open: () => !scriptEditor.hidden },
   ],
 });
 

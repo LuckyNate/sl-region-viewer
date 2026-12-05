@@ -21,6 +21,17 @@ the inventories rather than keeping state of its own. `language.js` is LSL as
 data: tokens, completions, indentation, and the function names the checker
 accepts.
 
+## Where it sits
+
+The editor is a workspace panel rather than a page: it rises from the bottom of
+the screen and takes a little over half of it, and the world is cut above it
+rather than running behind it — measured by `controls/dock.js` when a script is
+opened from inventory, and by the builder's own docking when it is opened from a
+prim. The tool bar and the pads stand where the code is now, so they go with the
+panel while it is open, and closing it gives all three back. With the soft
+keyboard up the panel shrinks, keeping the code and a strip of world both
+readable instead of pushing the picture off the top.
+
 ## Where scripts live
 
 - `taskinventory.js` — the scripts inside a prim, kept on the prim's own record,

@@ -93,6 +93,11 @@ builder is up, the height of the screen, the keyboard inset — and it does noth
 at all while building, where the builder measures its own two bands. One thing is
 in the band at a time: opening chat closes a sheet, opening a sheet closes chat.
 
+The script editor is docked by the same rule, with one difference: it is a
+workspace rather than a strip, so it takes the tool bar and the pads with it
+while it is open and the world is cut above the code. Opened from a prim, the
+builder's own docking measures it, so build mode cuts its world above it too.
+
 ## modes.js — the switches
 
 Crouch on and off, running queued rather than held, flying, and the people and
