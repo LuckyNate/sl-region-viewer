@@ -508,6 +508,69 @@ body {
   background: rgba(160, 200, 210, 0.14);
 }
 
+/* The yes/no card: a question that is not a setting. It covers everything
+   like the start card, so the taps under it are not the pads' or the world's,
+   and a press outside it is a no rather than a dismissal. */
+#ask {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 12, 16, 0.55);
+}
+
+#ask[hidden] {
+  display: none;
+}
+
+#ask .askbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(300px, 82vw);
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(8, 15, 19, 0.96);
+  border: 1px solid rgba(160, 200, 210, 0.22);
+  backdrop-filter: blur(10px);
+}
+
+#ask .askq {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--ink);
+}
+
+#ask .askrow {
+  display: flex;
+  gap: 8px;
+}
+
+#ask .askrow button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 9px;
+  border: 1px solid rgba(160, 200, 210, 0.18);
+  background: rgba(16, 26, 31, 0.9);
+  color: #6f8791;
+  font: 500 11px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The yes is the one that does something, so it is the lit of the two. */
+#ask .askrow button.yes {
+  color: #cdf1e6;
+  border-color: rgba(159, 211, 199, 0.45);
+  background: rgba(159, 211, 199, 0.16);
+}
+
 /* ---------------------------------------------------------------------------
    The sheets: inventory and people. They are docked in the band above the tool
    bar, the same panel as the builder's rows — same inset, same rounding, same

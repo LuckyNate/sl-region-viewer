@@ -1,6 +1,6 @@
 # hud — the map, the readouts and chat
 
-`public/hud/` — five modules.
+`public/hud/` — six modules.
 
 ## hud.js — the readouts
 
@@ -49,21 +49,38 @@ it: the panels there fade up and slip down as they go, over 140ms.
 ## location.js — where you arrive
 
 The map's long-press menu, in three groups with a line between them: **go home**
-with **send teleport offer** and **accept teleport offer**, **create landmark
-here**, then **set home here**, **start at last place** and **start at home**. It
-writes through to `agent/place.js` and reads the answer back rather than
-remembering a press, so the lit row is the one the viewer will use. Until a home
-exists the two home rows say so and are disabled rather than disappearing, so the
-menu is also the thing that tells you why you cannot go there.
+with **request teleport** and **accept teleport offer**, **create landmark here**,
+then **set home here**, **start at last place** and **start at home**. It writes
+through to `agent/place.js` and reads the answer back rather than remembering a
+press, so the lit row is the one the viewer will use. Until a home exists the two
+home rows say so and are disabled rather than disappearing, so the menu is also
+the thing that tells you why you cannot go there.
 
 **go home** is one thing here that moves you now: it asks `main.js`, which
 hands the point to `sim.teleport`, so the map, the region's prims and the camera
 follow the same path a border crossing takes. The menu does not walk you and does
 not move the agent itself.
 
-A teleport offer is between two people — one sends it and the other accepts it —
-and there is nobody else in the region, so those two rows are greyed rather than
-hidden: the menu is also where the viewer says what it cannot do.
+**request teleport** is the question and **accept teleport offer** is its answer.
+The first opens the yes/no card, because a request is put to one friend and is
+nothing until they answer; their yes is an offer, which waits in
+`agent/offers.js` ([agent](agent.md)) until the second row takes it and `main.js`
+hands the point to `sim.teleport`. While no offer is waiting the row says so and
+is disabled, so the menu is also where the viewer says what there is nothing to
+do about yet.
+
+## ask.js — a question with two answers
+
+Not every press is a switch you keep your eye on: a request for a teleport is a
+question put to one person, and it is answered before anything happens. So it is a
+card in the middle of the screen with the question on it and **no** and **yes**
+under it, and nothing is decided until one is pressed.
+
+It covers the screen the way the start card does, so while it is up the taps under
+it are not the pads' or the world's, and a press outside the card is a no, the way
+a press outside the map's menu puts that away. `ask()` answers a promise, so the
+caller waits for the answer rather than being called back in the middle of
+something else.
 
 ## landmarks.js — the landmark directory
 
@@ -87,6 +104,7 @@ hold and does nothing else with it, so the map's tap and drag are unchanged.
 
 These modules read the agent and the ring and draw; they never move anything in
 the world. The place rows record where you are, decide where the next launch
-begins, the landmark rows ask for a jump, and the moving is `sim.teleport`'s. What they do own is their own furniture: the folded state of the map,
+begins, the landmark and offer rows ask for a jump, and the moving is
+`sim.teleport`'s. What they do own is their own furniture: the folded state of the map,
 the place it is docked, and the button that says which way it is folded — and
 that button belongs to the toolbelt ([controls](controls.md)).

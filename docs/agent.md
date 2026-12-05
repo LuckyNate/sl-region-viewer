@@ -1,6 +1,6 @@
 # agent — the body, the walking, the cameras, the journal
 
-`public/agent/` — seven modules.
+`public/agent/` — eight modules.
 
 ## sim.js — the simulation
 
@@ -76,6 +76,19 @@ is the same landmark rather than a duplicate.
 
 It never moves you: it keeps the point, and `main.js` hands it to
 `sim.teleport` when you tap its row in the inventory ([hud](hud.md)).
+
+## offers.js — the teleport offer
+
+A teleport is not made by the one who asks for it: the question goes to one
+friend, their yes is what makes an offer, and the offer is what moves you when it
+is accepted. So this keeps the offer that is waiting, not the place it points at —
+a moment rather than somewhere you go back to, which is why it is in memory and
+not on the device the way a landmark is. An offer answered is an offer over:
+`take()` hands it back once and forgets it.
+
+There is one phone here and no second viewer, so the friend's side is the question
+card ([hud](hud.md)) and their place is where you were when you asked. It never
+moves you; `main.js` hands the point to `sim.teleport` when the offer is accepted.
 
 ## The build camera is not here
 

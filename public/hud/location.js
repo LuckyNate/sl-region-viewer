@@ -12,7 +12,17 @@ import { contacts } from '../device/contacts.js';
 // the press, so the menu cannot say one thing while the viewer does another.
 // ---------------------------------------------------------------------------
 
-export function createLocationControls({ place, agent, hud, onGoHome, onCreateLandmark, root = document.body }) {
+export function createLocationControls({
+  place,
+  agent,
+  hud,
+  onGoHome,
+  onCreateLandmark,
+  onRequestTeleport,
+  onAcceptTeleport,
+  offerPending,
+  root = document.body,
+}) {
   const menu = document.createElement('div');
   menu.id = 'place-menu';
   menu.hidden = true;
@@ -58,18 +68,22 @@ export function createLocationControls({ place, agent, hud, onGoHome, onCreateLa
     menu.append(
       // The rows that move you now rather than deciding where you start next.
       // There is nothing to go to until a home is marked, so it says that
-      // instead of being hidden; and a teleport offer is between two people,
-      // which there is nobody else here for, so those two are greyed rather
-      // than hidden — the menu is also the thing that says what you cannot do.
+      // instead of being hidden — the menu is also the thing that says what you
+      // cannot do.
       item(place.home ? 'go home' : 'go home — none set', {
         disabled: !place.home || !onGoHome,
         action: () => onGoHome?.(),
       }),
-      // Not a setting and not a move you can make: an offer is sent to another
-      // avatar and accepted by the one it was sent to, and neither can happen
-      // with nobody else in the region.
-      item('send teleport offer', { disabled: true }),
-      item('accept teleport offer', { disabled: true }),
+      // A request is a question put to one friend rather than a move, so this
+      // row asks it in a card and moves nothing until they answer yes.
+      item('request teleport', { action: () => onRequestTeleport?.() }),
+      // Their yes is an offer, and the offer waits here until it is accepted:
+      // the row says so rather than disappearing, so the menu also says why
+      // there is nothing to accept right now.
+      item(offerPending?.() ? 'accept teleport offer' : 'accept teleport offer — none waiting', {
+        disabled: !offerPending?.(),
+        action: () => onAcceptTeleport?.(),
+      }),
       sep(),
       // A landmark is made from where you are and kept in the inventory, so
       // this is the making and the sheet is the keeping.

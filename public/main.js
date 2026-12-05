@@ -9,7 +9,9 @@ import { createHud } from './hud/hud.js';
 import { createSaver } from './agent/save.js';
 import { createPlace } from './agent/place.js';
 import { createLandmarks } from './agent/landmarks.js';
+import { createOffers } from './agent/offers.js';
 import { createChat } from './hud/chat.js';
+import { createAsk } from './hud/ask.js';
 import { createMinimap } from './hud/minimap.js';
 import { createLocationControls } from './hud/location.js';
 import { createLandmarkDirectory } from './hud/landmarks.js';
@@ -79,6 +81,12 @@ place.start(sim.agent);
 // device, the same way the place you were last and your home are. The region it
 // is named for is asked of the ring rather than the map, because the map shows
 // one region and the ring is what knows them all.
+// A teleport offer waits only until it is answered, so it lives in memory
+// rather than on the device: a landmark is a place you go back to, an offer is
+// a moment.
+const offers = createOffers();
+const ask = createAsk();
+
 const landmarks = createLandmarks({
   nameFor: ({ x, y }) => {
     const gx = Math.floor(x / region.meta.size);
@@ -192,6 +200,22 @@ const placeControls = createLocationControls({
   onGoHome: () => {
     if (!place.home) return;
     if (sim.teleport(place.home)) hud.toast('home');
+  },
+  // A request is not a move and not a setting: it is a question put to one
+  // friend, and their yes is the offer. Both ends of that handshake are walked
+  // on this one phone, with the card standing in for the friend.
+  onRequestTeleport: async () => {
+    const yes = await ask.ask('send a teleport request to your friend?');
+    if (!yes) return;
+    offers.send(sim.agent);
+    hud.toast('teleport offer sent');
+  },
+  offerPending: () => !!offers.pending,
+  // Accepted, the offer is the jump: the spot it leads to goes to
+  // sim.teleport, so the map, the region's prims and the camera follow it.
+  onAcceptTeleport: () => {
+    const at = offers.take();
+    if (at && sim.teleport(at)) hud.toast('teleport offer');
   },
   // Made from the map and kept in the inventory, so the sheet is where it
   // shows up rather than the menu that made it.
@@ -433,6 +457,8 @@ window.__dbg = {
   toolbelt,
   place,
   placeControls,
+  offers,
+  ask,
 };
 
 frame();

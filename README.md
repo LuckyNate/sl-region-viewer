@@ -84,11 +84,11 @@ when you tap the world again. The map folds between a metadata chip and the
 heightfield with your position and compass bearing on it; the chip is also where
 the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label. Long-pressing the map opens the place settings instead of
-folding it: **go home** takes you there now, **create landmark here** saves the
-spot to your inventory, **set home here** marks it, and **start at last place** or
-**start at home** decides where the next launch opens. A teleport offer is
-between two people, and there is nobody else here, so its two rows are greyed
-rather than missing.
+folding it: **go home** takes you there now, **request teleport** asks your friend
+yes or no and their yes is a teleport offer, **accept teleport offer** takes it,
+**create landmark here** saves the spot to your inventory, **set home here** marks
+it, and **start at last place** or **start at home** decides where the next launch
+opens. The offer row says so while none is waiting, rather than disappearing.
 
 A region's contents are drawn only while you are standing in it. A prim belongs
 to the region it stands in, so walking over a border takes the region you left
@@ -135,8 +135,8 @@ in [`docs/`](docs/README.md) that says what it owns and what it hands out:
 | [device](docs/device.md) | `public/device/` | reading the hand: fingers, mice, pens — one reader for every mode |
 | [controls](docs/controls.md) | `public/controls/` | pads, arrows, pinching, the keyboard, what a press means |
 | [world](docs/world.md) | `public/world/` | the ring, the picture, and the one frame everything is measured in |
-| [agent](docs/agent.md) | `public/agent/` | the body, the walking, the two cameras, the journal |
-| [hud](docs/hud.md) | `public/hud/` | the map, the readouts, chat |
+| [agent](docs/agent.md) | `public/agent/` | the body, the walking, the two cameras, the journal, the landmarks, the teleport offer |
+| [hud](docs/hud.md) | `public/hud/` | the map, the readouts, chat, the question card |
 | [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the objects files |
 | [physics](docs/physics.md) | `public/physics/` | what is solid, what falls: prims as blocks, gravity |
 | [script](docs/script.md) | `public/script/` | the script editor and its stand-in compiler |
@@ -170,9 +170,9 @@ change to how the systems fit together updates `docs/app.md` and this file.
 - Chat shows only your own lines, because nothing is listening to a sim.
 - Saving assumes one client. Two clients on one region share a journal with no
   ownership.
-- A teleport offer is a greyed row in the map's menu rather than something you
-  can send: it is between two people, and there is nobody else in the region to
-  send it to or accept it from.
+- A teleport offer never leaves the phone: there is one viewer here and no other
+  avatar, so the friend's question card stands in for the person asked, and the
+  offer it makes leads back to the spot the request was made from.
 - The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
 - Physics is boxes and gravity: a rotated prim is met as its world box, an avatar
