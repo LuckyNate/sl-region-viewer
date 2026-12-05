@@ -18,12 +18,13 @@ const COLOR = { x: '#d7543f', y: '#57a85f', z: '#4d84d6' };
 const WHITE = '#eef4f6';
 const HOVER = '#ffd34d';
 
-// A handle is sized by the thing it edits, but only inside a band: a share of
-// what the camera can see at that distance. Without the band a bolt's gizmo
-// would be invisible and a wall's would fill the view; inside it, the handles
-// sit on the prim whatever its size.
+// A handle is sized by the thing it edits. The one guard is a floor: below a
+// fingertip's share of what the camera can see at that distance a handle is
+// invisible and cannot be caught, so a small prim seen from far away still gets
+// a grabbable gizmo. Above the floor there is no ceiling. A big prim seen close
+// gets handles that run off the glass, and that is the point: the handles sit on
+// the prim's own corners at every scale, and you work with the part that shows.
 const SCREEN_MIN = 0.13; // smallest share of the view's half height
-const SCREEN_MAX = 0.42; // largest share, so a big prim still leaves the view free
 const FIT = 1.15; // the handles reach just past the prim's own edge
 const LOCAL_MIN = 0.42; // a thin axis never flattens a handle past this
 
@@ -240,16 +241,17 @@ export function createGizmo({ scene, viewRect }) {
     return { x, y, z };
   }
 
-  // Match the working context. The handles reach as far as the selection does,
-  // within the screen band so both ends stay usable, and in local axes each one
-  // is stretched to the prim's own proportions — a long slab gets a long gizmo,
-  // a plate a flat one — rather than a sphere drawn round everything.
+  // Match the working context. The handles reach as far as the selection does —
+  // lifted only to the fingertip floor — so they stay on the prim's own edges
+  // however far in or out the camera is, and in local axes each one is stretched
+  // to the prim's own proportions — a long slab gets a long gizmo, a plate a flat
+  // one — rather than a sphere drawn round everything.
   function resize(camera, origin, box, quat, useAxes) {
     const d = camera.position.distanceTo(origin);
     const halfView = Math.max(0.05, d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     const half = halfExtents(box, origin, quat);
     const widest = Math.max(half.x, half.y, half.z);
-    const unit = THREE.MathUtils.clamp(Math.max(widest, 0.02) * FIT, halfView * SCREEN_MIN, halfView * SCREEN_MAX);
+    const unit = Math.max(Math.max(widest, 0.02) * FIT, halfView * SCREEN_MIN);
     const share = (extent) =>
       useAxes && widest > 1e-4 ? THREE.MathUtils.clamp(extent / widest, LOCAL_MIN, 1) : 1;
     const units = {

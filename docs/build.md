@@ -37,10 +37,13 @@ dead on Android.
 
 Move, rotate and scale handles sized to the working context: a handle reaches as
 far as the selection does, so a bolt gets a bolt-sized gizmo and a wall a
-wall-sized one. Two guards keep both ends usable — the handles are never drawn
-smaller than a fingertip nor larger than a good share of the view at that
-distance — so the prim's size bends the gizmo without turning it into a wall or
-letting it shrink away. In local and reference axes each handle is also stretched
+wall-sized one. There is one guard and it is a floor: the handles are never drawn
+smaller than a fingertip's share of what the camera sees at that distance, so a
+small prim seen from far off still has something to catch. There is no ceiling. A
+big prim seen close gets handles that run off the glass, and the handles stay on
+the prim's own corners instead of shrinking into a screen-sized widget floating
+round its origin — you work with the part that shows, because a build has to be
+possible at every scale. In local and reference axes each handle is also stretched
 along its own axis to the prim's proportions, so a long slab gets a long gizmo and
 a plate a flat one; in world axes the three arms stay equal, because the frame is
 not the prim's. Every handle also carries invisible hit geometry a good deal
