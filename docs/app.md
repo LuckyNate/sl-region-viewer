@@ -65,8 +65,9 @@ and nothing turns its own.
   `onEnterTile` are the seam to hang a real one on.
 - The script compiler: `script/check.js` reports syntax, never behaviour.
 - Running a script: a flag on the record, journalled like any other change.
-- The avatar: the skeleton's bones, not a skinned mesh, and its default
-  animations are joint angles worked out each frame rather than animation files.
+- The avatar: a mesh generated at startup and skinned to Second Life's rig, with
+  no avatar asset behind it — no attachments, no cloth, no hair — and default
+  animations that are joint angles worked out each frame rather than files.
 - The inventory: a tree with folders, but the only things in it are the scripts
   you carry and the landmarks you save. There are no notecards or objects to file
   yet, because nothing in the viewer makes one.

@@ -61,16 +61,16 @@ behind the avatar and orbits it, and the right stick is the only thing that move
 it — nothing on the world itself turns the view. Walking goes where the camera
 looks, and the body turns to face the way it is going. Its height follows the
 crouch, and it lifts off the ground and out of the water instead of clipping
-through. The body in front of it is Second Life's avatar skeleton drawn as bare
-bones — every joint of the rig, a knob at each one, and eyes that point the way
-you face — so it reads from any angle while there is no avatar mesh yet. It moves,
-too: the default animations — stand, walk, run, crouch and fly — are worked out on
-the bones themselves, so the walk keeps pace with the ground you cover and
-stopping straightens out of the step.
+through. The body in front of it is a mesh skinned to Second Life's own rig: shorts, a
+shirt with short sleeves, arms and legs that bend at the joints they bend at, and
+eyes that point the way you face. It moves, too: the default animations — stand,
+walk, run, crouch and fly — are worked out on the bones, so the skin follows them,
+the walk keeps pace with the ground you cover, and stopping straightens out of the
+step.
 
 Spreading two fingers walks that camera forward until it reaches your eyes, and
-there it is Second Life's mouselook: the camera sits at eye height, the bones
-are hidden because you are inside the skull, the right stick turns you instead of
+there it is Second Life's mouselook: the camera sits at eye height, the body
+is hidden because you are inside the head, the right stick turns you instead of
 orbiting, and the map chip says FIRST PERSON. Pinch the fingers back together
 and the body comes back. There is no separate mode switch to press — SL gets
 there by zooming in too, and a phone has no scroll wheel, so the two-finger
@@ -194,10 +194,11 @@ change to how the systems fit together updates `docs/app.md` and this file.
 - Inventory is a tree with folders, but the only things that go in it are scripts
   and landmarks: there are no notecards or objects to file yet, because nothing
   in the viewer makes one.
-- The avatar is a skeleton of bones, not an avatar: no mesh, no attachments and
-  no animation files. The default animations are arithmetic on the bones — stand,
-  walk, run, crouch, fly — so there are no sits, gestures or uploaded animations,
-  and nothing is skinned to the rig.
+- The avatar is a generated mesh over Second Life's rig: a body with a shirt, shorts
+  and shoes on it and nothing else. There is no avatar asset, so no attachments,
+  no cloth, no hair and no face beyond two eyes, and the default animations are
+  arithmetic on the joints — stand, walk, run, crouch, fly — so there are no sits,
+  gestures or uploaded animations.
 - Physics is boxes and gravity: a rotated prim is met as its world box, an avatar
   cannot push a prim, and there is no physics shape choice, friction or bounce.
   A prim marked **Physical** falls, rests on the ground or on another prim, and

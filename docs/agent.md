@@ -1,6 +1,6 @@
 # agent — the body, the walking, the cameras, the journal
 
-`public/agent/` — nine modules.
+`public/agent/` — ten modules.
 
 ## sim.js — the simulation
 
@@ -22,30 +22,49 @@ row apply the same shape a launch restores, and the tile it lands in is
 announced the way a walked crossing is, so the map and the region's prims follow
 one path whichever way you arrived.
 
-## avatar.js — the body
+## avatar.js — the rig
 
-Second Life's avatar skeleton, drawn as the bones themselves: mPelvis up through
-the chest and neck to the skull, out along the collars, shoulders, elbows and
-wrists, and down the hips, knees and ankles to feet that point the way the body
-faces. Every joint carries a knob, and the eyes are the last two bones, so a
-symmetric figure still has a front and a back.
+Second Life's avatar skeleton: mPelvis up through the chest and neck to the
+skull, out along the collars, shoulders, elbows and wrists, and down the hips,
+knees and ankles to feet that point the way the body faces, with the two eyes as
+the last bones. It is the simulator's rig at the simulator's proportions.
 
-It is the rig a mesh would be skinned to, at the simulator's proportions, rather
-than a mesh: no skin is drawn over it. The joints are a hierarchy — a bone hangs
-off the joint above it and carries its children with it — so turning a hip takes
-the knee, the shin and the foot along, the way the same bone in the simulator
-does. The group's origin is the ground under the feet; it carries where the body
-stands and faces, and the two eye heights (standing, crouching) the camera eases
-between.
+The joints are a hierarchy — a bone hangs off the joint above it and carries its
+children with it — so turning a hip takes the knee, the shin and the foot along,
+the way the same bone in the simulator does. The group's origin is the ground
+under the feet; it carries where the body stands and faces, and the two eye
+heights (standing, crouching) the camera eases between.
+
+Nothing is drawn here. What a vertex can be weighed against is this file; the
+surface over it is `body.js`.
+
+## body.js — the skin
+
+The mesh the rig is skinned to, generated rather than downloaded: there is no
+avatar asset, so the body is built once, at startup, in the rest pose the joints
+are made in.
+
+Limbs are tubes down a chain of cross-sections — shorts over the hips, a waist,
+a chest wider than it is deep, shoulders held out to where the arms hang, a sleeve
+that ends on the upper arm, a hem on the thigh — and the head, the hands and the
+feet are an ellipsoid, two ellipsoids and a box. A cross-section can sit between
+two joints as well as on one, which is where a hem lands. Every vertex carries up
+to four bones and how much of each moves it; the skin at a knee is part thigh and
+part shin, handing over over the part of the bone nearest the joint, so a bend is
+a bend rather than a crease. Colour is per vertex, so one material draws skin,
+shirt, shorts and shoes together.
+
+three.js deforms it on the GPU from those weights. Nothing is written back to the
+geometry while it runs: the animations turn joints, and the skin follows.
 
 ## animations.js — what the bones are doing
 
 The default set: a stand with breath and a shift of weight in it, a walk and a run
 that keep pace with the ground you cover, a squat that puts your eyes where the
 crouch says they are, and a hover with the arms out and the legs trailing. There
-are no animation files and no mesh to drive, so a clip is a handful of joint
-angles worked out each frame from the phase of a stride — the same bones SL moves,
-moved by arithmetic.
+are no animation files, so a clip is a handful of joint angles worked out each
+frame from the phase of a stride — the same bones SL moves, moved by arithmetic,
+with the skin over them following.
 
 Nothing cuts. Each clip carries a weight eased towards what the simulation is up
 to, and the pose is the sum of the clips that weigh anything, so letting go of the

@@ -100,7 +100,7 @@ export function createCameraRig({ camera, avatar, frame, agent, heightAt, waterH
         lookTarget
       );
       camera.lookAt(lookTarget);
-      // You are inside the skull; bones drawn there would fill the screen.
+      // You are inside the head; the body drawn there would fill the screen.
       avatar.visible = false;
       return;
     }
