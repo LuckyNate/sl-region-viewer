@@ -8,9 +8,11 @@ import { createInput } from './controls/input.js';
 import { createHud } from './hud/hud.js';
 import { createSaver } from './agent/save.js';
 import { createPlace } from './agent/place.js';
+import { createLandmarks } from './agent/landmarks.js';
 import { createChat } from './hud/chat.js';
 import { createMinimap } from './hud/minimap.js';
 import { createLocationControls } from './hud/location.js';
+import { createLandmarkDirectory } from './hud/landmarks.js';
 import { createModes } from './controls/modes.js';
 import { createToolbelt } from './controls/toolbelt.js';
 import { createDock } from './controls/dock.js';
@@ -72,6 +74,18 @@ const sim = createSim({
 const place = createPlace();
 if (!sim.restore(place.startPoint()) && !sim.restore(region.saved)) sim.faceLowGround();
 place.start(sim.agent);
+
+// A landmark is a spot you go back to: saved from the map and kept on the
+// device, the same way the place you were last and your home are. The region it
+// is named for is asked of the ring rather than the map, because the map shows
+// one region and the ring is what knows them all.
+const landmarks = createLandmarks({
+  nameFor: ({ x, y }) => {
+    const gx = Math.floor(x / region.meta.size);
+    const gy = Math.floor(y / region.meta.size);
+    return ring.tileAt(gx, gy)?.name || `region ${gx}-${gy}`;
+  },
+});
 
 const avatar = createAvatar({ world: stage.world });
 const input = createInput({ canvas, startEl: $('start') });
@@ -178,6 +192,23 @@ const placeControls = createLocationControls({
   onGoHome: () => {
     if (!place.home) return;
     if (sim.teleport(place.home)) hud.toast('home');
+  },
+  // Made from the map and kept in the inventory, so the sheet is where it
+  // shows up rather than the menu that made it.
+  onCreateLandmark: () => {
+    landmarks.add(sim.agent);
+    hud.toast('landmark saved');
+  },
+});
+
+// The landmarks are listed in the inventory, in a directory of their own, and a
+// tap goes there the way home does: the simulation moves, the map and the
+// region's prims follow.
+createLandmarkDirectory({
+  store: landmarks,
+  panel: $('invdirectory'),
+  onGo: (at) => {
+    if (sim.teleport(at)) hud.toast('landmark');
   },
 });
 

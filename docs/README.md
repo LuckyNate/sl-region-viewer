@@ -10,8 +10,8 @@ have the same name.
 | [device](device.md) | reading the hand: fingers, mice, pens | `public/device/` |
 | [controls](controls.md) | pads, arrows, screen furniture a phone adds | `public/controls/` |
 | [world](world.md) | the ring, the picture, the frame everything is measured in | `public/world/` |
-| [agent](agent.md) | the body, the walking simulation, the two cameras, the journal | `public/agent/` |
-| [hud](hud.md) | map, readouts, chat | `public/hud/` |
+| [agent](agent.md) | the body, the walking simulation, the two cameras, the journal, the landmarks | `public/agent/` |
+| [hud](hud.md) | map, readouts, chat, the inventory's landmark directory | `public/hud/` |
 | [build](build.md) | build mode: the editor, the handles, the prims, the objects files | `public/build/` |
 | [physics](physics.md) | what is solid, what falls: prims as blocks, gravity | `public/physics/` |
 | [script](script.md) | the script editor and its stand-in compiler | `public/script/` |

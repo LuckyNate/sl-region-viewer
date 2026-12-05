@@ -12,7 +12,7 @@ import { contacts } from '../device/contacts.js';
 // the press, so the menu cannot say one thing while the viewer does another.
 // ---------------------------------------------------------------------------
 
-export function createLocationControls({ place, agent, hud, onGoHome, root = document.body }) {
+export function createLocationControls({ place, agent, hud, onGoHome, onCreateLandmark, root = document.body }) {
   const menu = document.createElement('div');
   menu.id = 'place-menu';
   menu.hidden = true;
@@ -37,23 +37,47 @@ export function createLocationControls({ place, agent, hud, onGoHome, root = doc
     }
     b.addEventListener('click', () => {
       close();
-      action();
+      action?.();
     });
     return b;
   }
 
-  // Rebuilt on every open rather than kept in step: four rows are cheaper to
+  // The rows are one list, but they are not one kind of thing: a line between
+  // the groups says which is which without a heading over them.
+  function sep() {
+    const d = document.createElement('div');
+    d.className = 'sep';
+    d.setAttribute('role', 'separator');
+    return d;
+  }
+
+  // Rebuilt on every open rather than kept in step: seven rows are cheaper to
   // draw than to synchronise.
   function paint() {
     menu.innerHTML = '';
     menu.append(
-      // The one row that moves you now rather than deciding where you start
-      // next. There is nothing to go to until a home is marked, so it says that
-      // instead of being hidden.
+      // The rows that move you now rather than deciding where you start next.
+      // There is nothing to go to until a home is marked, so it says that
+      // instead of being hidden; and a teleport offer is between two people,
+      // which there is nobody else here for, so those two are greyed rather
+      // than hidden — the menu is also the thing that says what you cannot do.
       item(place.home ? 'go home' : 'go home — none set', {
         disabled: !place.home || !onGoHome,
         action: () => onGoHome?.(),
       }),
+      // Not a setting and not a move you can make: an offer is sent to another
+      // avatar and accepted by the one it was sent to, and neither can happen
+      // with nobody else in the region.
+      item('send teleport offer', { disabled: true }),
+      item('accept teleport offer', { disabled: true }),
+      sep(),
+      // A landmark is made from where you are and kept in the inventory, so
+      // this is the making and the sheet is the keeping.
+      item('create landmark here', {
+        disabled: !onCreateLandmark,
+        action: () => onCreateLandmark?.(),
+      }),
+      sep(),
       item('set home here', {
         action: () => {
           place.setHome(agent);

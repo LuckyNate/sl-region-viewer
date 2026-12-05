@@ -59,7 +59,10 @@ async function loadTile({ root, gx, gy }) {
     return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
   }
 
-  return { cell: { gx, gy }, meta, T, heights, rawToMetres, heightAt, standIn: !!meta.standIn };
+  // A tile is named for what it is and its cell, so the map, a landmark and
+  // the readouts all say the same words for the same place.
+  const name = `${meta.standIn ? 'stand-in' : 'region'} ${gx}-${gy}`;
+  return { name, cell: { gx, gy }, meta, T, heights, rawToMetres, heightAt, standIn: !!meta.standIn };
 }
 
 // The parent region and, when the files are there, the ring around it. A missing

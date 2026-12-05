@@ -54,8 +54,7 @@ export function createMinimap({ canvas, panel, label, ring, agent, onLongPress, 
 
   function writeLabel() {
     if (!label) return;
-    const which = tile.standIn ? 'stand-in' : 'region';
-    label.textContent = `${which} ${tile.cell.gx}-${tile.cell.gy} · ${size} m`;
+    label.textContent = `${tile.name} · ${size} m`;
   }
   writeLabel();
 

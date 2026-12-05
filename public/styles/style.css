@@ -461,6 +461,10 @@ body {
   flex-direction: column;
   gap: 4px;
   width: min(220px, 74vw);
+  /* Ten rows and two lines: on a short screen the menu scrolls rather than
+     running a row off the screen where it cannot be pressed. */
+  max-height: min(420px, 92vh);
+  overflow-y: auto;
   padding: 8px;
   border-radius: 14px;
   background: rgba(8, 15, 19, 0.94);
@@ -495,6 +499,13 @@ body {
 #place-menu button:disabled {
   color: #6f8791;
   border-color: rgba(160, 200, 210, 0.1);
+}
+
+/* A line between the groups of rows: they are one list, but not one kind. */
+#place-menu .sep {
+  height: 1px;
+  margin: 1px 4px;
+  background: rgba(160, 200, 210, 0.14);
 }
 
 /* ---------------------------------------------------------------------------
@@ -544,6 +555,36 @@ body {
   margin-top: 3px;
   font-size: 11.5px;
   line-height: 1.35;
+  color: var(--dim);
+}
+
+/* The landmarks are a directory of their own inside inventory: the sheet's head
+   is inventory's, and these are the rows beneath it, one per landmark. */
+#invdirectory .invdir {
+  margin: 1px 0 2px;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9fb8c2;
+}
+
+#invdirectory button {
+  display: block;
+  width: 100%;
+  padding: 7px 0;
+  border: 0;
+  border-top: 1px solid rgba(160, 200, 210, 0.1);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 11.5px/1.35 ui-sans-serif, system-ui, sans-serif;
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#invdirectory .invnone {
+  margin-top: 2px;
   color: var(--dim);
 }
 

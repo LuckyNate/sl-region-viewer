@@ -6,7 +6,9 @@
 
 `loadRing({ root })` reads the parent region and the eight stand-ins that touch
 it, and returns them with one bilinear `heightAt` across all nine and the bounds
-of the ring. `buildScenery({ world, ring })` builds the terrain, sea and bounds
+of the ring. Each tile carries the name the viewer prints for it — `region 0-0`,
+`stand-in 1-0` — so the map, a landmark and the readouts say the same words for
+the same place. `buildScenery({ world, ring })` builds the terrain, sea and bounds
 meshes; the stand-ins are drawn at half resolution, because past the fog their
 detail cannot be seen.
 

@@ -1,6 +1,6 @@
 # agent — the body, the walking, the cameras, the journal
 
-`public/agent/` — six modules.
+`public/agent/` — seven modules.
 
 ## sim.js — the simulation
 
@@ -17,10 +17,10 @@ What it walks on is handed in rather than looked up: the terrain is its floor,
 and `supportAt` / `blockedAt` let [`physics/`](physics.md) put prim tops under its
 feet and prim sides in its way without the sim ever learning what a prim is.
 
-`teleport(point)` is the one jump in it: the map's **go home** applies the same
-shape a launch restores, and the tile it lands in is announced the way a walked
-crossing is, so the map and the region's prims follow one path whichever way you
-arrived.
+`teleport(point)` is the one jump in it: the map's **go home** and a landmark's
+row apply the same shape a launch restores, and the tile it lands in is
+announced the way a walked crossing is, so the map and the region's prims follow
+one path whichever way you arrived.
 
 ## avatar.js — the body
 
@@ -64,6 +64,18 @@ The point is handed back in the shape the simulation already restores the
 journal in, so where you arrive is one code path whichever of the two kept it.
 This module never moves the agent; it answers before the first frame and takes
 note of where it is handed afterwards.
+
+## landmarks.js — the landmarks
+
+A landmark is a spot you go back to: made from the map and kept on the device
+afterwards, the same way your home and the place you were last are, so it
+survives a reload. It is named for the region and the spot — the region is
+handed in by `main.js`, because the ring is not this module's to read — so two
+landmarks in one region are still told apart, and a second one at the same spot
+is the same landmark rather than a duplicate.
+
+It never moves you: it keeps the point, and `main.js` hands it to
+`sim.teleport` when you tap its row in the inventory ([hud](hud.md)).
 
 ## The build camera is not here
 

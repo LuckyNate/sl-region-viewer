@@ -84,8 +84,11 @@ when you tap the world again. The map folds between a metadata chip and the
 heightfield with your position and compass bearing on it; the chip is also where
 the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label. Long-pressing the map opens the place settings instead of
-folding it: **go home** takes you there now, **set home here** marks it, and
-**start at last place** or **start at home** decides where the next launch opens.
+folding it: **go home** takes you there now, **create landmark here** saves the
+spot to your inventory, **set home here** marks it, and **start at last place** or
+**start at home** decides where the next launch opens. A teleport offer is
+between two people, and there is nobody else here, so its two rows are greyed
+rather than missing.
 
 A region's contents are drawn only while you are standing in it. A prim belongs
 to the region it stands in, so walking over a border takes the region you left
@@ -101,7 +104,8 @@ stops the run and puts you back. It leaves you where you started.
 ## Scripting
 
 Build mode's **Scripts** button opens the contents of the selected prim, and
-**inventory** lists the scripts you carry. Either opens the same editor: tabs for
+**inventory** lists the scripts you carry. It is also where your landmarks are
+kept, in a directory of their own: tap one to go there. Either opens the same editor: tabs for
 the scripts that are open, colouring from `public/script/language.js`, a symbol
 bar for the characters a phone keyboard hides, Run/Stop and Reset for object
 scripts, and a compiler output list where tapping an error puts the caret on it.
@@ -166,6 +170,9 @@ change to how the systems fit together updates `docs/app.md` and this file.
 - Chat shows only your own lines, because nothing is listening to a sim.
 - Saving assumes one client. Two clients on one region share a journal with no
   ownership.
+- A teleport offer is a greyed row in the map's menu rather than something you
+  can send: it is between two people, and there is nobody else in the region to
+  send it to or accept it from.
 - The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
 - Physics is boxes and gravity: a rotated prim is met as its world box, an avatar
