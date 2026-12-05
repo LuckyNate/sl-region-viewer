@@ -62,7 +62,9 @@ primitive palette, the property sheet and the long-press menu. The sheet's
 reports that like any other field and the editor writes it onto the record. It
 reports presses and prints state; it never edits a prim. It also docks
 everything: the world's box is cut short by the bands the tools sit in, so a
-sheet opening pushes the bottom of the picture up rather than covering it.
+sheet opening pushes the bottom of the picture up rather than covering it. The
+viewer's own band above the tool bar works the same way, from
+`controls/dock.js`.
 
 ## prims.js, volume.js — the shapes
 

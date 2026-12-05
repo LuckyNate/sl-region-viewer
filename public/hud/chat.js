@@ -9,7 +9,7 @@
 const KEEP_LINES = 4;
 const FADE_MS = 20000;
 
-export function createChat({ input, bar, log, onSay }) {
+export function createChat({ input, bar, log, onSay, onOpen }) {
   function addLine(who, text) {
     const line = document.createElement('div');
     line.className = 'line';
@@ -34,6 +34,9 @@ export function createChat({ input, bar, log, onSay }) {
   // remembering it, so a close from any other door darkens it too.
   function setOpen(open) {
     document.body.classList.toggle('chat-open', open);
+    // Chat and the sheets share one band above the tool bar, so opening this
+    // one puts the other away rather than stacking on it.
+    if (open) onOpen?.();
     if (open) input.focus();
     else input.blur();
   }

@@ -11,7 +11,7 @@
 // flip.
 // ---------------------------------------------------------------------------
 
-export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crouchEl }) {
+export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crouchEl, closeChat }) {
   let runQueued = false;
 
   // Flying is switched by holding the up arrow until you leave the ground, by
@@ -61,10 +61,12 @@ export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crou
     setRun(!runQueued);
   }
 
-  // The two sheets share the one slot above the tool bar, so opening one closes
+  // The two sheets share the one band above the tool bar, so opening one closes
   // the other: drawn over each other, the one on top would hide the button that
   // turned the other on, and two lit buttons for one visible panel is a lie.
   function setSheet(which) {
+    // One thing in the band at a time: opening a sheet puts chat away.
+    if (which !== 'none') closeChat?.();
     invPanel.hidden = which !== 'inventory';
     peoplePanel.hidden = which !== 'people';
     document.body.classList.toggle('inv-open', which === 'inventory');

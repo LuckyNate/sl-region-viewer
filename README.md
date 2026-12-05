@@ -76,10 +76,13 @@ The tool bar along the bottom holds **build**, **chat**, **people**,
 turns its thing on and lights the button, the next press turns both off. The
 light is read from the thing rather than remembered, so a panel closed by any
 other door — a tap on the world, a border crossing, **Done** in the builder —
-darkens its button too. Chat opens an input and the keyboard together and puts
-both away when you tap the world again. The map folds between a metadata chip and
-the heightfield with your position and compass bearing on it; the chip is also
-where the position, bearing, frame rate and save state are printed, so nothing is
+darkens its button too. Chat and the people and inventory sheets dock in a band
+of their own above the tool bar, so opening one makes the world shorter instead
+of covering the bottom of it, the way build mode's rows do; one thing is in the
+band at a time. Chat opens an input and the keyboard together and puts both away
+when you tap the world again. The map folds between a metadata chip and the
+heightfield with your position and compass bearing on it; the chip is also where
+the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label.
 
 A region's contents are drawn only while you are standing in it. A prim belongs

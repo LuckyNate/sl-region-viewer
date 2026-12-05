@@ -11,6 +11,7 @@ import { createChat } from './hud/chat.js';
 import { createMinimap } from './hud/minimap.js';
 import { createModes } from './controls/modes.js';
 import { createToolbelt } from './controls/toolbelt.js';
+import { createDock } from './controls/dock.js';
 import { createCrossTest } from './agent/crosstest.js';
 import { createIntents } from './controls/intents.js';
 import { createQuality } from './world/quality.js';
@@ -137,6 +138,8 @@ const chat = createChat({
   bar: $('chatbar'),
   log: $('chatlog'),
   onSay: (text) => saver.save({ type: 'chat.say', by: 'you', text }),
+  // Chat takes the band above the tool bar; a sheet that was in it goes away.
+  onOpen: () => modes.closeSheets(),
 });
 
 const minimap = createMinimap({
@@ -157,6 +160,8 @@ const modes = createModes({
   peoplePanel,
   movePadEl: $('pad-move'),
   crouchEl: $('btn-down'),
+  // And a sheet opening puts chat away, the same way round.
+  closeChat: () => chat.setOpen(false),
 });
 
 // The tool bar is one row of switches under one rule (controls/toolbelt.js):
@@ -171,6 +176,18 @@ const toolbelt = createToolbelt([
   { el: $('tool-inv'), on: () => modes.inventoryOpen, flip: () => modes.toggleInventory() },
   { el: $('tool-map'), on: () => minimap.open, flip: () => minimap.setOpen(!minimap.open) },
 ]);
+
+// The band above the tool bar: chat and the sheets are docked there, and the
+// world's box is cut above them rather than running under them, the way build
+// mode cuts its own bands. Close the last one and the world gets its edge back.
+const dock = createDock({
+  tools: $('tools'),
+  pieces: [
+    { el: $('chatbar'), open: () => chat.isOpen() },
+    { el: invPanel, open: () => !invPanel.hidden },
+    { el: peoplePanel, open: () => !peoplePanel.hidden },
+  ],
+});
 
 // The border test drives the walk itself, so it needs the simulation, where the
 // camera is pointing, and the switches it has to leave the way it found them.
@@ -316,9 +333,11 @@ function frame() {
   // is ever glowing for a panel that cannot be seen.
   if (build.active && !wasBuilding) {
     modes.closeSheets();
+    chat.setOpen(false);
     minimap.setOpen(false);
   }
   wasBuilding = build.active;
+  dock.sync();
   toolbelt.reflect();
 
   requestAnimationFrame(frame);

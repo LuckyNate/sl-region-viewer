@@ -26,7 +26,7 @@
   /* The bottom band belongs to the viewer's tools, the way a desktop viewer
      docks its buttons along the bottom edge: the utility bar owns the very
      bottom, and the pads sit above it. --pad-lift raises them by the height of
-     the chat input, but only while that input is open. */
+     whatever is docked above the bar, but only while something is open there. */
   --bar: 52px;
   --pad-lift: 0px;
 
@@ -440,21 +440,23 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Inventory: a compact panel, empty until there is a sim to hand it objects.
+   The sheets: inventory and people. They are docked in the band above the tool
+   bar, the same panel as the builder's rows — same inset, same rounding, same
+   background — so the bottom of the screen reads as one stack rather than as a
+   bar with things floating over it.
 --------------------------------------------------------------------------- */
 
 #invpanel,
 #peoplepanel {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 8px;
+  right: 8px;
   bottom: calc(var(--bar) + 8px + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
   z-index: 3;
-  width: min(82vw, 320px);
-  padding: 9px 12px;
-  border-radius: 14px;
-  background: rgba(8, 15, 19, 0.8);
-  border: 1px solid rgba(160, 200, 210, 0.2);
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(8, 15, 19, 0.76);
+  border: 1px solid rgba(160, 200, 210, 0.16);
   backdrop-filter: blur(8px);
 }
 
@@ -482,7 +484,9 @@ body {
 /* ---------------------------------------------------------------------------
    Chat is one button, not a permanent strip: CHAT in the tool bar opens a small
    input and the keyboard together, the game chat shows as a compact stack of
-   lines that fade on their own, and closing it gives the screen back.
+   lines that fade on their own, and closing it gives the screen back. The bar
+   itself is docked in the same band as the sheets — the world ends above it
+   (controls/dock.js) instead of running under it.
 --------------------------------------------------------------------------- */
 
 body.chat-open {
@@ -496,14 +500,17 @@ body.people-open {
 
 #chatbar {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: 8px;
+  right: 8px;
   bottom: calc(var(--bar) + 8px + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
   z-index: 3;
   display: none;
   gap: 6px;
-  max-width: 360px;
-  margin: 0 auto;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(8, 15, 19, 0.76);
+  border: 1px solid rgba(160, 200, 210, 0.16);
+  backdrop-filter: blur(8px);
 }
 
 body.chat-open #chatbar {
@@ -514,8 +521,8 @@ body.chat-open #chatbar {
   flex: 1 1 auto;
   min-width: 0;
   height: 38px;
-  padding: 0 14px;
-  border-radius: 999px;
+  padding: 0 12px;
+  border-radius: 9px;
   border: 1px solid rgba(170, 210, 220, 0.24);
   background: rgba(8, 15, 19, 0.76);
   color: var(--ink);
@@ -540,7 +547,7 @@ body.chat-open #chatbar {
   flex: 0 0 auto;
   height: 38px;
   padding: 0 13px;
-  border-radius: 999px;
+  border-radius: 9px;
   border: 1px solid rgba(170, 210, 220, 0.26);
   background: rgba(8, 15, 19, 0.62);
   color: var(--ink);

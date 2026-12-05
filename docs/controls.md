@@ -1,6 +1,6 @@
 # controls — the pads, the arrows, and what a press means
 
-`public/controls/` — five modules, one job each.
+`public/controls/` — six modules, one job each.
 
 ## controls.js — the on-screen controls
 
@@ -76,9 +76,22 @@ to flip it — so this file knows no more about chat, the map, the sheets or bui
 mode than that each of them can be on or off. A new button is one more row in the
 list in `main.js`; there is no other way to light one.
 
-The two sheets share the one slot above the bar, so opening people closes
+The two sheets share the one band above the bar, so opening people closes
 inventory and the other way round, and the builder puts both away as it opens:
 a lit button never stands for a panel you cannot see.
+
+## dock.js — the band
+
+Chat and the two sheets dock above the tool bar in one band, the way build mode
+docks its rows: while something is open in it the world's box ends at the top of
+the band (`--world-bottom`, which style.css cuts `#view` by) and the pads stand
+on that edge (`--pad-lift`). Nothing is drawn over the picture, and closing the
+last thing in the band gives the world its edge back.
+
+It measures only when the answer can have changed — what is open, whether the
+builder is up, the height of the screen, the keyboard inset — and it does nothing
+at all while building, where the builder measures its own two bands. One thing is
+in the band at a time: opening chat closes a sheet, opening a sheet closes chat.
 
 ## modes.js — the switches
 

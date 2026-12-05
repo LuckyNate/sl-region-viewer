@@ -22,7 +22,9 @@ not.
 ## chat.js — local chat
 
 The line list and the input bar. Chat shows only your own lines, because nothing
-is listening to a sim.
+is listening to a sim. The bar is docked in the band above the tool bar
+([controls](controls.md)), so opening it makes the world shorter rather than
+covering the bottom of it.
 
 ## The boundary
 
