@@ -13,7 +13,11 @@ printed here.
 
 One region's heightfield painted once, with your dot and compass bearing on top.
 It folds between a metadata chip and the map; crossing a border repaints it with
-the region you walked into.
+the region you walked into. Folded, the chip is the same box as the map without
+the picture — same width, same padding, the readouts wrapped the same way — so
+opening the map paints the heightfield above the tag and moves nothing. A tag
+that reflowed as the map opened read as a different tag, which is why it does
+not.
 
 ## chat.js — local chat
 

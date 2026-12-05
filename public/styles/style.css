@@ -394,10 +394,12 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Closed, the panel is the same box without the picture: the tag under the map
+   keeps its width, its margin and its wrapping, so opening the map shows the
+   heightfield and moves nothing. */
 #mappanel.compact {
-  width: auto;
-  max-width: min(86vw, 320px);
-  padding: 6px 10px;
+  width: min(46vw, 180px);
+  padding: 6px;
 }
 
 #mappanel canvas {
@@ -411,6 +413,8 @@ body {
   display: none;
 }
 
+/* The tag under the map: the region, your position and the state of things. One
+   set of numbers for both states, so folding the map never restyles the text. */
 #mapcaption {
   margin-top: 4px;
   font-size: 10px;
@@ -418,16 +422,6 @@ body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--dim);
-  white-space: nowrap;
-}
-
-#mappanel.compact #mapcaption {
-  margin-top: 0;
-}
-
-/* Opened, the panel is a square map; the readouts wrap under it instead of
-   widening it out of its corner. */
-#mappanel:not(.compact) #mapcaption {
   white-space: normal;
 }
 
