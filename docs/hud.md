@@ -28,14 +28,19 @@ by how far it travelled.
 Folded, the chip is the same box as the map without the picture — same width,
 same padding, the readouts wrapped the same way — so opening the map paints the
 heightfield above the tag and moves nothing. A tag that reflowed as the map
-opened read as a different tag, which is why it does not.
+opened read as a different tag, which is why it does not. The fold itself is
+animated rather than switched: the picture closes up over 160ms and the tag rises
+with it, and a docked map slides to its new place instead of jumping there when a
+band opens or it snaps to an edge. Under a dragging hand that slide is turned
+off, so the map is exactly where the finger is.
 
 ## chat.js — local chat
 
 The line list and the input bar. Chat shows only your own lines, because nothing
 is listening to a sim. The bar is docked in the band above the tool bar
 ([controls](controls.md)), so opening it makes the world shorter rather than
-covering the bottom of it.
+covering the bottom of it, and it rises into the band rather than appearing in
+it: the panels there fade up and slip down as they go, over 140ms.
 
 ## The boundary
 

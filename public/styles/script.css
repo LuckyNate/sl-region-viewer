@@ -206,6 +206,7 @@
   background: rgba(11, 16, 19, 0.97);
   color: #eaf2f5;
   font: 500 12px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms;
 }
 
 /* A workspace takes the bottom of the screen with it: the tool bar and the pads
@@ -217,8 +218,15 @@ body.script-open #btns {
   display: none;
 }
 
+/* Put away rather than switched off: the workspace rises into place and sinks
+   back out, the way the band under it does. */
 #script-editor[hidden] {
-  display: none;
+  display: flex;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms;
 }
 
 .se-head {

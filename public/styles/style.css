@@ -392,6 +392,9 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  /* A docked map changing edge — a band opening, a snap, a rotation — slides to
+     its new place instead of jumping there. A drag turns this off inline. */
+  transition: top 160ms ease, left 160ms ease;
 }
 
 /* Closed, the panel is the same box without the picture: the tag under the map
@@ -407,10 +410,15 @@ body {
   width: 100%;
   height: auto;
   border-radius: 10px;
+  /* Folding is a fold, not a switch: the picture closes up and the tag rises
+     with it, so the chip and the map are the same object in two sizes. */
+  max-height: 168px;
+  transition: max-height 160ms ease, opacity 160ms ease;
 }
 
 #mappanel.compact canvas {
-  display: none;
+  max-height: 0;
+  opacity: 0;
 }
 
 /* The tag under the map: the region, your position and the state of things. One
@@ -458,11 +466,19 @@ body {
   background: rgba(8, 15, 19, 0.76);
   border: 1px solid rgba(160, 200, 210, 0.16);
   backdrop-filter: blur(8px);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
 }
 
+/* A sheet is put away rather than switched off, so the band has a direction: it
+   slips down and fades as it goes, and comes back up to meet the press. */
 #invpanel[hidden],
 #peoplepanel[hidden] {
-  display: none;
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
 }
 
 #invpanel .invhead,
@@ -504,17 +520,26 @@ body.people-open {
   right: 8px;
   bottom: calc(var(--bar) + 8px + var(--kb) + var(--chrome-bottom, 0px) + env(safe-area-inset-bottom, 0px));
   z-index: 3;
-  display: none;
+  display: flex;
   gap: 6px;
   padding: 4px;
   border-radius: 12px;
   background: rgba(8, 15, 19, 0.76);
   border: 1px solid rgba(160, 200, 210, 0.16);
   backdrop-filter: blur(8px);
+  /* The same arrival as the sheets, in the same band. */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: bottom 160ms ease, opacity 140ms ease, transform 140ms ease, visibility 140ms;
 }
 
 body.chat-open #chatbar {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
 }
 
 #chatbar input {
@@ -626,9 +651,10 @@ body.chrome-overlay #tools {
 
 /* Everything down here slides rather than jumps when chat, inventory or the
    keyboard changes how much room it needs. */
+/* The bar keeps its own arrival transition, so it is not listed here: this one
+   is for the furniture that only ever changes height. */
 .pad,
 #btns,
-#chatbar,
 #chatlog {
   transition: bottom 160ms ease;
 }

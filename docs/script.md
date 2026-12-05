@@ -30,7 +30,8 @@ opened from inventory, and by the builder's own docking when it is opened from a
 prim. The tool bar and the pads stand where the code is now, so they go with the
 panel while it is open, and closing it gives all three back. With the soft
 keyboard up the panel shrinks, keeping the code and a strip of world both
-readable instead of pushing the picture off the top.
+readable instead of pushing the picture off the top. It rises into place and
+sinks back out over 150ms rather than appearing, the way the band under it does.
 
 ## Where scripts live
 

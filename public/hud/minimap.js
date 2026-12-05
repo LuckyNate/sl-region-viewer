@@ -251,9 +251,12 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
 
   // The panel redraws on its own clock, so a slow device does not pay for the map
   // on every frame. A docked map also re-takes its edge here, because the world
-  // can change size under it — a chat bar opening, a rotation, the keyboard.
+  // can change size under it — a chat bar opening, a rotation, the keyboard — and
+  // because the map itself grows into a fold, which moves the edge it is on.
   function update(now) {
-    if (anchor && !drag && now - placedAt > 250) {
+    // Often enough that a folding map takes its edge with it, and rarely enough
+    // that the map costs nothing while nothing is moving.
+    if (anchor && !drag && now - placedAt > 60) {
       placedAt = now;
       apply();
     }
@@ -281,6 +284,9 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
       if (Math.hypot(dx, dy) < SLOP) return;
       drag.moved = true;
       panel.style.cursor = 'grabbing';
+      // Under the hand the map is exactly where the hand is: the slide it gets
+      // when a band moves it would only put it behind the finger.
+      panel.style.transition = 'none';
     }
     dragTo(drag.left + dx, drag.top + dy);
   });
@@ -290,6 +296,7 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
     const moved = drag.moved;
     drag = null;
     panel.style.cursor = '';
+    panel.style.transition = '';
     if (!moved) setOpen(!open);
     else dock();
   };
