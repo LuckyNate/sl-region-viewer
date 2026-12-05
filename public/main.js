@@ -238,12 +238,14 @@ createLandmarkDirectory({
 
 const invPanel = $('invpanel');
 const peoplePanel = $('peoplepanel');
+const friendsPanel = $('friendspanel');
 
 const modes = createModes({
   agent: sim.agent,
   hud,
   invPanel,
   peoplePanel,
+  friendsPanel,
   movePadEl: $('pad-move'),
   crouchEl: $('btn-down'),
   // And a sheet opening puts chat away, the same way round.
@@ -259,6 +261,7 @@ const toolbelt = createToolbelt([
   { el: $('tool-build'), on: () => build.active, flip: () => build.toggle() },
   { el: $('tool-chat'), on: () => chat.isOpen(), flip: () => chat.toggle() },
   { el: $('tool-people'), on: () => modes.peopleOpen, flip: () => modes.togglePeople() },
+  { el: $('tool-friends'), on: () => modes.friendsOpen, flip: () => modes.toggleFriends() },
   { el: $('tool-inv'), on: () => modes.inventoryOpen, flip: () => modes.toggleInventory() },
   { el: $('tool-map'), on: () => minimap.open, flip: () => minimap.setOpen(!minimap.open) },
 ]);
@@ -272,6 +275,7 @@ const dock = createDock({
     { el: $('chatbar'), open: () => chat.isOpen() },
     { el: invPanel, open: () => !invPanel.hidden },
     { el: peoplePanel, open: () => !peoplePanel.hidden },
+    { el: friendsPanel, open: () => !friendsPanel.hidden },
     { el: scriptEditor, open: () => !scriptEditor.hidden },
   ],
 });

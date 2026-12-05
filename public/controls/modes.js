@@ -11,7 +11,7 @@
 // flip.
 // ---------------------------------------------------------------------------
 
-export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crouchEl, closeChat }) {
+export function createModes({ agent, hud, invPanel, peoplePanel, friendsPanel, movePadEl, crouchEl, closeChat }) {
   let runQueued = false;
 
   // Flying is switched by holding the up arrow until you leave the ground, by
@@ -61,16 +61,18 @@ export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crou
     setRun(!runQueued);
   }
 
-  // The two sheets share the one band above the tool bar, so opening one closes
-  // the other: drawn over each other, the one on top would hide the button that
+  // The sheets share the one band above the tool bar, so opening one closes the
+  // others: drawn over each other, the one on top would hide the button that
   // turned the other on, and two lit buttons for one visible panel is a lie.
   function setSheet(which) {
     // One thing in the band at a time: opening a sheet puts chat away.
     if (which !== 'none') closeChat?.();
     invPanel.hidden = which !== 'inventory';
     peoplePanel.hidden = which !== 'people';
+    friendsPanel.hidden = which !== 'friends';
     document.body.classList.toggle('inv-open', which === 'inventory');
     document.body.classList.toggle('people-open', which === 'people');
+    document.body.classList.toggle('friends-open', which === 'friends');
   }
 
   function toggleInventory() {
@@ -81,6 +83,12 @@ export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crou
   // who else is here, and it opens and closes rather than toasting once.
   function togglePeople() {
     setSheet(peoplePanel.hidden ? 'people' : 'none');
+  }
+
+  // Friends is a sheet too: the names a teleport request can be put to, listed
+  // rather than kept on the phone, so it opens and closes like the others.
+  function toggleFriends() {
+    setSheet(friendsPanel.hidden ? 'friends' : 'none');
   }
 
   // The builder covers the ground the sheets stand on, so it puts them away
@@ -98,6 +106,7 @@ export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crou
     toggleRun,
     toggleInventory,
     togglePeople,
+    toggleFriends,
     closeSheets,
     get runQueued() {
       return runQueued;
@@ -107,6 +116,9 @@ export function createModes({ agent, hud, invPanel, peoplePanel, movePadEl, crou
     },
     get peopleOpen() {
       return !peoplePanel.hidden;
+    },
+    get friendsOpen() {
+      return !friendsPanel.hidden;
     },
   };
 }

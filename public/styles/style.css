@@ -355,7 +355,10 @@ body {
   background: transparent;
   color: var(--dim);
   font: 500 11.5px/1 ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: 0.06em;
+  /* Six labels share the bar now, so the text is sized with the screen rather
+     than run under its neighbour: 11.5px is the widest it gets. */
+  font-size: min(11.5px, 2.3vw);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -572,14 +575,15 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   The sheets: inventory and people. They are docked in the band above the tool
-   bar, the same panel as the builder's rows — same inset, same rounding, same
-   background — so the bottom of the screen reads as one stack rather than as a
-   bar with things floating over it.
+   The sheets: inventory, people and friends. They are docked in the band above
+   the tool bar, the same panel as the builder's rows — same inset, same
+   rounding, same background — so the bottom of the screen reads as one stack
+   rather than as a bar with things floating over it.
 --------------------------------------------------------------------------- */
 
 #invpanel,
-#peoplepanel {
+#peoplepanel,
+#friendspanel {
   position: fixed;
   left: 8px;
   right: 8px;
@@ -596,7 +600,8 @@ body {
 /* A sheet is put away rather than switched off, so the band has a direction: it
    slips down and fades as it goes, and comes back up to meet the press. */
 #invpanel[hidden],
-#peoplepanel[hidden] {
+#peoplepanel[hidden],
+#friendspanel[hidden] {
   display: block;
   visibility: hidden;
   opacity: 0;
@@ -606,7 +611,8 @@ body {
 }
 
 #invpanel .invhead,
-#peoplepanel .invhead {
+#peoplepanel .invhead,
+#friendspanel .invhead {
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -614,7 +620,8 @@ body {
 }
 
 #invpanel .invbody,
-#peoplepanel .invbody {
+#peoplepanel .invbody,
+#friendspanel .invbody {
   margin-top: 3px;
   font-size: 11.5px;
   line-height: 1.35;
@@ -664,7 +671,8 @@ body.chat-open {
 }
 
 body.inv-open,
-body.people-open {
+body.people-open,
+body.friends-open {
   --pad-lift: 62px;
 }
 

@@ -72,23 +72,23 @@ there by zooming in too, and a phone has no scroll wheel, so the two-finger
 spread is the same gesture.
 
 The tool bar along the bottom holds **build**, **chat**, **people**,
-**inventory** and **map**, and every one of them follows the same rule: a press
-turns its thing on and lights the button, the next press turns both off. The
-light is read from the thing rather than remembered, so a panel closed by any
-other door — a tap on the world, a border crossing, **Done** in the builder —
-darkens its button too. Chat and the people and inventory sheets dock in a band
-of their own above the tool bar, so opening one makes the world shorter instead
-of covering the bottom of it, the way build mode's rows do; one thing is in the
-band at a time. Chat opens an input and the keyboard together and puts both away
-when you tap the world again. The map folds between a metadata chip and the
-heightfield with your position and compass bearing on it; the chip is also where
-the position, bearing, frame rate and save state are printed, so nothing is
-duplicated in a corner label. Long-pressing the map opens the place settings instead of
-folding it: **go home** takes you there now, **request teleport** asks your friend
-yes or no and their yes is a teleport offer, **accept teleport offer** takes it,
-**create landmark here** saves the spot to your inventory, **set home here** marks
-it, and **start at last place** or **start at home** decides where the next launch
-opens. The offer row says so while none is waiting, rather than disappearing.
+**friends**, **inventory** and **map**, and every one of them follows the same
+rule: a press turns its thing on and lights the button, the next press turns both
+off. The light is read from the thing rather than remembered, so a panel closed by
+any other door — a tap on the world, a border crossing, **Done** in the builder —
+darkens its button too. Chat and the sheets dock in a band of their own above the
+tool bar, so opening one makes the world shorter instead of covering the bottom
+of it, the way build mode's rows do; one thing is in the band at a time. Chat
+opens an input and the keyboard together and puts both away when you tap the
+world again. The map folds between a metadata chip and the heightfield with your
+position and compass bearing on it; the chip is also where the position, bearing,
+frame rate and save state are printed, so nothing is duplicated in a corner label.
+Long-pressing the map opens the place settings instead of folding it: **go home**
+takes you there now, **request teleport** asks your friend yes or no and their yes
+is a teleport offer, **accept teleport offer** takes it, **create landmark here**
+saves the spot to your inventory, **set home here** marks it, and **start at last
+place** or **start at home** decides where the next launch opens. The offer row
+says so while none is waiting, rather than disappearing.
 
 A region's contents are drawn only while you are standing in it. A prim belongs
 to the region it stands in, so walking over a border takes the region you left
@@ -173,6 +173,8 @@ change to how the systems fit together updates `docs/app.md` and this file.
 - A teleport offer never leaves the phone: there is one viewer here and no other
   avatar, so the friend's question card stands in for the person asked, and the
   offer it makes leads back to the spot the request was made from.
+- The friends sheet is empty, and there is no way to add a name to it yet: a
+  friend would have to come from a sim, and there is none.
 - The avatar is a stand-in capsule, not an avatar: no mesh, no attachments, no
   animation, and the crouch is a small squash rather than a pose.
 - Physics is boxes and gravity: a rotated prim is met as its world box, an avatar

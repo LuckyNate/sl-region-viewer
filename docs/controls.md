@@ -55,8 +55,8 @@ may swing; none of them has its own sign.
 
 ## toolbelt.js — the row along the bottom
 
-The five buttons along the bottom edge — build, chat, people, inventory, map —
-under one rule, which is the whole reason the module exists:
+The six buttons along the bottom edge — build, chat, people, friends, inventory,
+map — under one rule, which is the whole reason the module exists:
 
 **The toolbelt contract**
 
@@ -76,13 +76,13 @@ to flip it — so this file knows no more about chat, the map, the sheets or bui
 mode than that each of them can be on or off. A new button is one more row in the
 list in `main.js`; there is no other way to light one.
 
-The two sheets share the one band above the bar, so opening people closes
-inventory and the other way round, and the builder puts both away as it opens:
+The three sheets share the one band above the bar, so opening people, friends or
+inventory closes the other two, and the builder puts them all away as it opens:
 a lit button never stands for a panel you cannot see.
 
 ## dock.js — the band
 
-Chat and the two sheets dock above the tool bar in one band, the way build mode
+Chat and the sheets dock above the tool bar in one band, the way build mode
 docks its rows: what is open in it is lifted 8px clear of the bar's rounded top
 (the same air the panels leave at their sides), so it never sits on the bar.
 While something is open in the band the world's box ends at its top edge
@@ -107,9 +107,9 @@ builder's own docking measures it, so build mode cuts its world above it too.
 
 ## modes.js — the switches
 
-Crouch on and off, running queued rather than held, flying, and the people and
-inventory sheets. It flips state and toasts what it now says; the tool bar's
-buttons belong to toolbelt.js.
+Crouch on and off, running queued rather than held, flying, and the people,
+friends and inventory sheets. It flips state and toasts what it now says; the
+tool bar's buttons belong to toolbelt.js.
 
 ## The boundary
 
