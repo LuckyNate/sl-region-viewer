@@ -60,8 +60,14 @@ export function createBuildCamera({ camera, heightAt, waterHeight }) {
   }
 
   // One finger on empty space, or the right stick.
+  //
+  // The stick turns the same way it turns behind the avatar (agent/camera.js):
+  // push right and the view swings right, push up and it lifts, at the same two
+  // rates. A hand that has learned the walking camera does not have to learn
+  // this one; only how far it may swing differs, because a builder looks at a
+  // prim from underneath as well as from above.
   function orbit(x, y, dt) {
-    if (x) state.yaw -= x * ORBIT_RATE * dt;
+    if (x) state.yaw += x * ORBIT_RATE * dt;
     if (y) state.pitch = clamp(state.pitch - y * PITCH_RATE * dt, PITCH_MIN, PITCH_MAX);
   }
 

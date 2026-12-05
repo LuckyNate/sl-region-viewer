@@ -93,6 +93,14 @@ than a sheet.
 Orbits a focus point of its own, pans, zooms, frames a selection, and never sits
 inside the hill or under the sea.
 
+Its right stick is the walking camera's right stick: push right and the view
+swings right, push up and it lifts, at the same two rates (2.6 and 1.7 rad/s), so
+a hand that has learned one camera has learned them all. What it may swing
+through is wider — about −77° to +81° instead of the walking camera's −26° to
++66° — because a builder looks at a prim from underneath as well as from above.
+The range is the mode's business; the direction the stick turns is not, and there
+is one sign for it everywhere.
+
 It also flies. The left stick moves the focus point along the camera's own
 heading — forward is whatever you are looking at, with its tilt taken out — and
 the right stick swings round that same point, so the picture slides rather than

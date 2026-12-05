@@ -48,6 +48,11 @@ and deflections to the builder rather than to `intents.js`, and steps the
 simulation with nothing pressed, so the avatar stands where it was left while the
 camera goes where you point it.
 
+The right stick means one thing in every mode: right turns the view right, up
+lifts it, at the same rates, whichever camera it is driving — behind the avatar,
+at your eyes, or orbiting the build. Each camera has its own limits on how far it
+may swing; none of them has its own sign.
+
 ## toolbelt.js — the row along the bottom
 
 The five buttons along the bottom edge — build, chat, people, inventory, map —
