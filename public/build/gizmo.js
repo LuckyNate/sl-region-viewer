@@ -4,10 +4,11 @@ import { AXIS } from './model.js';
 // ---------------------------------------------------------------------------
 // The handles.
 //
-// Three gizmos — move, rotate, scale — drawn in SL axes and drawn at a constant
-// size on screen, because a handle you cannot see is a handle you cannot use.
-// Handles are hit-tested against generous invisible geometry: the visible arrow is
-// thin, the thing your finger has to find is not.
+// Three gizmos — move, rotate, scale — drawn in SL axes and sized to the thing
+// they edit, but never smaller than a fingertip on the glass, because a handle you
+// cannot see is a handle you cannot use. Handles are hit-tested against generous
+// invisible geometry: the visible arrow is thin, the thing your finger has to find
+// is not.
 //
 // The drag maths lives here too, so that a transform is a few vectors and an
 // angle rather than a subject the editor has to be an expert in.
@@ -16,10 +17,20 @@ import { AXIS } from './model.js';
 const COLOR = { x: '#d7543f', y: '#57a85f', z: '#4d84d6' };
 const WHITE = '#eef4f6';
 const HOVER = '#ffd34d';
-const SCREEN_SIZE = 0.36; // fraction of the view's half height
+
+// A handle is sized by the thing it edits, but only inside a band: a share of
+// what the camera can see at that distance. Without the band a bolt's gizmo
+// would be invisible and a wall's would fill the view; inside it, the handles
+// sit on the prim whatever its size.
+const SCREEN_MIN = 0.13; // smallest share of the view's half height
+const SCREEN_MAX = 0.42; // largest share, so a big prim still leaves the view free
+const FIT = 1.15; // the handles reach just past the prim's own edge
+const LOCAL_MIN = 0.42; // a thin axis never flattens a handle past this
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
+const _corner = new THREE.Vector3();
+const _inv = new THREE.Quaternion();
 const _camDir = new THREE.Vector3();
 
 function mat(color, opts = {}) {
@@ -206,13 +217,50 @@ export function createGizmo({ scene, viewRect }) {
     group.visible = visible;
   }
 
-  // Constant screen size: the handle is a fraction of what the camera can see at
-  // that distance, so a prim across the region is as easy to grab as a near one.
-  function resize(camera, origin) {
+  // How far the working context reaches along each of the gizmo's own axes. The
+  // box is the selection's, in world axes; turning its corners into the gizmo's
+  // frame gives the prim's own half extents when the frame is the prim's, and
+  // the world-aligned ones when it is not.
+  function halfExtents(box, origin, quat) {
+    if (!box) return { x: 0, y: 0, z: 0 };
+    _inv.copy(quat).invert();
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    for (let i = 0; i < 8; i++) {
+      _corner
+        .set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)
+        .sub(origin)
+        .applyQuaternion(_inv);
+      x = Math.max(x, Math.abs(_corner.x));
+      // The handles' y runs along the frame's -z, its z along the frame's +y.
+      y = Math.max(y, Math.abs(_corner.z));
+      z = Math.max(z, Math.abs(_corner.y));
+    }
+    return { x, y, z };
+  }
+
+  // Match the working context. The handles reach as far as the selection does,
+  // within the screen band so both ends stay usable, and in local axes each one
+  // is stretched to the prim's own proportions — a long slab gets a long gizmo,
+  // a plate a flat one — rather than a sphere drawn round everything.
+  function resize(camera, origin, box, quat, useAxes) {
     const d = camera.position.distanceTo(origin);
-    const unit = Math.max(0.12, d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * SCREEN_SIZE);
-    group.scale.setScalar(unit);
-    return unit;
+    const halfView = Math.max(0.05, d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const half = halfExtents(box, origin, quat);
+    const widest = Math.max(half.x, half.y, half.z);
+    const unit = THREE.MathUtils.clamp(Math.max(widest, 0.02) * FIT, halfView * SCREEN_MIN, halfView * SCREEN_MAX);
+    const share = (extent) =>
+      useAxes && widest > 1e-4 ? THREE.MathUtils.clamp(extent / widest, LOCAL_MIN, 1) : 1;
+    const units = {
+      x: unit * share(half.x),
+      y: unit * share(half.y),
+      z: unit * share(half.z),
+    };
+    // Scale is in the group's own coordinates, where the y handle is drawn along
+    // -z and the z handle along +y.
+    group.scale.set(units.x, units.z, units.y);
+    return units;
   }
 
   function pick(raycaster) {
@@ -281,11 +329,28 @@ function basisFor(axis) {
   return { u, v };
 }
 
-export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen, rect }) {
+export function beginDrag({ handle, ray, camera, origin, spaceQuat, units, screen, rect }) {
   camera.getWorldDirection(_camDir);
-  const drag = { kind: handle.kind, axes: handle.axes, axis: handle.axis, origin: origin.clone(), spaceQuat: spaceQuat.clone(), unit };
+  // Each handle has its own reach now, so a drag is read against the reach of
+  // the axis it was grabbed on, not one number for all six directions.
+  const reach = {
+    x: units?.x ?? units ?? 1,
+    y: units?.y ?? units ?? 1,
+    z: units?.z ?? units ?? 1,
+  };
+  const unitOf = (...names) =>
+    names.length ? names.reduce((sum, n) => sum + (reach[n] ?? 1), 0) / names.length : (reach.x + reach.y + reach.z) / 3;
+  const drag = {
+    kind: handle.kind,
+    axes: handle.axes,
+    axis: handle.axis,
+    origin: origin.clone(),
+    spaceQuat: spaceQuat.clone(),
+    unit: unitOf(),
+  };
 
   if (handle.kind === 'axis' || handle.kind === 'face') {
+    drag.unit = unitOf(handle.axis || handle.axes[0]);
     const a = axisVector(handle.axis || handle.axes[0], spaceQuat);
     const n = new THREE.Vector3().crossVectors(a, new THREE.Vector3().crossVectors(_camDir, a));
     if (n.lengthSq() < 1e-6) n.copy(_camDir);
@@ -295,6 +360,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     drag.axisVec = a;
     if (handle.kind === 'face') drag.signs = [sideOf(origin, drag.start, a)];
   } else if (handle.kind === 'plane' || handle.kind === 'edge') {
+    drag.unit = unitOf(...handle.axes);
     const [na, nb] = handle.axes;
     const a = axisVector(na, spaceQuat);
     const b = axisVector(nb, spaceQuat);
@@ -314,6 +380,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
     drag.right.normalize();
     drag.up = new THREE.Vector3().crossVectors(drag.right, _camDir).normalize();
   } else if (handle.kind === 'ring') {
+    drag.unit = unitOf(handle.axis);
     const a = axisVector(handle.axis, spaceQuat);
     drag.axisVec = a;
     drag.plane = planeThrough(origin, a);
@@ -340,6 +407,7 @@ export function beginDrag({ handle, ray, camera, origin, spaceQuat, unit, screen
       drag.angle0 = Math.atan2(d.dot(drag.basis.v), d.dot(drag.basis.u));
     }
   } else if (handle.kind === 'corner') {
+    drag.unit = unitOf('x', 'y', 'z');
     drag.plane = planeThrough(origin, _camDir.clone());
     if (!ray.intersectPlane(drag.plane, _hit)) return null;
     drag.start = _hit.clone();

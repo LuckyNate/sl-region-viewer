@@ -74,7 +74,9 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
   cam.restore(saved.cam);
 
   let propsOpen = false;
-  let unit = 1;
+  // How far each handle reaches, in world units: set each frame from the
+  // selection's own size, so one drag reads the same against any prim.
+  let units = { x: 1, y: 1, z: 1 };
   let dragState = null;
   let orbitDrag = null;
   let marquee = null;
@@ -241,8 +243,11 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     if (!show) return;
     const box = model.boxOf(selection);
     box.getCenter(_center);
-    gizmo.place(_center, spaceQuat(), true);
-    unit = gizmo.resize(camera, _center);
+    const quat = spaceQuat();
+    gizmo.place(_center, quat, true);
+    // The handles are drawn for the camera and sized for the selection: local
+    // axes also stretch each handle to the prim's own proportions.
+    units = gizmo.resize(camera, _center, box, quat, state.space !== 'world');
   }
 
   function setSelection(records) {
@@ -490,7 +495,7 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
       camera,
       origin,
       spaceQuat: quat,
-      unit,
+      units,
       screen: { x, y },
       rect: viewRect(),
     });

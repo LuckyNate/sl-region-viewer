@@ -33,17 +33,24 @@ dead on Android.
 
 ## gizmo.js — the handles
 
-Move, rotate and scale handles drawn at a constant screen size, so a prim across
-the region is as easy to grab as a near one. The size is a share of the world's
-box on the glass, not of the prim, so zooming in does not turn a handle into a
-wall and zooming out does not shrink it away. Every handle also carries invisible
-hit geometry a good deal fatter than what is drawn — a finger is not a pixel, and
-a thin ring that is easy to see is still impossible to catch.
+Move, rotate and scale handles sized to the working context: a handle reaches as
+far as the selection does, so a bolt gets a bolt-sized gizmo and a wall a
+wall-sized one. Two guards keep both ends usable — the handles are never drawn
+smaller than a fingertip nor larger than a good share of the view at that
+distance — so the prim's size bends the gizmo without turning it into a wall or
+letting it shrink away. In local and reference axes each handle is also stretched
+along its own axis to the prim's proportions, so a long slab gets a long gizmo and
+a plate a flat one; in world axes the three arms stay equal, because the frame is
+not the prim's. Every handle also carries invisible hit geometry a good deal
+fatter than what is drawn — a finger is not a pixel, and a thin ring that is easy
+to see is still impossible to catch.
 
 A ring is turned by the angle of the finger around the gizmo on screen, measured
 from the handles' own place in the world's box, rather than by where the ray
 lands on a ring seen edge-on. The drag maths lives here too, so a transform stays
-a few vectors and an angle.
+a few vectors and an angle, and a drag is read against the reach of the axis it
+was grabbed on — a stretched arm moves as far as it is drawn, so the same finger
+travel means the same thing on a small prim and a large one.
 
 ## ui.js — the furniture
 
