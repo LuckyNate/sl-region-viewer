@@ -17,6 +17,11 @@ What it walks on is handed in rather than looked up: the terrain is its floor,
 and `supportAt` / `blockedAt` let [`physics/`](physics.md) put prim tops under its
 feet and prim sides in its way without the sim ever learning what a prim is.
 
+`teleport(point)` is the one jump in it: the map's **go home** applies the same
+shape a launch restores, and the tile it lands in is announced the way a walked
+crossing is, so the map and the region's prims follow one path whichever way you
+arrived.
+
 ## avatar.js — the body
 
 The stand-in capsule with a head, a chest panel and a stripe down its back, where

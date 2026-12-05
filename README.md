@@ -84,8 +84,8 @@ when you tap the world again. The map folds between a metadata chip and the
 heightfield with your position and compass bearing on it; the chip is also where
 the position, bearing, frame rate and save state are printed, so nothing is
 duplicated in a corner label. Long-pressing the map opens the place settings instead of
-folding it — **set home here**, and **start at last place** or **start at home** —
-which decide where the next launch opens.
+folding it: **go home** takes you there now, **set home here** marks it, and
+**start at last place** or **start at home** decides where the next launch opens.
 
 A region's contents are drawn only while you are standing in it. A prim belongs
 to the region it stands in, so walking over a border takes the region you left

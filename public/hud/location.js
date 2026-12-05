@@ -12,7 +12,7 @@ import { contacts } from '../device/contacts.js';
 // the press, so the menu cannot say one thing while the viewer does another.
 // ---------------------------------------------------------------------------
 
-export function createLocationControls({ place, agent, hud, root = document.body }) {
+export function createLocationControls({ place, agent, hud, onGoHome, root = document.body }) {
   const menu = document.createElement('div');
   menu.id = 'place-menu';
   menu.hidden = true;
@@ -42,11 +42,18 @@ export function createLocationControls({ place, agent, hud, root = document.body
     return b;
   }
 
-  // Rebuilt on every open rather than kept in step: three rows are cheaper to
+  // Rebuilt on every open rather than kept in step: four rows are cheaper to
   // draw than to synchronise.
   function paint() {
     menu.innerHTML = '';
     menu.append(
+      // The one row that moves you now rather than deciding where you start
+      // next. There is nothing to go to until a home is marked, so it says that
+      // instead of being hidden.
+      item(place.home ? 'go home' : 'go home — none set', {
+        disabled: !place.home || !onGoHome,
+        action: () => onGoHome?.(),
+      }),
       item('set home here', {
         action: () => {
           place.setHome(agent);

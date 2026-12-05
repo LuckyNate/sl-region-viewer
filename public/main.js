@@ -168,7 +168,18 @@ const minimap = createMinimap({
   menuOpen: () => placeControls.open,
 });
 
-const placeControls = createLocationControls({ place, agent: sim.agent, hud });
+const placeControls = createLocationControls({
+  place,
+  agent: sim.agent,
+  hud,
+  // Home is somewhere you can be, not only somewhere you can open at: the menu
+  // asks, and the simulation does the moving, so the map, the region's prims and
+  // the camera all follow the one path a border crossing takes.
+  onGoHome: () => {
+    if (!place.home) return;
+    if (sim.teleport(place.home)) hud.toast('home');
+  },
+});
 
 const invPanel = $('invpanel');
 const peoplePanel = $('peoplepanel');

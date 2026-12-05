@@ -48,11 +48,17 @@ it: the panels there fade up and slip down as they go, over 140ms.
 
 ## location.js — where you arrive
 
-The map's long-press menu: **set home here**, **start at last place** and **start
-at home**. It writes through to `agent/place.js` and reads the answer back rather
-than remembering a press, so the lit row is the one the viewer will use. Until a
-home exists the home row says so and is disabled rather than disappearing, so the
-menu is also the thing that tells you why you cannot arrive at one.
+The map's long-press menu: **go home**, **set home here**, **start at last place**
+and **start at home**. It writes through to `agent/place.js` and reads the answer
+back rather than remembering a press, so the lit row is the one the viewer will
+use. Until a home exists the two home rows say so and are disabled rather than
+disappearing, so the menu is also the thing that tells you why you cannot go
+there.
+
+**go home** is the one thing here that moves you now: it asks `main.js`, which
+hands the point to `sim.teleport`, so the map, the region's prims and the camera
+follow the same path a border crossing takes. The menu does not walk you and does
+not move the agent itself.
 
 Long press is the menu gesture for the whole viewer — the builder opens its
 object menu the same way — so a setting that is not a switch you watch belongs
@@ -64,7 +70,7 @@ hold and does nothing else with it, so the map's tap and drag are unchanged.
 ## The boundary
 
 These modules read the agent and the ring and draw; they never move anything in
-the world. The place rows record where you are and decide where the next launch
-begins, but nothing here moves you now. What they do own is their own furniture: the folded state of the map,
+the world. The place rows record where you are, decide where the next launch
+begins, and ask for the one jump they offer — the moving is `sim.teleport`'s. What they do own is their own furniture: the folded state of the map,
 the place it is docked, and the button that says which way it is folded — and
 that button belongs to the toolbelt ([controls](controls.md)).

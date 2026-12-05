@@ -119,6 +119,29 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds, sup
     agent.yaw = Math.atan2(lowX - agent.pos.x, lowY - agent.pos.y);
   }
 
+  // A place you go to rather than walk to: the same shape a launch restores,
+  // applied now. The tile it lands in is announced instead of walked into, so the
+  // map and the region's prims follow the one path a crossing already takes.
+  function teleport(at) {
+    if (!at) return false;
+    agent.pos.x = clamp(at.x, EDGE_MIN_X, EDGE_MAX_X);
+    agent.pos.y = clamp(at.y, EDGE_MIN_Y, EDGE_MAX_Y);
+    agent.pos.z = Number.isFinite(at.z) ? at.z : floorAt();
+    agent.yaw = Number.isFinite(at.yaw) ? at.yaw : agent.yaw;
+    agent.pitch = Number.isFinite(at.pitch) ? clamp(at.pitch, PITCH_MIN, PITCH_MAX) : agent.pitch;
+    agent.fly = !!at.fly;
+    agent.vy = 0;
+    state.grounded = !agent.fly;
+
+    const gx = Math.floor(agent.pos.x / meta.size);
+    const gy = Math.floor(agent.pos.y / meta.size);
+    if (gx !== currentTile.gx || gy !== currentTile.gy) {
+      onExitTile(currentTile.gx, currentTile.gy);
+      onEnterTile(gx, gy);
+    }
+    return true;
+  }
+
   function jump() {
     if (agent.fly || !state.grounded) return false;
     agent.vy = JUMP_SPEED;
@@ -231,5 +254,5 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds, sup
 
   onEnterTile(currentTile.gx, currentTile.gy);
 
-  return { agent, state, restore, faceLowGround, step, jump, vertical };
+  return { agent, state, restore, teleport, faceLowGround, step, jump, vertical };
 }
