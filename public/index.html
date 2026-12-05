@@ -76,12 +76,16 @@
     <div id="build-marquee" hidden></div>
 
     <nav id="tools" aria-label="viewer tools">
-      <button type="button" id="tool-build">build</button>
-      <button type="button" id="tool-chat">chat</button>
-      <button type="button" id="tool-people">people</button>
-      <button type="button" id="tool-friends">friends</button>
-      <button type="button" id="tool-inv">inventory</button>
-      <button type="button" id="tool-map">map</button>
+      <button type="button" id="tools-prev" class="toolstep off" aria-label="earlier tools">&lt;</button>
+      <div id="toolstrip">
+        <button type="button" id="tool-build">build</button>
+        <button type="button" id="tool-chat">chat</button>
+        <button type="button" id="tool-people">people</button>
+        <button type="button" id="tool-friends">friends</button>
+        <button type="button" id="tool-inv">inventory</button>
+        <button type="button" id="tool-map">map</button>
+      </div>
+      <button type="button" id="tools-next" class="toolstep off" aria-label="later tools">&gt;</button>
     </nav>
 
     <div id="start">

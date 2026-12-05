@@ -346,32 +346,80 @@ body {
   backdrop-filter: blur(8px);
 }
 
-#tools button {
-  flex: 1 1 0;
+/* The switches sit on a strip of their own, so the bar can hold any number of
+   them: one slot each, scrolling sideways and snapping to a whole button, so the
+   row never rests half a tool. No scrollbar is drawn. It is positioned, so a
+   button's offsetLeft is measured from the strip's own edge — which is the
+   distance the arrows scroll by. */
+#toolstrip {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+#toolstrip::-webkit-scrollbar {
+  display: none;
+}
+
+#toolstrip button {
+  flex: 1 1 68px;
+  min-width: 68px;
   padding: 0;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--dim);
   font: 500 11.5px/1 ui-sans-serif, system-ui, sans-serif;
-  /* Six labels share the bar now, so the text is sized with the screen rather
-     than run under its neighbour: 11.5px is the widest it gets. */
+  /* The labels are sized with the screen rather than run under a neighbour:
+     11.5px is the widest they get. */
   font-size: min(11.5px, 2.3vw);
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  touch-action: none;
+  scroll-snap-align: start;
+  /* A fling stops at each button instead of sailing past three of them. */
+  scroll-snap-stop: always;
+  /* A sideways drag belongs to the strip; a tap still presses the button. */
+  touch-action: pan-x;
   -webkit-tap-highlight-color: transparent;
 }
 
-#tools button:active {
+#toolstrip button:active,
+#tools .toolstep:active {
   background: rgba(159, 211, 199, 0.16);
 }
 
-#tools button.on {
+#toolstrip button.on {
   color: #cdf1e6;
   background: rgba(159, 211, 199, 0.18);
   border-color: rgba(159, 211, 199, 0.34);
+}
+
+/* The two ends of the strip. They keep their place in the bar always and are
+   hidden with visibility rather than display, so an arrow coming or going cannot
+   change the strip's width under a thumb that is already moving it. */
+#tools .toolstep {
+  flex: 0 0 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dim);
+  font: 600 14px/1 ui-sans-serif, system-ui, sans-serif;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#tools .toolstep.off {
+  visibility: hidden;
 }
 
 /* ---------------------------------------------------------------------------

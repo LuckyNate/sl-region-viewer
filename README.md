@@ -76,7 +76,10 @@ The tool bar along the bottom holds **build**, **chat**, **people**,
 rule: a press turns its thing on and lights the button, the next press turns both
 off. The light is read from the thing rather than remembered, so a panel closed by
 any other door — a tap on the world, a border crossing, **Done** in the builder —
-darkens its button too. Chat and the sheets dock in a band of their own above the
+darkens its button too. The row scrolls sideways a button at a time, with an
+arrow at each end while there is more that way, so the bar holds as many tools as
+it is ever given without a scrollbar or a button cut down to nothing. Chat and
+the sheets dock in a band of their own above the
 tool bar, so opening one makes the world shorter instead of covering the bottom
 of it, the way build mode's rows do; one thing is in the band at a time. Chat
 opens an input and the keyboard together and puts both away when you tap the

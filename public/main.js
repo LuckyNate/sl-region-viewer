@@ -257,14 +257,21 @@ const modes = createModes({
 // read from the thing rather than remembered on the button, so a mode closed by
 // any other door — a tap on the world, a border crossing, the builder's own Done
 // — cannot leave a button glowing.
-const toolbelt = createToolbelt([
-  { el: $('tool-build'), on: () => build.active, flip: () => build.toggle() },
-  { el: $('tool-chat'), on: () => chat.isOpen(), flip: () => chat.toggle() },
-  { el: $('tool-people'), on: () => modes.peopleOpen, flip: () => modes.togglePeople() },
-  { el: $('tool-friends'), on: () => modes.friendsOpen, flip: () => modes.toggleFriends() },
-  { el: $('tool-inv'), on: () => modes.inventoryOpen, flip: () => modes.toggleInventory() },
-  { el: $('tool-map'), on: () => minimap.open, flip: () => minimap.setOpen(!minimap.open) },
-]);
+const toolbelt = createToolbelt({
+  // The strip scrolls to hold as many switches as it is given, and the two
+  // arrows at its ends step it one button at a time.
+  strip: $('toolstrip'),
+  prev: $('tools-prev'),
+  next: $('tools-next'),
+  switches: [
+    { el: $('tool-build'), on: () => build.active, flip: () => build.toggle() },
+    { el: $('tool-chat'), on: () => chat.isOpen(), flip: () => chat.toggle() },
+    { el: $('tool-people'), on: () => modes.peopleOpen, flip: () => modes.togglePeople() },
+    { el: $('tool-friends'), on: () => modes.friendsOpen, flip: () => modes.toggleFriends() },
+    { el: $('tool-inv'), on: () => modes.inventoryOpen, flip: () => modes.toggleInventory() },
+    { el: $('tool-map'), on: () => minimap.open, flip: () => minimap.setOpen(!minimap.open) },
+  ],
+});
 
 // The band above the tool bar: chat and the sheets are docked there, and the
 // world's box is cut above them rather than running under them, the way build

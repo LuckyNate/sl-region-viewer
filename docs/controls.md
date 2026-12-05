@@ -55,8 +55,8 @@ may swing; none of them has its own sign.
 
 ## toolbelt.js — the row along the bottom
 
-The six buttons along the bottom edge — build, chat, people, friends, inventory,
-map — under one rule, which is the whole reason the module exists:
+The tools along the bottom edge — build, chat, people, friends, inventory, map —
+under one rule, which is the whole reason the module exists:
 
 **The toolbelt contract**
 
@@ -75,6 +75,18 @@ Each switch is handed in as a pair — how to ask whether its thing is on, and h
 to flip it — so this file knows no more about chat, the map, the sheets or build
 mode than that each of them can be on or off. A new button is one more row in the
 list in `main.js`; there is no other way to light one.
+
+The bar scrolls, so it holds as many tools as it is given. The switches sit on a
+strip of their own (`#toolstrip`), one slot each, and the strip snaps to a whole
+button — a fling stops at the next one rather than sailing past three — so a new
+tool is one more button in `index.html` and nothing here needs to learn about it.
+The arrows at the ends step the strip by exactly one button, sliding it the way a
+thumb would: the slot is measured from the buttons themselves, not written down,
+so a change to their spacing is still one button a press. They are hidden with
+`visibility` rather than `display`, so an arrow coming or going never changes the
+strip's width under a finger already moving it; each is hidden at its own end of
+the row, and both are hidden while every button already fits. No scrollbar is
+drawn — the arrows are the only mark of where the row is.
 
 The three sheets share the one band above the bar, so opening people, friends or
 inventory closes the other two, and the builder puts them all away as it opens:
