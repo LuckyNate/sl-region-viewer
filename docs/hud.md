@@ -1,6 +1,6 @@
 # hud — the map, the readouts and chat
 
-`public/hud/` — six modules.
+`public/hud/` — five modules.
 
 ## hud.js — the readouts
 
@@ -82,16 +82,9 @@ a press outside the map's menu puts that away. `ask()` answers a promise, so the
 caller waits for the answer rather than being called back in the middle of
 something else.
 
-## landmarks.js — the landmark directory
-
-A landmark is made from the map and kept in the inventory, so the sheet is where
-they are listed: under inventory's own head there is a directory of their own,
-newest first, one row per landmark, and a tap goes there the way **go home**
-does — `main.js` hands the point to `sim.teleport`.
-
-The rows are read from `agent/landmarks.js` rather than held here, so the sheet
-cannot list a landmark that is no longer kept, and an empty directory says how to
-make one rather than being an empty box.
+A landmark is made from the map and listed in the inventory, so the sheet that
+shows them belongs to the tree ([inventory](inventory.md)): this system makes them
+and `agent/landmarks.js` keeps them, and the tree files them away.
 
 Long press is the menu gesture for the whole viewer — the builder opens its
 object menu the same way — so a setting that is not a switch you watch belongs

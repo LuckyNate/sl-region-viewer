@@ -14,6 +14,8 @@ const KEY = 'slviewer.script.agent.v1';
 const newId = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function createAgentInventory({ assets, storage = globalThis.localStorage }) {
+  const watchers = new Set();
+
   function read() {
     try {
       const list = JSON.parse(storage?.getItem(KEY) || '[]');
@@ -29,6 +31,14 @@ export function createAgentInventory({ assets, storage = globalThis.localStorage
     } catch (err) {
       console.warn('[script] could not keep personal inventory', err);
     }
+    for (const fn of watchers) fn(list);
+  }
+
+  // The inventory pane listens rather than polls: a script created, taken out of
+  // a prim or renamed shows up by being asked for again.
+  function watch(fn) {
+    watchers.add(fn);
+    return () => watchers.delete(fn);
   }
 
   function list() {
@@ -81,5 +91,5 @@ export function createAgentInventory({ assets, storage = globalThis.localStorage
     return true;
   }
 
-  return { list, item, create, add, rename, remove };
+  return { list, item, create, add, rename, remove, watch };
 }

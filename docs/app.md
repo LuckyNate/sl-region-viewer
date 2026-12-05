@@ -27,6 +27,7 @@ main.js
   ├─ device/    contacts            (one reader for every mode)
   ├─ controls/  createInput, createIntents, createModes, createToolbelt, createDock
   ├─ hud/       createHud, createMinimap, createChat
+  ├─ inventory/ createInventoryTree, createInventoryPane
   ├─ build/     createBuild (handed the store in build/store.js)
   ├─ physics/   createPhysics (the prims as blocks, and the fall)
   └─ script/    createScripting (rides on the builder)
@@ -66,6 +67,9 @@ and nothing turns its own.
 - Running a script: a flag on the record, journalled like any other change.
 - The avatar: the skeleton's bones, not a skinned mesh, and its default
   animations are joint angles worked out each frame rather than animation files.
+- The inventory: a tree with folders, but the only things in it are the scripts
+  you carry and the landmarks you save. There are no notecards or objects to file
+  yet, because nothing in the viewer makes one.
 
 ## Where everything is
 

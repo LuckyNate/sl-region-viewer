@@ -101,8 +101,10 @@ handed in by `main.js`, because the ring is not this module's to read — so two
 landmarks in one region are still told apart, and a second one at the same spot
 is the same landmark rather than a duplicate.
 
-It never moves you: it keeps the point, and `main.js` hands it to
-`sim.teleport` when you tap its row in the inventory ([hud](hud.md)).
+Each one carries an id as well as a name, because the inventory files it by the
+id ([inventory](inventory.md)): a landmark renamed in the tree stays in the folder
+it was put in rather than moving to the top. It never moves you: it keeps the
+point, and `main.js` hands it to `sim.teleport` when you tap its row.
 
 ## offers.js — the teleport offer
 

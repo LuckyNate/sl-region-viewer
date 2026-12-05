@@ -16,8 +16,8 @@ drafts, so an edit made during a save is not overwritten by the reply. Drafts ar
 written to local storage while you type, so an activity restart gives the source
 back marked `draft recovered`; a draft is never uploaded on its own.
 
-`panels.js` draws the prim contents sheet and the personal inventory list from
-the inventories rather than keeping state of its own. `language.js` is LSL as
+`panels.js` draws the prim contents sheet from the task inventory rather than
+keeping state of its own. `language.js` is LSL as
 data: tokens, completions, indentation, and the function names the checker
 accepts.
 
@@ -37,7 +37,10 @@ sinks back out over 150ms rather than appearing, the way the band under it does.
 
 - `taskinventory.js` — the scripts inside a prim, kept on the prim's own record,
   because contents belong to the object.
-- `agentinventory.js` — the scripts carried in personal inventory.
+- `agentinventory.js` — the scripts carried in personal inventory, and the
+  watch that tells the inventory pane to draw itself again when one is made,
+  renamed or taken out of a prim. `index.js` hands the pane the source it files
+  them by ([inventory](inventory.md)); the folders are not its business.
 - `assets.js` — source in and out: the host's asset endpoints
   (`/api/scripts/<assetId>`), or the device when the viewer is installed with no
   host to ask. The toast says which of the two happened.

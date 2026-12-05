@@ -15,7 +15,6 @@ import { createChat } from './hud/chat.js';
 import { createAsk } from './hud/ask.js';
 import { createMinimap } from './hud/minimap.js';
 import { createLocationControls } from './hud/location.js';
-import { createLandmarkDirectory } from './hud/landmarks.js';
 import { createModes } from './controls/modes.js';
 import { createToolbelt } from './controls/toolbelt.js';
 import { createDock } from './controls/dock.js';
@@ -26,6 +25,8 @@ import { createBuild } from './build/editor.js';
 import { createPhysics } from './physics/physics.js';
 import { createObjectStore } from './build/store.js';
 import { createScripting } from './script/index.js';
+import { createInventoryTree } from './inventory/store.js';
+import { createInventoryPane } from './inventory/pane.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -163,7 +164,7 @@ addEventListener('pagehide', () => objects.save(build.model.serialize(), { keepa
 
 // Scripting rides on the builder: it reads the selected prim's contents, writes
 // them back through the same model, and owns its own editor and lists.
-createScripting({ build, hud, saver });
+const scripting = createScripting({ build, hud, saver });
 
 // The script editor is a workspace rather than a strip, but it is docked by the
 // same rule: whatever sits at the bottom of the screen is taken out of the
@@ -229,20 +230,35 @@ const placeControls = createLocationControls({
   },
 });
 
-// The landmarks are listed in the inventory, in a directory of their own, and a
-// tap goes there the way home does: the simulation moves, the map and the
-// region's prims follow.
-createLandmarkDirectory({
-  store: landmarks,
-  panel: $('invdirectory'),
-  onGo: (at) => {
-    if (sim.teleport(at)) hud.toast('landmark');
-  },
-});
-
 const invPanel = $('invpanel');
 const peoplePanel = $('peoplepanel');
 const friendsPanel = $('friendspanel');
+
+// The inventory is one tree over everything the viewer carries, rather than a
+// list each owner draws for itself: the scripts in personal inventory and the
+// landmarks saved from the map, filed in folders the tree keeps. Each owner
+// hands the pane what it holds and how to open, rename and delete one of them,
+// so the pane never learns what a script is, and a new kind of item is one more
+// source rather than a change to the tree.
+const inventory = createInventoryPane({
+  host: $('invtree'),
+  tree: createInventoryTree(),
+  sources: [
+    scripting.inventorySource,
+    {
+      key: 'landmark',
+      items: () =>
+        landmarks.list.map((at) => ({ id: at.id, name: at.name, meta: 'landmark', raw: at })),
+      watch: (fn) => landmarks.watch(fn),
+      // A landmark is somewhere to go, so opening one is the jump the map's own
+      // rows make: the simulation moves, the map and the region's prims follow.
+      open: (item) => {
+        if (sim.teleport(item.raw)) hud.toast('landmark');
+      },
+      rename: (item, name) => landmarks.rename(item.raw, name),
+    },
+  ],
+});
 
 const modes = createModes({
   agent: sim.agent,
@@ -477,6 +493,8 @@ window.__dbg = {
   toggleCrouch: modes.toggleCrouch,
   build,
   physics,
+  inventory,
+  scripting,
   toolbelt,
   place,
   placeControls,

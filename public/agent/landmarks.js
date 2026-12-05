@@ -13,6 +13,10 @@
 
 const KEY = 'rv.landmarks.v1';
 
+// An id is what the inventory files a landmark by: the name is yours to change,
+// and a landmark that changes its name should not move to the top of the tree.
+const newId = () => `lm-${Math.random().toString(36).slice(2, 9)}`;
+
 function point(agent) {
   return {
     x: +agent.pos.x.toFixed(3),
@@ -40,7 +44,24 @@ export function createLandmarks({ nameFor, storage = globalThis.localStorage } =
     } catch {
       kept = null;
     }
-    return Array.isArray(kept) ? kept.filter(valid) : [];
+    const list = Array.isArray(kept) ? kept.filter(valid) : [];
+    // A landmark saved before there were ids is given one now, and written back
+    // so the folder it is filed in still finds it after a reload.
+    let added = false;
+    const withIds = list.map((at) => {
+      if (typeof at.id === 'string') return at;
+      added = true;
+      return { ...at, id: newId() };
+    });
+    if (added) {
+      try {
+        storage.setItem(KEY, JSON.stringify(withIds));
+      } catch {
+        // No storage still goes to a landmark this visit; it just gets a new id
+        // next time.
+      }
+    }
+    return withIds;
   }
 
   function write() {
@@ -61,10 +82,20 @@ export function createLandmarks({ nameFor, storage = globalThis.localStorage } =
     const at = point(agent);
     const region = nameFor ? nameFor(at) : '';
     const name = `${region} · ${Math.round(at.x)}, ${Math.round(at.y)}`.trim();
-    const kept = { ...at, name };
+    const kept = { ...at, id: newId(), name };
     list = [kept, ...list.filter((l) => l.name !== name)];
     write();
     return kept;
+  }
+
+  // Renamed in the inventory, which knows nothing about where the landmark is:
+  // the point stays, the name is what changes.
+  function rename(at, name) {
+    const entry = list.find((l) => l.id === at.id);
+    if (!entry) return null;
+    entry.name = String(name).trim() || entry.name;
+    write();
+    return entry;
   }
 
   // The directory listens rather than polls: a landmark made while the sheet is
@@ -77,6 +108,7 @@ export function createLandmarks({ nameFor, storage = globalThis.localStorage } =
 
   return {
     add,
+    rename,
     watch,
     get list() {
       return list;

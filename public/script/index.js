@@ -5,7 +5,7 @@ import { createAgentInventory } from './agentinventory.js';
 import { createRuntime } from './runtime.js';
 import { createDiagnostics } from './diagnostics.js';
 import { createScriptEditor } from './editor.js';
-import { createContentSheet, renderAgentInventory } from './panels.js';
+import { createContentSheet } from './panels.js';
 
 // ---------------------------------------------------------------------------
 // The scripting subsystem, assembled.
@@ -58,8 +58,6 @@ export function createScripting({ build, hud, saver }) {
   const buildRoot = document.getElementById('build');
   buildRoot.append(sheet.el);
   build.ui.observeSheet?.(sheet.el);
-
-  const invBody = document.querySelector('#invpanel .invbody');
 
   // --- opening -------------------------------------------------------------
 
@@ -253,7 +251,6 @@ export function createScripting({ build, hud, saver }) {
     const moved = task.moveToAgentInventory(prim.id, item.itemId);
     if (!moved) return;
     agentInventory.add(moved);
-    renderInventory();
     sheet.show(prim);
     hud.toast(`${item.name} moved to inventory`);
   }
@@ -269,23 +266,30 @@ export function createScripting({ build, hud, saver }) {
 
   // --- personal inventory --------------------------------------------------
 
-  function renderInventory() {
-    renderAgentInventory({
-      body: invBody,
-      items: agentInventory.list(),
-      onNew: () => newAgentScript(),
-      onOpen: (item) => openAgentScript(item),
-      onDeploy: (item) => deployAgentScript(item),
-      onDelete: (item) => {
-        agentInventory.remove(item.itemId);
-        renderInventory();
-      },
-    });
-  }
+  // What the inventory pane needs from the scripts it files: what is carried, and
+  // how to open, rename, rez and delete one of them. The pane owns the folders and
+  // knows nothing about scripts; this owns the scripts and knows nothing about
+  // folders. Each call answers in the shape the pane asked in, with the entry
+  // itself carried along as `raw` so the flows above keep their own objects.
+  const inventorySource = {
+    key: 'script',
+    items: () =>
+      agentInventory.list().map((entry) => ({
+        id: entry.itemId,
+        name: entry.name,
+        meta: 'script',
+        raw: entry,
+      })),
+    watch: (fn) => agentInventory.watch(fn),
+    open: (item) => openAgentScript(item.raw),
+    rename: (item, name) => agentInventory.rename(item.raw.itemId, name),
+    remove: (item) => agentInventory.remove(item.raw.itemId),
+    actions: (item) => [{ label: 'rez', run: () => deployAgentScript(item.raw) }],
+    create: { label: '+ script', run: () => newAgentScript() },
+  };
 
   async function newAgentScript() {
     const item = await agentInventory.create();
-    renderInventory();
     hud.toast('New Script created in inventory');
     await openAgentScript(item);
   }
@@ -300,8 +304,6 @@ export function createScripting({ build, hud, saver }) {
     if (sheet.prim?.id === prim.id) sheet.show(prim);
     hud.toast(`${deployed.name} rezzed in ${prim.name}`);
   }
-
-  renderInventory();
 
   // A toolbar button of its own, next to the builder's other switches.
   const metaRow = document.getElementById('build-meta');
@@ -323,9 +325,9 @@ export function createScripting({ build, hud, saver }) {
     documents,
     task,
     agentInventory,
+    inventorySource,
     runtime,
     assets,
-    renderInventory,
     _debug: { diagnostics, save, openTaskScript, openAgentScript },
   };
 }

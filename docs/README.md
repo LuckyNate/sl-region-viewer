@@ -11,9 +11,10 @@ have the same name.
 | [controls](controls.md) | pads, arrows, screen furniture a phone adds | `public/controls/` |
 | [world](world.md) | the ring, the picture, the frame everything is measured in | `public/world/` |
 | [agent](agent.md) | the body, the walking simulation, the two cameras, the journal, the landmarks, the teleport offer | `public/agent/` |
-| [hud](hud.md) | map, readouts, chat, the question card, the inventory's landmark directory | `public/hud/` |
+| [hud](hud.md) | map, readouts, chat, the question card | `public/hud/` |
 | [build](build.md) | build mode: the editor, the handles, the prims, the objects files | `public/build/` |
 | [physics](physics.md) | what is solid, what falls: prims as blocks, gravity | `public/physics/` |
+| [inventory](inventory.md) | the folder tree, and what is filed in it | `public/inventory/` |
 | [script](script.md) | the script editor and its stand-in compiler | `public/script/` |
 | [host](host.md) | the node host, the generators, the region data | `server.mjs`, `tools/`, `regions/` |
 

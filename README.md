@@ -110,8 +110,15 @@ stops the run and puts you back. It leaves you where you started.
 ## Scripting
 
 Build mode's **Scripts** button opens the contents of the selected prim, and
-**inventory** lists the scripts you carry. It is also where your landmarks are
-kept, in a directory of their own: tap one to go there. Either opens the same editor: tabs for
+**inventory** is one tree over everything you carry: the scripts and the
+landmarks, in folders you make yourself. **+ folder** makes one — a folder's own
+**+** makes one inside it — and a row pressed and held lifts under your finger and
+is filed wherever you let go of it over another folder; let go below the tree and
+it goes back to the top. **✎** renames any row, folder or not, and **×** deletes it,
+a folder's × moving what is inside it up a level rather than taking it away. A tap
+on a script opens the editor, a tap on a landmark goes there the way **go home**
+does, and **rez** puts a carried script into the object you have selected. Either
+opens the same editor: tabs for
 the scripts that are open, colouring from `public/script/language.js`, a symbol
 bar for the characters a phone keyboard hides, Run/Stop and Reset for object
 scripts, and a compiler output list where tapping an error puts the caret on it.
@@ -143,6 +150,7 @@ in [`docs/`](docs/README.md) that says what it owns and what it hands out:
 | [world](docs/world.md) | `public/world/` | the ring, the picture, and the one frame everything is measured in |
 | [agent](docs/agent.md) | `public/agent/` | the body, the walking, the two cameras, the journal, the landmarks, the teleport offer |
 | [hud](docs/hud.md) | `public/hud/` | the map, the readouts, chat, the question card |
+| [inventory](docs/inventory.md) | `public/inventory/` | the folders, and what is filed in them |
 | [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the objects files |
 | [physics](docs/physics.md) | `public/physics/` | what is solid, what falls: prims as blocks, gravity |
 | [script](docs/script.md) | `public/script/` | the script editor and its stand-in compiler |
@@ -181,6 +189,9 @@ change to how the systems fit together updates `docs/app.md` and this file.
   offer it makes leads back to the spot the request was made from.
 - The friends sheet is empty, and there is no way to add a name to it yet: a
   friend would have to come from a sim, and there is none.
+- Inventory is a tree with folders, but the only things that go in it are scripts
+  and landmarks: there are no notecards or objects to file yet, because nothing
+  in the viewer makes one.
 - The avatar is a skeleton of bones, not an avatar: no mesh, no attachments and
   no animation files. The default animations are arithmetic on the bones — stand,
   walk, run, crouch, fly — so there are no sits, gestures or uploaded animations,

@@ -1,0 +1,176 @@
+/* ---------------------------------------------------------------------------
+   The inventory tree.
+
+   The inventory is the one sheet that is a tree rather than a list of words, and
+   the one tall enough to need a ceiling: it scrolls inside itself rather than
+   pushing the band up the screen, and the pads stand on the band controls/dock.js
+   measures under it instead of being covered by it.
+
+   A row is indented by its depth, so the tree reads as a tree on a screen 393 px
+   wide, and every row carries its own actions at the end of it — the viewer's
+   rule is that a gesture is a shortcut, never the only way to reach something.
+--------------------------------------------------------------------------- */
+
+#invpanel .invbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0 3px;
+}
+
+#invpanel .invnew {
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(160, 200, 210, 0.2);
+  border-radius: 8px;
+  background: rgba(16, 26, 31, 0.72);
+  color: #9fb8c2;
+  font: 500 10px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#invpanel .invcount {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 10px;
+}
+
+#invpanel .invtree {
+  max-height: min(44vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 2px;
+}
+
+#invpanel .invrow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: calc(var(--depth, 0) * 11px);
+  border-top: 1px solid rgba(160, 200, 210, 0.08);
+  min-height: 32px;
+  transition: background 120ms ease;
+}
+
+/* A row under the finger is a row being carried, not a row being read. */
+#invpanel .invrow.lifting {
+  opacity: 0.45;
+}
+
+#invpanel .invrow.droptarget {
+  background: rgba(159, 211, 199, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(159, 211, 199, 0.45);
+  border-radius: 7px;
+}
+
+#invpanel .invtog {
+  flex: none;
+  width: 20px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #9fb8c2;
+  font: 600 10px/1 ui-sans-serif, system-ui, sans-serif;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* An item has no disclosure, but its name starts where a folder's does. */
+#invpanel .invtog.ghost {
+  display: block;
+  width: 20px;
+}
+
+#invpanel .invname {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: 500 11.5px/1.3 ui-sans-serif, system-ui, sans-serif;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#invpanel .invrow.folder .invname {
+  color: #cfe6ec;
+  font-weight: 600;
+}
+
+#invpanel .invmeta {
+  margin-left: 6px;
+  color: var(--dim);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#invpanel .invacts {
+  display: flex;
+  flex: none;
+  gap: 1px;
+}
+
+#invpanel .invact {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #8fa8b2;
+  font: 600 11px/1 ui-sans-serif, system-ui, sans-serif;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#invpanel .invact.danger {
+  color: #b98a86;
+}
+
+#invpanel .invnameinput {
+  flex: 1;
+  min-width: 0;
+  margin: 2px 0;
+  padding: 4px 6px;
+  border: 1px solid rgba(159, 211, 199, 0.5);
+  border-radius: 7px;
+  background: rgba(8, 15, 19, 0.9);
+  color: var(--ink);
+  font: 500 11.5px/1.3 ui-sans-serif, system-ui, sans-serif;
+  outline: none;
+}
+
+#invpanel .invempty {
+  padding: 8px 2px;
+  color: var(--dim);
+  font-size: 11px;
+}
+
+/* The chip under a finger, while a row is being carried to a folder. It sits
+   above everything because the row it came from is inside the sheet. */
+.invdrag {
+  position: fixed;
+  z-index: 30;
+  max-width: 60vw;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(12, 22, 27, 0.94);
+  border: 1px solid rgba(159, 211, 199, 0.45);
+  color: #cdf1e6;
+  font: 500 11.5px/1.2 ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
