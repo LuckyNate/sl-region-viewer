@@ -1,6 +1,6 @@
 # hud — the map, the readouts and chat
 
-`public/hud/` — three modules.
+`public/hud/` — four modules.
 
 ## hud.js — the readouts
 
@@ -42,9 +42,21 @@ is listening to a sim. The bar is docked in the band above the tool bar
 covering the bottom of it, and it rises into the band rather than appearing in
 it: the panels there fade up and slip down as they go, over 140ms.
 
+## location.js — where you arrive
+
+The two rows at the foot of the map chip: **set home here**, and **start: last**
+or **start: home**. They write through to `agent/place.js` and read the answer
+back rather than remembering a press, so the lit option is the one the viewer
+will use. Asking for a home there is not yet marks the place you are standing in
+and selects it, because an option that refused would just be a dead one.
+
+The chip's buttons belong to this module, not to the map: `minimap.js` ignores a
+press that lands on one, so tapping a switch never also folds the map.
+
 ## The boundary
 
 These modules read the agent and the ring and draw; they never move anything in
-the world. What they do own is their own furniture: the folded state of the map,
+the world. The place rows record where you are and decide where the next launch
+begins, but nothing here moves you now. What they do own is their own furniture: the folded state of the map,
 the place it is docked, and the button that says which way it is folded — and
 that button belongs to the toolbelt ([controls](controls.md)).

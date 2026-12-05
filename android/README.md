@@ -43,7 +43,8 @@ uninstalled before a new build can be installed.
 ## What it does not do yet
 
 - The journal (`/api/journal`) only exists on the development server, so inside
-  the APK saving reports a failure and your position is not kept between
-  launches.
+  the APK it is never written. Where you were is kept on the device by
+  `public/agent/place.js` instead, so the viewer still opens where you left it,
+  or at the home you set in the map chip.
 - No signing key exists in the repository until the first successful workflow
   run; nothing has been compiled or installed from this folder yet.

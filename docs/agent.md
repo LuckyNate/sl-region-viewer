@@ -1,6 +1,6 @@
 # agent — the body, the walking, the cameras, the journal
 
-`public/agent/` — five modules.
+`public/agent/` — six modules.
 
 ## sim.js — the simulation
 
@@ -41,6 +41,24 @@ height on every frame and the tile you end up in. It puts you back afterwards.
 Position and ops, sent to the host's journal once a second and again as the page
 goes. Two clients on one region share a journal with no ownership — saving
 assumes one.
+
+## place.js — where you arrive
+
+The journal is the host's answer to where you were, and an install with no host
+has no journal to ask. `place.js` keeps the same answer on the device: the place
+you were last, written once a second while you move and once more as the page
+goes, and a home you choose with **set home here** in the map chip.
+
+Which of the two the viewer opens at is a setting rather than a fact about the
+world, so it is kept beside them: **start: last** or **start: home**. At launch
+the device's answer comes first, then the host's journal, then the low ground —
+so the setting decides where the viewer opens, and a phone with no host still
+resumes where it was left.
+
+The point is handed back in the shape the simulation already restores the
+journal in, so where you arrive is one code path whichever of the two kept it.
+This module never moves the agent; it answers before the first frame and takes
+note of where it is handed afterwards.
 
 ## The build camera is not here
 

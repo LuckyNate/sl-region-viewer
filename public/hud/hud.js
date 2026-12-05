@@ -10,7 +10,7 @@ const TEXT_MS = 120;
 const TOAST_MS = 1200;
 const EDGE_MS = 900;
 
-export function createHud({ metaEl, statsEl, saveEl, edgeEl, toastEl, saver }) {
+export function createHud({ metaEl, statsEl, saveEl, edgeEl, toastEl, saver, place }) {
   let hudAt = 0;
   let toastTimer = 0;
   let edgeTimer = 0;
@@ -34,7 +34,11 @@ export function createHud({ metaEl, statsEl, saveEl, edgeEl, toastEl, saver }) {
     if (now - hudAt <= TEXT_MS) return;
     hudAt = now;
     const p = agent.pos;
-    const ago = saver.savedAt ? `${Math.round((Date.now() - saver.savedAt) / 1000)}s ago` : 'not yet';
+    // Where you were is kept twice — in the host's journal and on the device — and
+    // the readout is the later of the two, because either one is the viewer
+    // remembering where you are.
+    const savedAt = Math.max(saver.savedAt || 0, place.savedAt || 0);
+    const ago = savedAt ? `${Math.round((Date.now() - savedAt) / 1000)}s ago` : 'not yet';
     const bearing = Math.round((((agent.yaw * 180) / Math.PI) % 360 + 360) % 360);
     metaEl.textContent = `x ${p.x.toFixed(1)} · y ${p.y.toFixed(1)} · z ${p.z.toFixed(1)} · facing ${bearing}°`;
     statsEl.textContent = `${fps} fps · ${agent.fly ? 'fly' : 'walk'}${rig.state.mouselook ? ' · first person' : ''}`;

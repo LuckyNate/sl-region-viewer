@@ -7,8 +7,10 @@ import { createCameraRig } from './agent/camera.js';
 import { createInput } from './controls/input.js';
 import { createHud } from './hud/hud.js';
 import { createSaver } from './agent/save.js';
+import { createPlace } from './agent/place.js';
 import { createChat } from './hud/chat.js';
 import { createMinimap } from './hud/minimap.js';
+import { createLocationControls } from './hud/location.js';
 import { createModes } from './controls/modes.js';
 import { createToolbelt } from './controls/toolbelt.js';
 import { createDock } from './controls/dock.js';
@@ -65,8 +67,11 @@ const sim = createSim({
   supportAt: (x, y, feet) => (physics ? physics.floorAt(x, y, feet) : -Infinity),
   blockedAt: (x, y, feet) => (physics ? physics.blockedAt(x, y, feet) : false),
 });
-// Resume where the journal left you, or face the low ground on a fresh arrival.
-if (!sim.restore(region.saved)) sim.faceLowGround();
+// Where you arrive: the device's own setting first — home or the place you were
+// last — then the host's journal, then the low ground on a fresh arrival.
+const place = createPlace();
+if (!sim.restore(place.startPoint()) && !sim.restore(region.saved)) sim.faceLowGround();
+place.start(sim.agent);
 
 const avatar = createAvatar({ world: stage.world });
 const input = createInput({ canvas, startEl: $('start') });
@@ -90,6 +95,7 @@ const hud = createHud({
   edgeEl: $('edge-note'),
   toastEl: $('toast'),
   saver,
+  place,
 });
 
 // The region's contents, before the builder exists: what the region holds is the
@@ -154,6 +160,16 @@ const minimap = createMinimap({
   label: $('mapregion'),
   ring,
   agent: sim.agent,
+});
+
+// The chip's two place rows: set home here, and whether the next launch opens at
+// home or at the place you were last.
+createLocationControls({
+  place,
+  agent: sim.agent,
+  hud,
+  homeEl: $('sethome'),
+  startEls: [...document.querySelectorAll('#startat button')],
 });
 
 const invPanel = $('invpanel');
@@ -374,6 +390,7 @@ window.__dbg = {
   build,
   physics,
   toolbelt,
+  place,
 };
 
 frame();

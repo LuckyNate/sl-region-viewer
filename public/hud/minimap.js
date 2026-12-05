@@ -272,6 +272,9 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
   // further than a thumb wobbles, so a tap that shakes by a pixel still folds.
   contacts.on('down', (c) => {
     if (!panel.contains(c.target)) return;
+    // The chip carries switches of its own ([hud/location.js](location.md)), and
+    // a press that lands on one is that switch's, not the fold's.
+    if (c.target.closest && c.target.closest('button')) return;
     const r = panel.getBoundingClientRect();
     drag = { id: c.id, x: c.x, y: c.y, left: r.left, top: r.top, moved: false };
   });
