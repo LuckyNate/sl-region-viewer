@@ -1,4 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
+import { clampDimensions, clampSize } from './limits.js';
 import { toSl } from '../world/coords.js';
 import { createPrimMesh, defaultSize, primGeometry, primLabel } from './prims.js';
 import { defaultShape } from './volume.js';
@@ -102,7 +103,9 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
     o.mesh.position.set(o.pos.x, o.pos.y, o.pos.z);
     o.mesh.quaternion.copy(o.quat);
     // SL dimensions: x breadth, y depth, z height — the same axes as the mesh.
-    o.mesh.scale.set(Math.max(o.size.x, 0.01), Math.max(o.size.y, 0.01), Math.max(o.size.z, 0.01));
+    // The record is clamped when it is written, so this only repeats the rule in
+    // case something older or odder than this file wrote a size first.
+    o.mesh.scale.set(clampSize(o.size.x), clampSize(o.size.y), clampSize(o.size.z));
     o.mesh.material.color.set(o.color);
     o.mesh.material.opacity = o.alpha;
     o.mesh.material.transparent = o.alpha < 1;
@@ -119,11 +122,13 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
     // and a dimension is never a key that is not an axis.
     const base = defaultSize(type);
     const given = init.size || {};
-    const size = {
+    // A prim is never made or loaded outside 0.01 m – 64 m an axis, however it
+    // was asked for: the saved regions and the size fields both come through here.
+    const size = clampDimensions({
       x: Number.isFinite(given.x) ? given.x : base.x,
       y: Number.isFinite(given.y) ? given.y : base.y,
       z: Number.isFinite(given.z) ? given.z : base.z,
-    };
+    });
     const quat = init.quat
       ? init.quat.isQuaternion
         ? init.quat.clone().normalize()
@@ -187,7 +192,11 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
       o.mesh.geometry = primGeometry(o.type, o.shape);
     }
     if (props.pos) Object.assign(o.pos, props.pos);
-    if (props.size) Object.assign(o.size, props.size);
+    if (props.size) {
+      for (const axis of ['x', 'y', 'z']) {
+        if (Number.isFinite(props.size[axis])) o.size[axis] = clampSize(props.size[axis]);
+      }
+    }
     if (props.rot && !props.quat) o.quat = quatFromRot({ ...o.rot, ...props.rot });
     if (props.quat) o.quat = props.quat.clone();
     if (props.color) o.color = props.color;

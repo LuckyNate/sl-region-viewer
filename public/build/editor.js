@@ -3,6 +3,7 @@ import { toSl, toThree, toThreeQuat } from '../world/coords.js';
 import { createBuildCamera } from './camera.js';
 import { createGestures } from './gestures.js';
 import { beginDrag, createGizmo } from './gizmo.js';
+import { clampSize, linkRefusal } from './limits.js';
 import { createModel } from './model.js';
 import { createBuildUI } from './ui.js';
 
@@ -592,7 +593,8 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
         for (const axis of axes) {
           let next = s.size[axis] * factor;
           if (snapping) next = snapTo(next, state.snap.scale);
-          s.o.size[axis] = Math.max(0.05, next);
+          // A handle dragged past the limit stops at it, the way a slider does.
+          s.o.size[axis] = clampSize(next);
         }
         if (state.modifiers.center && st.records.length > 1) {
           const base = _v.set(s.pos.x, s.pos.y, s.pos.z).sub(centroid);
@@ -681,6 +683,17 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
 
   function linkSelection() {
     if (selection.length < 2) return;
+    // The region's own rules, answered before the link is made rather than
+    // discovered afterwards: how many prims one linkset holds and how far apart
+    // their centres may be. A refusal says what was measured.
+    const refusal = linkRefusal(selection);
+    if (refusal) {
+      // The toast sits under the tool rows, where build mode cannot be read, so
+      // the refusal goes in the hint line over the world as well.
+      hud.toast(refusal);
+      ui.showHint(refusal);
+      return;
+    }
     const id = `link-${Date.now().toString(36)}`;
     for (const o of selection) o.linkId = id;
     commit();
@@ -738,7 +751,7 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
       else if (key === 'shape') model.patch(o, { shape: { [axis]: Number(value) } });
       else if (key === 'pos') model.patch(o, { pos: { [axis]: Number(value) } });
       else if (key === 'rot') model.patch(o, { rot: { [axis]: Number(value) } });
-      else if (key === 'size') model.patch(o, { size: { [axis]: Math.max(0.05, Number(value)) } });
+      else if (key === 'size') model.patch(o, { size: { [axis]: clampSize(value) } });
     }
     rebuildHelpers();
     refreshGizmo();
@@ -956,6 +969,8 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     _debug: {
       undo,
       redo,
+      linkSelection,
+      unlinkSelection,
       setTool,
       setMode,
       selection,

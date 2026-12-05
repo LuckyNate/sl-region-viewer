@@ -3,9 +3,11 @@
 A walkable Second Life region prototype that runs in a phone browser, Android
 first, with no bundler and no dependencies. A region of terrain and water with the
 stand-ins around it you can walk across, an avatar you can walk, crouch, run or
-fly, local chat, a region map, a build mode that places solid prims, and a save
-journal that keeps your position between visits. What you build goes into the
-region's own objects file, so it is still there the next time you open the viewer.
+fly, local chat, a region map, a build mode that places solid prims inside a
+region's own limits — 0.01 m to 64 m a side, 256 prims a linkset, all centres
+within 64 m of each other — and a save journal that keeps your position between
+visits. What you build goes into the region's own objects file, so it is still
+there the next time you open the viewer.
 
 It is a prototype of the client a full viewer would grow from: the sim connection
 is the one piece deliberately left out, and everything that would talk to it goes
@@ -151,7 +153,7 @@ in [`docs/`](docs/README.md) that says what it owns and what it hands out:
 | [agent](docs/agent.md) | `public/agent/` | the body, the walking, the two cameras, the journal, the landmarks, the teleport offer |
 | [hud](docs/hud.md) | `public/hud/` | the map, the readouts, chat, the question card |
 | [inventory](docs/inventory.md) | `public/inventory/` | the folders, and what is filed in them |
-| [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the objects files |
+| [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the building rules, the objects files |
 | [physics](docs/physics.md) | `public/physics/` | what is solid, what falls: prims as blocks, gravity |
 | [script](docs/script.md) | `public/script/` | the script editor and its stand-in compiler |
 | [host](docs/host.md) | `server.mjs`, `tools/`, `regions/` | the node host, the generators, the region data |

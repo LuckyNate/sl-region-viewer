@@ -1,6 +1,6 @@
 # build — build mode
 
-`public/build/` — ten modules. The builder is the largest system: it owns the
+`public/build/` — eleven modules. The builder is the largest system: it owns the
 region's objects, the handles that edit them, its own camera, and the files they
 are written to.
 
@@ -25,6 +25,27 @@ and `pointAt` for the ray, `serialize`/`restore` for history and saving, and a
 device copy in local storage. A record also carries `physical`: the one flag that
 changes what a prim does rather than what it looks like, read by
 [physics](physics.md).
+
+## limits.js — the building rules
+
+The region's own limits, in one place and as arithmetic, so the editor and the
+model ask the same question and get the same answer. A prim is 0.01 m to 64 m on
+each axis. A linkset holds 256 prims at most. And every prim centre in a linkset
+has to fit inside one sphere 64 m across, which Second Life writes as
+`LINKABLE = D < 64 and N <= 256` — D being the diameter of the smallest sphere
+holding the centres, which is why a wide flat group links where a long thin one
+the same length does not. The size limit was 10 m an axis until 2011 and the
+linking distance 54 m until June 2023; these are the numbers a region uses now.
+
+Sizes are clamped rather than refused, because a handle dragged past the limit
+should stop at it and a number typed into the sheet should land on the biggest
+prim the region would allow: `model.js` clamps every size it is given, so a record
+made, patched or loaded from an older file is inside the rules, and the handles
+and the size fields come through it. Linking is the one thing refused out loud —
+in the hint line under the tool rows, because the toast is hidden there — and
+the refusal carries the measurement — "too far apart to link — 78.4 m across,
+64 m at most" — so the next attempt is a shorter one rather than a guess. The
+editor is the only module that links, so it is the only one that asks.
 
 ## gestures.js — reading the hand
 
