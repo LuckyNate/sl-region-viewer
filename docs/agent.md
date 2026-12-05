@@ -47,7 +47,7 @@ assumes one.
 The journal is the host's answer to where you were, and an install with no host
 has no journal to ask. `place.js` keeps the same answer on the device: the place
 you were last, written once a second while you move and once more as the page
-goes, and a home you choose with **set home here** in the map chip.
+goes, and a home you choose with **set home here** in the map's long-press menu.
 
 Which of the two the viewer opens at is a setting rather than a fact about the
 world, so it is kept beside them: **start: last** or **start: home**. At launch

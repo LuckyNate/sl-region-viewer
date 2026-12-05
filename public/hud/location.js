@@ -1,51 +1,109 @@
+import { contacts } from '../device/contacts.js';
+
 // ---------------------------------------------------------------------------
-// The place settings in the map chip.
+// The place settings, in the map's long-press menu.
 //
-// Two rows, one fact each: the home you set by hand, and whether the next launch
-// opens there or at the place you were last. Both live in agent/place.js; this
-// only writes through to it and reads the answer back.
+// A long press is this viewer's right click, so it is where a setting belongs
+// that is not a switch you keep your eye on: the map chip stays a block of
+// readouts, and a hold on it offers what you can do about where you are.
 //
-// The lit option is read from the place rather than remembered from the press,
-// the same rule the tool bar follows, so a row cannot say one thing while the
-// viewer does another.
+// Both facts live in agent/place.js; this only writes through to it and reads
+// the answer back. The lit row is read from the place rather than remembered from
+// the press, so the menu cannot say one thing while the viewer does another.
 // ---------------------------------------------------------------------------
 
-export function createLocationControls({ place, agent, hud, homeEl, startEls }) {
-  function paint() {
-    const start = place.startAt;
-    for (const b of startEls) {
-      const on = b.dataset.start === start;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
+export function createLocationControls({ place, agent, hud, root = document.body }) {
+  const menu = document.createElement('div');
+  menu.id = 'place-menu';
+  menu.hidden = true;
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', 'place');
+  root.append(menu);
+
+  let open = false;
+
+  function item(label, { on = false, disabled = false, action }) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('role', 'menuitem');
+    if (on) {
+      b.classList.add('on');
+      b.setAttribute('aria-pressed', 'true');
     }
-    // A home that exists is a home you can arrive at, so the row is lit while it
-    // does, like every other switch in the viewer.
-    homeEl.classList.toggle('on', !!place.home);
-    homeEl.title = place.home ? 'move home to where you are standing' : 'mark this place as home';
+    if (disabled) {
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+    }
+    b.addEventListener('click', () => {
+      close();
+      action();
+    });
+    return b;
   }
 
-  homeEl.addEventListener('click', () => {
-    place.setHome(agent);
-    hud.toast('home set here');
+  // Rebuilt on every open rather than kept in step: three rows are cheaper to
+  // draw than to synchronise.
+  function paint() {
+    menu.innerHTML = '';
+    menu.append(
+      item('set home here', {
+        action: () => {
+          place.setHome(agent);
+          hud.toast('home set here');
+        },
+      }),
+      item('start at last place', {
+        on: place.startAt === 'last',
+        action: () => {
+          place.setStart('last');
+          hud.toast('start at the last place');
+        },
+      }),
+      // A home that does not exist yet cannot be arrived at, but the row is not
+      // hidden either: it is the one that tells you why.
+      item(place.home ? 'start at home' : 'start at home — none set', {
+        on: place.startAt === 'home',
+        disabled: !place.home,
+        action: () => {
+          place.setStart('home');
+          hud.toast('start at home');
+        },
+      }),
+    );
+  }
+
+  function show() {
     paint();
+    menu.hidden = false;
+    open = true;
+  }
+
+  function close() {
+    if (!open) return;
+    open = false;
+    menu.hidden = true;
+  }
+
+  function toggle() {
+    if (open) close();
+    else show();
+  }
+
+  // A press anywhere but the menu puts it away, the way a context menu closes.
+  // The press that opened it came down before it existed, so it cannot close it.
+  contacts.on('down', (c) => {
+    if (!open) return;
+    if (menu.contains(c.target)) return;
+    close();
   });
 
-  for (const b of startEls) {
-    b.addEventListener('click', () => {
-      const want = b.dataset.start;
-      // Asking to start at a home there is not yet marks this place, which is
-      // the only sensible reading of the press — an option that refused would
-      // just be a dead one.
-      if (want === 'home' && !place.home) {
-        place.setHome(agent);
-        hud.toast('home set here');
-      }
-      place.setStart(want);
-      hud.toast(want === 'home' ? 'start at home' : 'start at the last place');
-      paint();
-    });
-  }
-
-  paint();
-  return { paint };
+  return {
+    show,
+    close,
+    toggle,
+    get open() {
+      return open;
+    },
+  };
 }

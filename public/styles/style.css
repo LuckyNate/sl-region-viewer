@@ -447,48 +447,54 @@ body {
   color: #8fd6b6;
 }
 
-/* The place settings at the foot of the tag: the home you set and whether the
-   next launch starts there. Same type and colour as the readouts above them, so
-   the chip still reads as one block rather than as a panel with a form in it. */
-#maploc {
+/* The map's long-press menu: the place settings. A hold is this viewer's right
+   click, and a menu is where a choice belongs that is not a switch you keep your
+   eye on, so the chip itself stays one block of readouts. Dressed like the build
+   editor's menu (build.css), because one kind of menu is enough. */
+#place-menu {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-top: 5px;
+  gap: 4px;
+  width: min(220px, 74vw);
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(8, 15, 19, 0.94);
+  border: 1px solid rgba(160, 200, 210, 0.22);
+  backdrop-filter: blur(10px);
 }
 
-#maploc button {
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: var(--dim);
-  background: rgba(160, 200, 210, 0.08);
+#place-menu[hidden] {
+  display: none;
+}
+
+#place-menu button {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
   border: 1px solid rgba(160, 200, 210, 0.18);
-  border-radius: 6px;
-  padding: 3px 5px;
-  cursor: pointer;
+  background: rgba(16, 26, 31, 0.9);
+  color: var(--ink);
+  font: 500 11px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-#maploc button.on {
-  color: #cfe6ec;
-  background: rgba(140, 220, 200, 0.16);
-  border-color: rgba(140, 220, 200, 0.45);
+#place-menu button.on {
+  color: #cdf1e6;
+  border-color: rgba(159, 211, 199, 0.45);
+  background: rgba(159, 211, 199, 0.16);
 }
 
-#startat {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-#startat span {
-  flex: 1;
-}
-
-#startat button {
-  flex: 0 0 auto;
-  min-width: 36px;
+#place-menu button:disabled {
+  color: #6f8791;
+  border-color: rgba(160, 200, 210, 0.1);
 }
 
 /* ---------------------------------------------------------------------------

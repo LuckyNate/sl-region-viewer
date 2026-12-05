@@ -154,23 +154,21 @@ const chat = createChat({
   onOpen: () => modes.closeSheets(),
 });
 
+// The chip's settings ride on its own long press, the viewer's right click, so
+// the map stays a map and the menu is where the choices are. The map is made
+// first so that a press outside an open menu is the menu's to close and not also
+// the map's to fold.
 const minimap = createMinimap({
   canvas: $('map'),
   panel: $('mappanel'),
   label: $('mapregion'),
   ring,
   agent: sim.agent,
+  onLongPress: () => placeControls.toggle(),
+  menuOpen: () => placeControls.open,
 });
 
-// The chip's two place rows: set home here, and whether the next launch opens at
-// home or at the place you were last.
-createLocationControls({
-  place,
-  agent: sim.agent,
-  hud,
-  homeEl: $('sethome'),
-  startEls: [...document.querySelectorAll('#startat button')],
-});
+const placeControls = createLocationControls({ place, agent: sim.agent, hud });
 
 const invPanel = $('invpanel');
 const peoplePanel = $('peoplepanel');
@@ -358,6 +356,7 @@ function frame() {
     modes.closeSheets();
     chat.setOpen(false);
     minimap.setOpen(false);
+    placeControls.close();
   }
   wasBuilding = build.active;
   dock.sync();
@@ -391,6 +390,7 @@ window.__dbg = {
   physics,
   toolbelt,
   place,
+  placeControls,
 };
 
 frame();

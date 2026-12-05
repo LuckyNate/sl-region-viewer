@@ -34,6 +34,10 @@ with it, and a docked map slides to its new place instead of jumping there when 
 band opens or it snaps to an edge. Under a dragging hand that slide is turned
 off, so the map is exactly where the finger is.
 
+A hold that never travels is this viewer's right click, so on the chip it opens
+the place settings rather than folding the map. A tap still folds it and a drag
+still moves it; the hold is only told apart from them by time.
+
 ## chat.js — local chat
 
 The line list and the input bar. Chat shows only your own lines, because nothing
@@ -44,14 +48,18 @@ it: the panels there fade up and slip down as they go, over 140ms.
 
 ## location.js — where you arrive
 
-The two rows at the foot of the map chip: **set home here**, and **start: last**
-or **start: home**. They write through to `agent/place.js` and read the answer
-back rather than remembering a press, so the lit option is the one the viewer
-will use. Asking for a home there is not yet marks the place you are standing in
-and selects it, because an option that refused would just be a dead one.
+The map's long-press menu: **set home here**, **start at last place** and **start
+at home**. It writes through to `agent/place.js` and reads the answer back rather
+than remembering a press, so the lit row is the one the viewer will use. Until a
+home exists the home row says so and is disabled rather than disappearing, so the
+menu is also the thing that tells you why you cannot arrive at one.
 
-The chip's buttons belong to this module, not to the map: `minimap.js` ignores a
-press that lands on one, so tapping a switch never also folds the map.
+Long press is the menu gesture for the whole viewer — the builder opens its
+object menu the same way — so a setting that is not a switch you watch belongs
+here rather than in the chip, which is why the tag is only readouts again.
+
+The menu is built here and owned here, not by the map: `minimap.js` reports the
+hold and does nothing else with it, so the map's tap and drag are unchanged.
 
 ## The boundary
 

@@ -17,6 +17,7 @@ import { contacts } from '../device/contacts.js';
 // ---------------------------------------------------------------------------
 
 const REDRAW_MS = 200;
+const LONG_MS = 500; // a hold this long is the viewer's right click
 const EDGE = 10; // the margin a docked map keeps from the world's edge
 const SNAP = 20; // how close a release has to be to the edge to dock
 const SLOP = 6; // how far a finger must travel before it is a drag, not a tap
@@ -34,7 +35,7 @@ function loadAnchor() {
   }
 }
 
-export function createMinimap({ canvas, panel, label, ring, agent }) {
+export function createMinimap({ canvas, panel, label, ring, agent, onLongPress, menuOpen }) {
   const ctx = canvas.getContext('2d');
   const size = ring.size;
   // The world's box, which style.css already cuts by the bands and the safe
@@ -49,6 +50,7 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
   let placedAt = 0;
   let shownAt = null;
   let drag = null;
+  let hold = 0;
 
   function writeLabel() {
     if (!label) return;
@@ -270,13 +272,28 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
   // Tapping the panel folds it back to the metadata chip, and opens it again;
   // dragging it moves it. The two are told apart by whether the hand travelled
   // further than a thumb wobbles, so a tap that shakes by a pixel still folds.
+  // A hold that travels nowhere is neither: long press is this viewer's right
+  // click, so it opens the chip's menu instead of folding — the build editor
+  // reads its long press the same way and at the same moment (build/gestures.js),
+  // so one habit works on both.
   contacts.on('down', (c) => {
     if (!panel.contains(c.target)) return;
-    // The chip carries switches of its own ([hud/location.js](location.md)), and
-    // a press that lands on one is that switch's, not the fold's.
-    if (c.target.closest && c.target.closest('button')) return;
+    // A menu over the map takes the press that closes it; the map must not fold
+    // underneath on the same finger.
+    if (menuOpen?.()) return;
     const r = panel.getBoundingClientRect();
     drag = { id: c.id, x: c.x, y: c.y, left: r.left, top: r.top, moved: false };
+    clearHold();
+    if (onLongPress) {
+      hold = setTimeout(() => {
+        hold = 0;
+        if (!drag || drag.moved) return;
+        // The release after this must not also fold the map, so the drag is
+        // forgotten rather than left to be let go of.
+        drag = null;
+        onLongPress();
+      }, LONG_MS);
+    }
   });
 
   contacts.on('move', (c) => {
@@ -286,6 +303,7 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
     if (!drag.moved) {
       if (Math.hypot(dx, dy) < SLOP) return;
       drag.moved = true;
+      clearHold();
       panel.style.cursor = 'grabbing';
       // Under the hand the map is exactly where the hand is: the slide it gets
       // when a band moves it would only put it behind the finger.
@@ -295,6 +313,7 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
   });
 
   const release = (c) => {
+    clearHold();
     if (!drag || c.id !== drag.id) return;
     const moved = drag.moved;
     drag = null;
@@ -305,6 +324,11 @@ export function createMinimap({ canvas, panel, label, ring, agent }) {
   };
   contacts.on('up', release);
   contacts.on('cancel', release);
+
+  function clearHold() {
+    if (hold) clearTimeout(hold);
+    hold = 0;
+  }
 
   // A map that was already docked when the page opened takes its edge, and one
   // that never was keeps the corner the stylesheet gives it.
