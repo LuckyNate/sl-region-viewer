@@ -21,6 +21,13 @@ import * as THREE from '/vendor/three.module.js';
 // the way the body faces, and a yaw is a turn around z. Nothing here converts
 // anything — the set at the root already did. The group's origin is the ground
 // under the feet, which is where the simulation puts the agent.
+//
+// The joints are a hierarchy rather than a heap of parts, because a bone has to
+// carry its children with it: turn the hip and the knee, the shin and the foot
+// come along, exactly as the rig does in the simulator. Each joint is an empty
+// node at its own spot, with its bones and its knob hanging off it, and a child's
+// offset is its parent's position taken away — so the table below can go on
+// being read as the skeleton's own numbers, in metres above the ground.
 // ---------------------------------------------------------------------------
 
 export const EYE_HEIGHT = 1.72;
@@ -58,6 +65,39 @@ const JOINTS = {
   eyeRight: [0.045, 0.12, 1.66],
 };
 
+// Who hangs off whom. The order below is parents-first, which is the order the
+// nodes have to be made in: a child cannot be added to a joint that is not there.
+const PARENT = {
+  pelvis: null,
+  torso: 'pelvis',
+  chest: 'torso',
+  neck: 'chest',
+  head: 'neck',
+  skull: 'head',
+  collarLeft: 'chest',
+  collarRight: 'chest',
+  shoulderLeft: 'collarLeft',
+  shoulderRight: 'collarRight',
+  elbowLeft: 'shoulderLeft',
+  elbowRight: 'shoulderRight',
+  wristLeft: 'elbowLeft',
+  wristRight: 'elbowRight',
+  handLeft: 'wristLeft',
+  handRight: 'wristRight',
+  hipLeft: 'pelvis',
+  hipRight: 'pelvis',
+  kneeLeft: 'hipLeft',
+  kneeRight: 'hipRight',
+  ankleLeft: 'kneeLeft',
+  ankleRight: 'kneeRight',
+  footLeft: 'ankleLeft',
+  footRight: 'ankleRight',
+  eyeLeft: 'head',
+  eyeRight: 'head',
+};
+
+const ORDER = Object.keys(PARENT);
+
 // The bones, in the order the simulator names them: [bone, from, to].
 const BONES = [
   ['mPelvis', 'pelvis', 'torso'],
@@ -87,21 +127,24 @@ const UP = new THREE.Vector3(0, 1, 0);
 const BONE_RADIUS = 0.022;
 const KNOB_RADIUS = 0.032;
 
-function point(name) {
+// A joint's offset from its parent, read out of the table: one skeleton, one set
+// of numbers, whether they are being looked at as heights or as local offsets.
+function offsetOf(name) {
   const [x, y, z] = JOINTS[name];
-  return new THREE.Vector3(x, y, z);
+  const parent = PARENT[name];
+  if (!parent) return new THREE.Vector3(x, y, z);
+  const [px, py, pz] = JOINTS[parent];
+  return new THREE.Vector3(x - px, y - py, z - pz);
 }
 
-// A cylinder is drawn along its own y, so each bone is laid from one joint to the
-// other once, at build time, rather than being shoved round every frame.
-function boneBetween(from, to, radius, material) {
-  const a = point(from);
-  const b = point(to);
-  const along = new THREE.Vector3().subVectors(b, a);
-  const length = along.length();
+// A cylinder is drawn along its own y, so each bone is laid from its joint to the
+// next one's offset once, at build time, and then never touched again: turning
+// the joint turns the bone, because the bone hangs off it.
+function boneTo(offset, radius, material) {
+  const length = offset.length();
   const bone = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 8, 1), material);
-  bone.position.copy(a).addScaledVector(along, 0.5);
-  bone.quaternion.setFromUnitVectors(UP, along.normalize());
+  bone.position.copy(offset).multiplyScalar(0.5);
+  bone.quaternion.setFromUnitVectors(UP, offset.clone().normalize());
   return bone;
 }
 
@@ -112,43 +155,59 @@ export function createAvatar({ world }) {
   const boneMat = new THREE.MeshStandardMaterial({ color: '#efe9d6', roughness: 0.7, metalness: 0.02 });
   const knobMat = new THREE.MeshStandardMaterial({ color: '#c3b99f', roughness: 0.85 });
 
-  for (const [, from, to] of BONES) {
-    const bone = boneBetween(from, to, BONE_RADIUS, boneMat);
+  // One empty node per joint, at its own spot, hung off its parent.
+  const joints = {};
+  for (const name of ORDER) {
+    const node = new THREE.Object3D();
+    node.name = name;
+    node.position.copy(offsetOf(name));
+    (PARENT[name] ? joints[PARENT[name]] : group).add(node);
+    joints[name] = node;
+  }
+
+  // Every bone is the link to a child joint, so it is drawn in the parent's space
+  // from the origin to where that child sits.
+  for (const [boneName, from, to] of BONES) {
+    const bone = boneTo(offsetOf(to), BONE_RADIUS, boneMat);
     bone.castShadow = true;
-    bone.name = `${from}-${to}`;
-    group.add(bone);
+    bone.name = boneName;
+    joints[from].add(bone);
   }
 
   // A knob at every joint: the bones alone are thin enough to disappear against
   // a bright sky, and a joint is where the eye expects a skeleton to be thickest.
   // The eye tips get none — they are already the two dark points of the face.
-  for (const name of Object.keys(JOINTS)) {
+  for (const name of ORDER) {
     if (name === 'eyeLeft' || name === 'eyeRight') continue;
     const knob = new THREE.Mesh(new THREE.SphereGeometry(KNOB_RADIUS, 10, 8), knobMat);
-    knob.position.copy(point(name));
     knob.castShadow = true;
-    group.add(knob);
+    joints[name].add(knob);
   }
 
-  // The skull, so the head is a head rather than a crossing of bones. It sits
-  // over the mNeck-mHead-mSkull run, and the eye bones come out through its
-  // front, which is what tells front from back at a glance.
+  // The skull, so the head is a head rather than a crossing of bones. It sits on
+  // the head joint, and the eye bones come out through its front, which is what
+  // tells front from back at a glance.
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 12), boneMat);
-  skull.position.copy(point('head'));
   skull.castShadow = true;
-  group.add(skull);
+  joints.head.add(skull);
 
   world.add(group);
 
-  // The bones follow the agent, and the whole rig squashes a little when
-  // crouched, so the mode is visible from outside, not just from the lower
-  // viewpoint.
-  function update(agent, eyeTarget) {
+  // The body stands where the agent is and faces the way it is facing. What it is
+  // doing — standing, walking, flying — is the animations' business, one joint
+  // rotation at a time.
+  function update(agent) {
     group.position.set(agent.pos.x, agent.pos.y, agent.pos.z);
     // A yaw turns the body round the region's up axis, which is z here.
     group.rotation.z = -agent.yaw;
-    group.scale.z = 0.55 + 0.45 * (eyeTarget / EYE_HEIGHT);
   }
 
-  return { group, update };
+  return {
+    group,
+    joints,
+    // Where the pelvis sits with nothing playing, so a pose that drops the body
+    // can put it back.
+    pelvisZ: JOINTS.pelvis[2],
+    update,
+  };
 }

@@ -2,6 +2,7 @@ import * as THREE from '/vendor/three.module.js';
 import { loadRing, buildScenery } from './world/world.js';
 import { createStage } from './world/stage.js';
 import { createAvatar, EYE_HEIGHT, CROUCH_EYE_HEIGHT } from './agent/avatar.js';
+import { createAnimations } from './agent/animations.js';
 import { createSim } from './agent/sim.js';
 import { createCameraRig } from './agent/camera.js';
 import { createInput } from './controls/input.js';
@@ -96,6 +97,9 @@ const landmarks = createLandmarks({
 });
 
 const avatar = createAvatar({ world: stage.world });
+// The bones are the shape; the default animations are what they are doing. One
+// clip per thing the simulation can be up to, blended rather than cut between.
+const animations = createAnimations({ joints: avatar.joints, pelvisZ: avatar.pelvisZ });
 const input = createInput({ canvas, startEl: $('start') });
 
 const rig = createCameraRig({
@@ -404,7 +408,13 @@ function frame() {
 
   const eyeTarget = sim.agent.crouch && !sim.agent.fly ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
   eye += (eyeTarget - eye) * Math.min(1, dt * 12);
-  avatar.update(sim.agent, eyeTarget);
+  avatar.update(sim.agent);
+  animations.update(dt, {
+    push: sim.state.moveMag,
+    running: modes.runQueued,
+    crouch: sim.agent.crouch && !sim.agent.fly,
+    fly: sim.agent.fly,
+  });
 
   // One camera or the other: the build camera holds the frame while a handle is
   // being dragged, so the walking rig is not stepped at all while building.
@@ -451,6 +461,8 @@ window.__dbg = {
   renderer: stage.renderer,
   agent: sim.agent,
   avatar: avatar.group,
+  joints: avatar.joints,
+  animations,
   rig,
   input,
   heightAt: ring.heightAt,

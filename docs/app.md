@@ -23,7 +23,7 @@ viewer.
 ```
 main.js
   ├─ world/     loadRing, createStage, buildScenery, createQuality
-  ├─ agent/     createSim, createAvatar, createCameraRig, createSaver, createCrossTest
+  ├─ agent/     createSim, createAvatar, createAnimations, createCameraRig, createSaver, createCrossTest
   ├─ device/    contacts            (one reader for every mode)
   ├─ controls/  createInput, createIntents, createModes, createToolbelt, createDock
   ├─ hud/       createHud, createMinimap, createChat
@@ -64,7 +64,8 @@ and nothing turns its own.
   `onEnterTile` are the seam to hang a real one on.
 - The script compiler: `script/check.js` reports syntax, never behaviour.
 - Running a script: a flag on the record, journalled like any other change.
-- The avatar: the skeleton's bones, not a skinned mesh.
+- The avatar: the skeleton's bones, not a skinned mesh, and its default
+  animations are joint angles worked out each frame rather than animation files.
 
 ## Where everything is
 

@@ -61,7 +61,10 @@ looks, and the body turns to face the way it is going. Its height follows the
 crouch, and it lifts off the ground and out of the water instead of clipping
 through. The body in front of it is Second Life's avatar skeleton drawn as bare
 bones — every joint of the rig, a knob at each one, and eyes that point the way
-you face — so it reads from any angle while there is no avatar mesh yet.
+you face — so it reads from any angle while there is no avatar mesh yet. It moves,
+too: the default animations — stand, walk, run, crouch and fly — are worked out on
+the bones themselves, so the walk keeps pace with the ground you cover and
+stopping straightens out of the step.
 
 Spreading two fingers walks that camera forward until it reaches your eyes, and
 there it is Second Life's mouselook: the camera sits at eye height, the bones
@@ -178,8 +181,10 @@ change to how the systems fit together updates `docs/app.md` and this file.
   offer it makes leads back to the spot the request was made from.
 - The friends sheet is empty, and there is no way to add a name to it yet: a
   friend would have to come from a sim, and there is none.
-- The avatar is a skeleton of bones, not an avatar: no mesh, no attachments, no
-  animation, and the crouch is a small squash rather than a pose.
+- The avatar is a skeleton of bones, not an avatar: no mesh, no attachments and
+  no animation files. The default animations are arithmetic on the bones — stand,
+  walk, run, crouch, fly — so there are no sits, gestures or uploaded animations,
+  and nothing is skinned to the rig.
 - Physics is boxes and gravity: a rotated prim is met as its world box, an avatar
   cannot push a prim, and there is no physics shape choice, friction or bounce.
   A prim marked **Physical** falls, rests on the ground or on another prim, and

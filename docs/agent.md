@@ -1,6 +1,6 @@
 # agent — the body, the walking, the cameras, the journal
 
-`public/agent/` — eight modules.
+`public/agent/` — nine modules.
 
 ## sim.js — the simulation
 
@@ -31,9 +31,29 @@ faces. Every joint carries a knob, and the eyes are the last two bones, so a
 symmetric figure still has a front and a back.
 
 It is the rig a mesh would be skinned to, at the simulator's proportions, rather
-than a mesh: no skin is drawn over it. The group's origin is the ground under the
-feet, and it carries where the body stands and the two eye heights (standing,
-crouching) the camera eases between.
+than a mesh: no skin is drawn over it. The joints are a hierarchy — a bone hangs
+off the joint above it and carries its children with it — so turning a hip takes
+the knee, the shin and the foot along, the way the same bone in the simulator
+does. The group's origin is the ground under the feet; it carries where the body
+stands and faces, and the two eye heights (standing, crouching) the camera eases
+between.
+
+## animations.js — what the bones are doing
+
+The default set: a stand with breath and a shift of weight in it, a walk and a run
+that keep pace with the ground you cover, a squat that puts your eyes where the
+crouch says they are, and a hover with the arms out and the legs trailing. There
+are no animation files and no mesh to drive, so a clip is a handful of joint
+angles worked out each frame from the phase of a stride — the same bones SL moves,
+moved by arithmetic.
+
+Nothing cuts. Each clip carries a weight eased towards what the simulation is up
+to, and the pose is the sum of the clips that weigh anything, so letting go of the
+walk straightens into the stand over about a fifth of a second and taking off
+spreads the arms out rather than snapping them there. The stride's phase keeps
+running through a change, so the legs do not jump back to the start of a step; a
+joint that no playing clip mentions goes straight, rather than staying in whatever
+pose last moved it.
 
 ## camera.js — the walking camera
 
