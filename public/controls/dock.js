@@ -8,15 +8,20 @@
 // behind them.
 //
 // So there is one band above the tool bar, and whatever is open in it is
-// measured here: the world's bottom edge rises to the top of it (--world-bottom,
-// which style.css cuts #view by) and the pads stand on that edge (--pad-lift).
-// Close the thing and the band goes away with it.
+// measured here: it is lifted clear of the bar, the world's bottom edge rises to
+// the top of it (--world-bottom, which style.css cuts #view by) and the pads
+// stand on that edge (--pad-lift). Close the thing and the band goes away with
+// it.
 //
 // Build mode is not touched: the builder docks its own furniture in its own two
 // bands, and writing these variables while it is open would fight it.
 // ---------------------------------------------------------------------------
 
 const GAP = 6;
+// The stylesheet already puts a panel 2px above the bar's rounded top (the bar's
+// own 6px off the bottom edge, plus 8). These 6 more make that an 8px gap, the
+// same air the panels leave at their sides.
+const BAND_GAP = 6;
 
 export function createDock({ tools, pieces }) {
   let signature = '';
@@ -27,6 +32,7 @@ export function createDock({ tools, pieces }) {
     style.removeProperty('--world-bottom');
     if (applied) style.removeProperty('--pad-lift');
     applied = false;
+    for (const p of pieces) if (p.el) p.el.style.marginBottom = '';
   }
 
   function sync() {
@@ -50,11 +56,20 @@ export function createDock({ tools, pieces }) {
       return;
     }
 
+    // Lift what is in the band clear of the bar before measuring it, so the
+    // world's edge is cut at the panel's real top and the pads stand on it.
+    for (const p of pieces) {
+      if (!p.el) continue;
+      p.el.style.marginBottom = open.includes(p) ? `${BAND_GAP}px` : '';
+    }
+
+    // The panel's own box, not its bounding rect: an arriving panel is slid and
+    // faded by a transform, and where it is *going* is the edge the world should
+    // be cut at, not where the animation happens to have it this frame.
     const vh = window.innerHeight;
     let top = vh;
     for (const p of open) {
-      const r = p.el.getBoundingClientRect();
-      if (r.height > 0) top = Math.min(top, r.top);
+      if (p.el.offsetHeight > 0) top = Math.min(top, p.el.offsetTop);
     }
     if (top >= vh) {
       clear();

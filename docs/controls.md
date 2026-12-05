@@ -83,15 +83,22 @@ a lit button never stands for a panel you cannot see.
 ## dock.js — the band
 
 Chat and the two sheets dock above the tool bar in one band, the way build mode
-docks its rows: while something is open in it the world's box ends at the top of
-the band (`--world-bottom`, which style.css cuts `#view` by) and the pads stand
-on that edge (`--pad-lift`). Nothing is drawn over the picture, and closing the
-last thing in the band gives the world its edge back.
+docks its rows: what is open in it is lifted 8px clear of the bar's rounded top
+(the same air the panels leave at their sides), so it never sits on the bar.
+While something is open in the band the world's box ends at its top edge
+(`--world-bottom`, which style.css cuts `#view` by) and the pads stand on that
+edge (`--pad-lift`). Nothing is drawn over the picture, and closing the last
+thing in the band gives the world its edge back.
 
 It measures only when the answer can have changed — what is open, whether the
 builder is up, the height of the screen, the keyboard inset — and it does nothing
 at all while building, where the builder measures its own two bands. One thing is
 in the band at a time: opening chat closes a sheet, opening a sheet closes chat.
+
+A panel in the band is measured by its own box (`offsetTop`) rather than by where
+it is drawn, because a panel on its way in is slid and faded by a transform: the
+edge the world should be cut at is where the panel is going, not where the
+animation happens to have it on that frame.
 
 The script editor is docked by the same rule, with one difference: it is a
 workspace rather than a strip, so it takes the tool bar and the pads with it
