@@ -37,6 +37,10 @@ OSgrid is deliberately absent. Its registration has been closed since October
 and the grid shuts down at the end of 2026, so pointing anybody at it would be
 pointing them at a door that is already shut.
 
+The sheet is one field per line — the address, the first name, the last name, the
+password — so every field is full width under a thumb. Side by side, two name
+fields on a phone are narrower than the words that go in them.
+
 The address is a host and port — what a region's own grid listens on — or the
 login URI a grid publishes, because that is what a grid on the internet is
 reached by. Either way the login is the grid's own: the viewer's LLSD document,
