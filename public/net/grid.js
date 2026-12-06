@@ -31,6 +31,10 @@ import { createChip } from '../controls/dock.js';
 
 const KEY = 'sl.viewer.grid';
 const ANCHOR = 'rv.grid.anchor';
+// The address of a grid of your own — the one the login sheet's third button
+// fills ([login.js](login.js)). Kept apart from the record above because it is
+// not the account you are logged in as: it is where that account's grid answers.
+const MINE = 'sl.viewer.grid.mine';
 
 // An address is a host and port, or the login URI a grid publishes. One field
 // either way, because a viewer's login field is one field.
@@ -64,6 +68,26 @@ export function loadGrid() {
 export function saveGrid(grid) {
   try {
     localStorage.setItem(KEY, JSON.stringify(grid));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Your own grid's address, if one has been used. Only ever a string: an address
+// is a host and port or a login URI, and an empty one means nothing is remembered
+// yet, which the sheet says rather than hiding.
+export function loadMine() {
+  try {
+    return localStorage.getItem(MINE) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveMine(address) {
+  try {
+    localStorage.setItem(MINE, String(address || '').trim());
     return true;
   } catch {
     return false;

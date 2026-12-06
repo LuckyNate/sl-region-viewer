@@ -114,6 +114,7 @@
 #login-presets {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin: -4px 0 0;
   font-size: 9px;

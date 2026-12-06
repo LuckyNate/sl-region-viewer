@@ -27,6 +27,16 @@ one tap each to fill in, and the line under the address becomes the link to
 their sign-up page for whichever of the two is in it. A grid this build has no
 page for gets no link: a link to the wrong grid's sign-up is worse than none.
 
+The third button is **SteezLand**, a private OpenSim run by its owner, and it is
+the one address here that is deliberately not written down: nobody else has it.
+The button fills whatever address was last used with it — typed into the field by
+hand, kept after a login with it worked, so a typo is not what the next tap hands
+back — and until something has been kept it says so and puts the cursor in the
+field. A private grid makes its accounts at its own console (`create user`), not
+on a website, so there is no sign-up link under it either. It is kept in its own
+record, `sl.viewer.grid.mine`, apart from the account in `sl.viewer.grid`: one is
+where your grid answers, the other is who you are on it.
+
 That link is the only thing on the sheet that leaves the viewer. In the app,
 `shouldOverrideUrlLoading` in `MainActivity` hands anything outside `appassets`
 to the phone's browser, where a half-filled sign-up survives the viewer being

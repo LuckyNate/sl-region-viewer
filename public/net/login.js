@@ -1,4 +1,4 @@
-import { loadGrid, saveGrid } from './grid.js';
+import { loadGrid, saveGrid, loadMine, saveMine } from './grid.js';
 
 // ---------------------------------------------------------------------------
 // The login.
@@ -53,6 +53,16 @@ const GRIDS = [
     host: 'login.zetaworlds.com',
     port: 80,
     signup: 'https://zetaworlds.com/register',
+  },
+  // Yours: a private OpenSim, run by you. No address is written down here because
+  // nobody else has one — the button fills whatever address was last used with
+  // it, and the first working login with a grid this build does not know keeps
+  // that address on the device. A private grid makes its accounts at its own
+  // console rather than on a website, so there is no page to link to either.
+  {
+    id: 'steezland',
+    name: 'SteezLand',
+    mine: true,
   },
 ];
 
@@ -111,6 +121,10 @@ function fill(grid) {
     passwd: grid.passwd || '',
   };
 }
+
+// `mine` grids have no address of their own: the one on the device is the one to
+// fill, and there is none to talk about until somebody types it.
+const addressOfMine = () => loadMine();
 
 export function createLogin({ grid, hud }) {
   const sheet = document.getElementById('loginsheet');
@@ -201,6 +215,10 @@ export function createLogin({ grid, hud }) {
     }
 
     saveGrid(cfg);
+    // A grid this build has no address for is somebody's own, and that is what
+    // the SteezLand button fills: remembered only after a login that worked, so a
+    // typo is not what the next tap hands back.
+    if (!gridFor(server.value)) saveMine(server.value);
     const who = `${cfg.first} ${cfg.last}`;
     // A login names the place only as a position — the region's own name comes
     // in its handshake, which a page has no circuit to hear. The position is in
@@ -228,6 +246,20 @@ export function createLogin({ grid, hud }) {
     button.addEventListener('click', () => {
       const grid = GRIDS.find((entry) => entry.id === button.dataset.preset);
       if (!grid) return;
+      if (grid.mine) {
+        // The one grid whose address this build cannot know: fill what was kept,
+        // and say plainly what to do when nothing has been kept yet.
+        const mine = addressOfMine();
+        server.value = mine;
+        writeAccount();
+        status(
+          mine
+            ? `${grid.name} — ${mine}`
+            : `${grid.name}: type its address here once — 192.168.1.20:9000 — and it is kept for next time`
+        );
+        (mine ? first : server).focus({ preventScroll: true });
+        return;
+      }
       server.value = addressOfGrid(grid);
       writeAccount();
       status(`${grid.name} — make an account there, then type the name and password you chose`);
