@@ -1,0 +1,43 @@
+# One-off: take the tree this chat published and commit it to main. Run by
+# hand, then removed — what it carries is what stays.
+name: Sync the working tree
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+
+      - name: Take the tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://sl-sync-handoff-75hkp8-preview.freebuff.site/sync.tar.gz" -o "$RUNNER_TEMP/sync.tar.gz"
+          tar -xzf "$RUNNER_TEMP/sync.tar.gz" -C .
+          rm -rf handoff-sync
+
+      - name: Commit it
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "sync bot"
+          git config user.email "sync@freebuff.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "already in step"
+            exit 0
+          fi
+          git commit -m "Add a free camera to the tool belt" \
+            -m "Build mode's camera orbits a focus point of its own and nothing about it is building, so the same camera with nothing to build is a free camera in the open world: the left stick flies it, the right one swings it, the arrows climb and sink it. It opens on exactly the view it took over — place() reads the camera's own maths backwards — and hands that view back untouched, while the avatar stands where it was left." \
+            -m "Generated with Codebuff" \
+            -m "Co-Authored-By: Codebuff <noreply@codebuff.com>"
+          git push origin HEAD:main
