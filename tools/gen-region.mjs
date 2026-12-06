@@ -217,6 +217,14 @@ export async function ensureRing({ force = false } = {}) {
       '<?xml version="1.0" encoding="UTF-8"?>\n<!-- Viewer build backups go here, one <llsd> document per linkset. -->\n<llsd><map/></llsd>\n'
     );
 
+    // What a region places, as opposed to what the generator made: seeded empty
+    // so every region has the file to edit, and never overwritten once there are
+    // props in it.
+    await writeIfMissing(
+      path.join(dir, 'props.json'),
+      JSON.stringify({ format: 1, props: [] }, null, 2) + '\n'
+    );
+
     if (gx === GRID.x && gy === GRID.y) {
       for (const sub of ['journal', 'cache', 'textures', 'meshes']) {
         await fsp.mkdir(path.join(dir, sub), { recursive: true });

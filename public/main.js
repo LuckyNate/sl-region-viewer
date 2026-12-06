@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
 import { loadRing, buildScenery } from './world/world.js';
+import { loadProps } from './world/props.js';
 import { createStage } from './world/stage.js';
 import { createAvatar, EYE_HEIGHT, CROUCH_EYE_HEIGHT } from './agent/avatar.js';
 import { createAnimations } from './agent/animations.js';
@@ -62,6 +63,10 @@ const region = ring.parent;
 
 const stage = createStage({ canvas, meta: region.meta });
 const scenery = buildScenery({ world: stage.world, ring });
+// Authored models, after the ground they stand on: a prop with no height of its
+// own asks the ring where the terrain is, so the terrain has to be built first.
+// A missing prop is a warning, never a reason not to open the region.
+const props = await loadProps({ world: stage.world, ring });
 
 // The prims are built after the body that walks among them, so the sim is handed
 // two questions rather than the boxes themselves: what holds the feet up here,

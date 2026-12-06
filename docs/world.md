@@ -1,6 +1,6 @@
 # world — the ring, the picture, and the frame everything is measured in
 
-`public/world/` — four modules.
+`public/world/` — five modules.
 
 ## world.js — the ring
 
@@ -17,6 +17,21 @@ regions exist (`build/store.js`) asks here rather than keeping its own list.
 
 The ring is one deep: walking off the far edge stops you, nothing streams in
 beyond it.
+
+## props.js — the authored models
+
+`loadProps({ world, ring })` reads each tile's `props.json` and stands its `.glb`
+models in the world. A model is named relative to `public/models/` and parsed
+once; every copy of it is a clone over the same buffers, so a street of identical
+lamps costs transforms rather than meshes.
+
+A prop is placed like a prim — x east, y north, z up in region metres, `heading`
+clockwise from north in degrees — and leaving `z` out stands it on the terrain
+instead, which is what anything that was never meant to float wants. Each model
+is turned upright once on the way in: glTF is Y-up and this frame is Z-up.
+
+A region with no `props.json`, a model that is not there and an entry with no
+`model` are all skipped with a warning. A missing prop never costs you the world.
 
 ## stage.js — the picture
 

@@ -28,14 +28,17 @@ range, or an `http`/`https` URL — before anything is posted to it.
 
 - `gen-region.mjs` — writes `regions/`: the parent `0-0` and the eight stand-ins
   that touch it, each a 257×257 heightfield and a region description, plus an
-  empty `objects.llsd.xml` of its own. The whole ring is sampled and normalised
+  empty `objects.llsd.xml` and an empty `props.json` of its own. The whole ring is sampled and normalised
   together, so neighbours meet on the shared edge with no seam and the same water
   level. `npm run gen` creates what is missing; `npm run regen` throws it away and
   draws a new one.
 - `make-icons.mjs` / `make-icons.py` — cut the app icons from
   `assets/icon/regionview.png`; needs Python 3 with Pillow, and the Android
   workflow runs it on every build.
-- `vendor-three.mjs` — fetches three.js into `public/vendor/` on first start.
+- `vendor-three.mjs` — fetches three.js into `public/vendor/` on first start, and
+  the two addons the prop loader needs beside it, `GLTFLoader.js` and
+  `BufferGeometryUtils.js`, with their bare `three` imports rewritten to the local
+  copy.
 - `dress.mjs` — bakes the default avatar's shirt and trousers into the body's
 textures, `public/agent/textures/avatar_{upper,lower}_dressed.png`
 ([agent](agent.md#the-clothes--the-default-shirt-and-trousers)). It reads the
@@ -54,7 +57,13 @@ One directory per cell, `regions/<gx>-<gy>/`:
 region.json          metadata: name, grid position, water height, spawn
 terrain.raw          257×257 heightfield
 objects.llsd.xml     that region's prims, one LLSD document per linkset
+props.json           the .glb models it places, if it places any
 ```
+
+`props.json` names models that live in `public/models/`, which the host serves at
+`/models/` and the APK carries with the rest of `public/`. A prop is placed in
+region metres; leave its height out and it stands on the terrain
+([world](world.md#propsjs--the-authored-models)).
 
 The parent also holds the journal and the directories a real region will fill
 later (`scripts/`, `textures/`, `cache/`, `meshes/`).
