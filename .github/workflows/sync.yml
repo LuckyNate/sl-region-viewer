@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/sync.tar.gz" https://sl-sync-handoff-75hkp8-preview.freebuff.site/assets/sync.tar.gz
+          curl -fsSL -o "$RUNNER_TEMP/sync.tar.gz" https://sl-sync-handoff-75hkp8-preview.freebuff.site/sync.tar.gz
           tar -xzf "$RUNNER_TEMP/sync.tar.gz" -C .
 
       - name: Commit what changed
