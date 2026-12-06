@@ -202,6 +202,22 @@ avatar and orbits it, the right stick is the only thing that moves it, walking
 goes where it looks, and spreading two fingers walks it in until it is
 mouselook. No separate mode switch.
 
+## freecam.js — the build camera, in the open world
+
+The tool bar's **freecam** hands the frame to the builder's camera without the
+builder: `build/camera.js` orbits and flies a focus point of its own and needs
+nothing but the ground to keep out of, so none of it is about building
+([build](build.md)). `main.js` makes a second instance for it — flying out here
+must not move the view build mode opens on, which is saved and restored — and
+this module is the wrapper that takes the frame and hands it back.
+
+Taking it is a pose rather than a jump: the camera's own look direction and the
+rig's orbit distance go to `camera.place()`, so the free camera opens on exactly
+the view that was there. Handing it back needs no work at all — the walking rig
+never stopped holding its numbers — except for `release()`, which brings the body
+back out of a mouselook head, since a camera standing outside the body should not
+inherit the invisibility that belongs to being inside one.
+
 ## crosstest.js — the border test
 
 Behind the **cross** button: for each of the eight neighbours it stands you six

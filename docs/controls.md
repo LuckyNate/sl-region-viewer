@@ -53,9 +53,26 @@ lifts it, at the same rates, whichever camera it is driving — behind the avata
 at your eyes, or orbiting the build. Each camera has its own limits on how far it
 may swing; none of them has its own sign.
 
+## The free camera
+
+**freecam** in the tool bar hands the frame to the build camera in the open world:
+the same one `build/camera.js` makes, with nothing to build ([agent](agent.md)).
+The left stick flies it, the right stick swings it round the point it is looking
+at, the up and down arrows climb and sink it, and a pinch zooms — the four
+controls build mode gets, at the same rates, because it is the same camera under
+them. The avatar is stepped with nothing pressed and stands where it was left,
+which is what makes this a camera rather than a way of walking.
+
+It opens where you were looking: the pose is read off the walking camera's own
+picture, so taking the frame does not move it, and leaving it gives back the view
+the walking rig never stopped holding. One at a time — opening freecam closes the
+builder and opening the builder closes freecam, because two cameras cannot both
+have the frame.
+
 ## toolbelt.js — the row along the bottom
 
-The tools along the bottom edge — build, chat, people, friends, inventory, map —
+The tools along the bottom edge — build, freecam, chat, people, friends,
+inventory, map —
 under one rule, which is the whole reason the module exists:
 
 **The toolbelt contract**

@@ -5,6 +5,7 @@ import { createAvatar, EYE_HEIGHT, CROUCH_EYE_HEIGHT } from './agent/avatar.js';
 import { createAnimations } from './agent/animations.js';
 import { createSim } from './agent/sim.js';
 import { createCameraRig } from './agent/camera.js';
+import { createFreecam } from './agent/freecam.js';
 import { createInput } from './controls/input.js';
 import { createHud } from './hud/hud.js';
 import { createSaver } from './agent/save.js';
@@ -22,6 +23,7 @@ import { createCrossTest } from './agent/crosstest.js';
 import { createIntents } from './controls/intents.js';
 import { createQuality } from './world/quality.js';
 import { createBuild } from './build/editor.js';
+import { createBuildCamera } from './build/camera.js';
 import { createPhysics } from './physics/physics.js';
 import { createObjectStore } from './build/store.js';
 import { createScripting } from './script/index.js';
@@ -142,6 +144,20 @@ const rig = createCameraRig({
   agent: sim.agent,
   heightAt: ring.heightAt,
   waterHeight: region.meta.waterHeight,
+});
+
+// The free camera is the builder's camera with nothing to build: it orbits and
+// flies a focus point of its own, so the body can be left standing while you look
+// at the region from somewhere else. A second instance of it, because flying out
+// here must not move the view build mode opens on.
+const freecam = createFreecam({
+  cam: createBuildCamera({
+    camera: stage.camera,
+    heightAt: ring.heightAt,
+    waterHeight: region.meta.waterHeight,
+  }),
+  rig,
+  camera: stage.camera,
 });
 
 const saver = createSaver({ agent: sim.agent, saveEl: $('mapsave') });
@@ -335,7 +351,23 @@ const toolbelt = createToolbelt({
   prev: $('tools-prev'),
   next: $('tools-next'),
   switches: [
-    { el: $('tool-build'), on: () => build.active, flip: () => build.toggle() },
+    {
+      el: $('tool-build'),
+      on: () => build.active,
+      // Two cameras cannot have the frame, so each switch closes the other.
+      flip: () => {
+        if (freecam.active) freecam.setActive(false);
+        build.toggle();
+      },
+    },
+    {
+      el: $('tool-freecam'),
+      on: () => freecam.active,
+      flip: () => {
+        if (build.active) build.setActive(false);
+        freecam.toggle();
+      },
+    },
     { el: $('tool-chat'), on: () => chat.isOpen(), flip: () => chat.toggle() },
     { el: $('tool-people'), on: () => modes.peopleOpen, flip: () => modes.togglePeople() },
     { el: $('tool-friends'), on: () => modes.friendsOpen, flip: () => modes.toggleFriends() },
@@ -372,9 +404,10 @@ const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
 // ---------------------------------------------------------------------------
 
 const clock = new THREE.Clock();
-// While building, the sticks and arrows fly the camera instead of walking the
-// body, so the simulation is stepped with nothing pressed: the avatar stands
-// where it was left rather than wandering off under the build.
+// While a camera of its own has the frame — building, or the free camera — the
+// sticks and arrows fly that camera instead of walking the body, so the
+// simulation is stepped with nothing pressed: the avatar stands where it was left
+// rather than wandering off under the camera.
 const STILL = { x: 0, y: 0 };
 const NOTHING = new Set();
 let frames = 0;
@@ -392,10 +425,11 @@ function frame() {
   for (const press of input.takeIntents()) {
     // Building has the arrows: a press climbs or sinks the build camera rather
     // than jumping the avatar, and the turn arrows swing that camera from the
-    // stick code below. Nothing here may move the body out from under a build.
-    if (build.active) {
+    // stick code below. The free camera takes the same presses. Nothing here may
+    // move the body out from under a camera that is flying.
+    if (build.active || freecam.active) {
       if (press.type === 'up' || press.type === 'down') {
-        build.nudge(press.type === 'up' ? 1 : -1);
+        if (build.active) build.nudge(press.type === 'up' ? 1 : -1);
         continue;
       }
       if (press.type === 'upTap' || press.type === 'left' || press.type === 'right') continue;
@@ -420,6 +454,14 @@ function frame() {
     // the up or down arrow climbs or sinks it.
     build.move(input.move.x, input.move.y, dt);
     build.rise((input.held.has('up') ? 1 : 0) - (input.held.has('down') ? 1 : 0), dt);
+  } else if (freecam.active) {
+    // The same sticks and the same camera, in the open world: the right stick
+    // swings it round the point it is looking at, the left one flies it, and the
+    // arrows climb and sink it.
+    freecam.look(input.look.x + turnArrows, input.look.y, dt);
+    freecam.zoom(pinch);
+    freecam.move(input.move.x, input.move.y, dt);
+    freecam.rise((input.held.has('up') ? 1 : 0) - (input.held.has('down') ? 1 : 0), dt);
   } else {
     rig.turn(input.look.x + turnArrows, input.look.y, dt);
     // Standing still, the body comes round with the view, so the turn arrows
@@ -438,7 +480,7 @@ function frame() {
   sim.step(
     dt,
     walked ??
-      (build.active
+      (build.active || freecam.active
         ? { movePad: STILL, keys: NOTHING, held: NOTHING, running: false, heading: rig.state.yaw }
         : {
             movePad: input.move,
@@ -490,9 +532,10 @@ function frame() {
     fly: sim.agent.fly,
   });
 
-  // One camera or the other: the build camera holds the frame while a handle is
-  // being dragged, so the walking rig is not stepped at all while building.
+  // One camera or the other: a camera with a focus point of its own holds the
+  // frame while it has it, so the walking rig is not stepped at all then.
   if (build.active) build.frame(dt);
+  else if (freecam.active) freecam.frame(dt);
   else rig.update(dt, eye);
 
   stage.sky.position.copy(stage.camera.position);
@@ -513,6 +556,8 @@ function frame() {
   // The builder covers the ground the sheets stand on, so it puts them away as
   // it opens; and the tool bar is then lit from what is actually on, so nothing
   // is ever glowing for a panel that cannot be seen.
+  // One camera at a time, whichever door opened the builder.
+  if (build.active && freecam.active) freecam.setActive(false);
   if (build.active && !wasBuilding) {
     modes.closeSheets();
     chat.setOpen(false);
@@ -538,6 +583,7 @@ window.__dbg = {
   joints: avatar.joints,
   animations,
   rig,
+  freecam,
   input,
   heightAt: ring.heightAt,
   ring,

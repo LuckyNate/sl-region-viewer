@@ -111,6 +111,25 @@ export function createBuildCamera({ camera, heightAt, waterHeight }) {
     state.focus.y += dir * state.dist * FLY_RATE * dt;
   }
 
+  // Start somewhere, looking one way.
+  //
+  // A camera that has just been handed the frame should open on the view that was
+  // already there rather than on a default it has to be dragged out of, and the
+  // way to do that is to read this one's own maths backwards: the offset from the
+  // focus point is the negative of the look direction, so a look direction and a
+  // distance give the focus point, the pitch and the yaw. The free camera
+  // ([freecam.js](../agent/freecam.js)) is seeded this way, which is why taking
+  // the frame does not move the picture.
+  function place(position, direction, distance) {
+    state.dist = clamp(distance, MIN_DIST, MAX_DIST);
+    state.focus.copy(position).addScaledVector(direction, state.dist);
+    state.pitch = clamp(Math.asin(clamp(-direction.y, -1, 1)), PITCH_MIN, PITCH_MAX);
+    const cp = Math.cos(state.pitch);
+    // Straight up or straight down there is no heading to read; the yaw it is
+    // already at is as good as any, and {"update"} keeps it off the pole.
+    if (Math.abs(cp) > 1e-4) state.yaw = Math.atan2(-direction.x, direction.z);
+  }
+
   function update() {
     const cp = Math.cos(state.pitch);
     _offset.set(Math.sin(state.yaw) * cp, Math.sin(state.pitch), -Math.cos(state.yaw) * cp).multiplyScalar(state.dist);
@@ -144,5 +163,5 @@ export function createBuildCamera({ camera, heightAt, waterHeight }) {
     if (Number.isFinite(saved.dist)) state.dist = clamp(saved.dist, MIN_DIST, MAX_DIST);
   }
 
-  return { state, focusOn, pan, orbit, orbitBy, fly, rise, zoom, update, serialize, restore };
+  return { state, focusOn, place, pan, orbit, orbitBy, fly, rise, zoom, update, serialize, restore };
 }

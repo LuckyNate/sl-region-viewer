@@ -79,6 +79,13 @@ export function createCameraRig({ camera, avatar, frame, agent, heightAt, waterH
     state.yaw += radians;
   }
 
+  // Another camera has the frame: the body is drawn again, whichever view this
+  // one was left in. A mouselook head hides it, and a camera standing outside the
+  // body should not inherit that.
+  function release() {
+    avatar.visible = true;
+  }
+
   function update(dt, eye) {
     const eyeZ = agent.pos.z + eye;
 
@@ -121,5 +128,5 @@ export function createCameraRig({ camera, avatar, frame, agent, heightAt, waterH
     camera.lookAt(eyePoint);
   }
 
-  return { state, update, turn, turnBy, zoom, setDist };
+  return { state, update, turn, turnBy, zoom, setDist, release };
 }

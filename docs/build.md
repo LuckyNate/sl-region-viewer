@@ -136,6 +136,10 @@ the third axis a two-axis stick cannot give. Flight speed is a share of the orbi
 distance, so a walking pace close in and a brisk one when the whole region is in
 frame.
 
+It can also be put somewhere looking one way (`place`), which is how the free
+camera in the open world opens on the view it took over instead of on a default
+([agent](agent.md)).
+
 ## llsd.js, store.js — where the objects live
 
 `llsd.js` reads and writes the region's own backup format, one LLSD document per
