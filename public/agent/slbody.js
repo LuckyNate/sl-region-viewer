@@ -19,16 +19,29 @@ import { parseMesh, expandJoints, decodeWeight, rigName } from './llm.js';
 //     hand it hangs off. `rigName` walks up the skeleton until it finds a joint
 //     the rig has, so every vertex is weighted to something that moves.
 //
+// The skin is the default avatar's own: three 512² bakes out of OpenSim's
+// `assets/Avatar/Newruth` set — the texture the region's default avatar is drawn
+// with — decoded to PNG in `textures/`. The meshes' texture coordinates are the
+// files' own and land on those bakes unaltered, so nothing is remapped here: the
+// UVs are copied across exactly as they are read.
+//
 // The meshes arrive over the network (they are three files, ~3 MB, served from
 // `meshes/` beside this module), so the rig exists before the skin does: a body
 // that failed to load leaves the skeleton view, not a crash.
 // ---------------------------------------------------------------------------
 
 // The order the viewer's avatar appearance loads them in: the body first, the
-// head last, so a partial load is still a body.
-const FILES = ['avatar_lower_body.llm', 'avatar_upper_body.llm', 'avatar_head.llm'];
+// head last, so a partial load is still a body. Each part carries the bake that
+// covers it: the lower body's legs and feet, the upper body's torso and arms,
+// and the head's face, ears and mouth.
+const FILES = [
+  { mesh: 'avatar_lower_body.llm', skin: 'avatar_lower.png' },
+  { mesh: 'avatar_upper_body.llm', skin: 'avatar_upper.png' },
+  { mesh: 'avatar_head.llm', skin: 'avatar_head.png' },
+];
 
-// The default body's skin, until the bakes come over with the region's textures.
+// What a part is drawn in before its skin has decoded, and what it keeps if the
+// skin never arrives: the colour the default avatar's bakes average out to.
 const SKIN_COLOUR = '#c99c78';
 
 // `mHead` is the rig's `head`; the rig names joints without the `m`.
@@ -37,7 +50,7 @@ function rigKey(joint) {
   return bare.charAt(0).toLowerCase() + bare.slice(1);
 }
 
-function buildSurface(file, mesh, indexOf) {
+function buildSurface(part, mesh, indexOf) {
   const expanded = expandJoints(mesh.joints);
   const has = (joint) => indexOf.has(rigKey(joint));
   const count = mesh.count;
@@ -86,7 +99,7 @@ function buildSurface(file, mesh, indexOf) {
 
   const material = new THREE.MeshStandardMaterial({ color: SKIN_COLOUR, roughness: 0.62, metalness: 0 });
   const surface = new THREE.SkinnedMesh(geometry, material);
-  surface.name = file;
+  surface.name = part.mesh;
   // The skin is one body drawn in three pieces; culling the pieces by their own
   // bounding spheres would pop bits of it out at the edge of the screen while
   // the bones are posed.
@@ -94,14 +107,40 @@ function buildSurface(file, mesh, indexOf) {
   return surface;
 }
 
-export async function loadBody({ bones, base = new URL('./meshes/', import.meta.url) }) {
+// The skin is fetched, decoded and uploaded on its own: the part shows in its
+// flat colour the moment its mesh is there, and takes the bake when it lands. A
+// skin that fails leaves that one part flat rather than taking the body down.
+function paint(surface, url) {
+  new THREE.TextureLoader().load(
+    url.href,
+    (map) => {
+      // The bakes are authored in sRGB, and drawn over a white material so the
+      // texture is what shows; three.js needs to be told both.
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      surface.material.map = map;
+      surface.material.color.set(0xffffff);
+      surface.material.needsUpdate = true;
+    },
+    undefined,
+    (error) => console.warn(`[agent] the skin ${url.pathname} did not load`, error),
+  );
+}
+
+export async function loadBody({
+  bones,
+  base = new URL('./meshes/', import.meta.url),
+  skins = new URL('./textures/', import.meta.url),
+}) {
   const indexOf = new Map(bones.map((bone, index) => [bone.name, index]));
   const surfaces = [];
 
-  for (const file of FILES) {
-    const response = await fetch(new URL(file, base));
-    if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
-    surfaces.push(buildSurface(file, parseMesh(await response.arrayBuffer()), indexOf));
+  for (const part of FILES) {
+    const response = await fetch(new URL(part.mesh, base));
+    if (!response.ok) throw new Error(`${part.mesh}: HTTP ${response.status}`);
+    const surface = buildSurface(part, parseMesh(await response.arrayBuffer()), indexOf);
+    paint(surface, new URL(part.skin, skins));
+    surfaces.push(surface);
   }
 
   return surfaces;

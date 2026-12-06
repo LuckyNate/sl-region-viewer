@@ -63,11 +63,43 @@ every vertex is weighted to something that moves.
 The bones in `avatar.js` are at the skeleton file's own joint positions, turned
 the same way, so the skin binds in the rest pose the files were written in: the
 default avatar stands with its arms out, 1.873 m at the crown and 0.006 m at the
-sole, until an animation poses it. The skin is one flat colour until the region's
-bakes are decoded; the shape is already the real one.
+sole, until an animation poses it. The shape is the real one, and so is the skin
+over it — see below.
 
 three.js deforms it on the GPU from those weights. Nothing is written back to the
 geometry while it runs: the animations turn joints, and the skin follows.
+
+## The skin — the default avatar's own bakes
+
+The default avatar's colour is three textures, one per body part, and they are
+baked art rather than something to be shaded: the torso and arms on one 512²
+sheet with the navel and the breasts on it, the legs and feet on another with the
+toes drawn in, and the face on a third with the ears, the nostrils and the mouth
+inside. A viewer draws them straight onto the mesh, because the mesh's texture
+coordinates are already in that layout.
+
+They come from OpenSim's own asset library, `bin/assets/Avatar/Newruth` — the
+set the region's default appearance is drawn from. The five files there (body,
+bottom, face, eyes, hair base) are JPEG 2000 in a JP2 wrapper, which browsers and
+node cannot read, so they were decoded once and saved as PNG in `textures/`:
+
+| file | bake | drawn on |
+| --- | --- | --- |
+| `avatar_upper.png` | female body | `avatar_upper_body.llm` |
+| `avatar_lower.png` | female bottom | `avatar_lower_body.llm` |
+| `avatar_head.png` | female face | `avatar_head.llm` |
+
+`slbody.js` fetches each one beside its mesh, marks it sRGB, and swaps the flat
+colour for it the moment it decodes — the part shows in skin colour while the
+mesh is loading and takes the bake when it lands, and a bake that fails leaves
+that part flat instead of taking the body down. The mesh's UVs are used exactly
+as the file stores them: sampling each mesh's triangles into its bake gives the
+face upright, the arms with their fingers and the legs with their toes, so no
+flip or offset is needed.
+
+The set also carries the eye iris and the hair base, and neither is used yet:
+the eyes are painted into the face bake, and the hair base is only meaningful
+with the hair mesh, which the viewer does not load.
 
 ## skeleton.js — the rig drawn
 
