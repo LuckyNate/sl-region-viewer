@@ -1,0 +1,43 @@
+# One-off: take the tree this chat published and commit it to main. Run by
+# hand, then removed — what it carries is what stays.
+name: Sync the working tree
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+
+      - name: Take the tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://sl-sync-handoff-75hkp8-preview.freebuff.site/sync.tar.gz" -o "$RUNNER_TEMP/sync.tar.gz"
+          tar -xzf "$RUNNER_TEMP/sync.tar.gz" -C .
+          rm -rf handoff-sync
+
+      - name: Commit it
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "sync bot"
+          git config user.email "sync@freebuff.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "already in step"
+            exit 0
+          fi
+          git commit -m "Add the login screen and the default avatar's clothes" \
+            -m "The viewer opens on a login sheet: OpenSim enabled, Second Life listed and disabled. In the app the bridge logs in and opens the circuit; in a page the host posts the same LLSD login and answers with the account. The default avatar is dressed by baking the library's shirt and trousers over the skin through the viewer's own garment masks." \
+            -m "Generated with Codebuff" \
+            -m "Co-Authored-By: Codebuff <noreply@codebuff.com>"
+          git push origin HEAD:main
