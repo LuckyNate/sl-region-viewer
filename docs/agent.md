@@ -41,7 +41,7 @@ under the feet; it carries where the body stands and faces, and the two eye
 heights (standing, crouching) the camera eases between.
 
 Nothing is drawn here. What a vertex can be weighed against is this file; the two
-surfaces over it are `slbody.js` (the skin, out of the viewer's own body meshes)
+surfaces over it are `slbody.js` (the body, dressed, out of the viewer's own meshes)
 and `skeleton.js` (the rig as rods).
 
 ## The body — the viewer's own meshes
@@ -100,6 +100,66 @@ flip or offset is needed.
 The set also carries the eye iris and the hair base, and neither is used yet:
 the eyes are painted into the face bake, and the hair base is only meaningful
 with the hair mesh, which the viewer does not load.
+
+## The clothes — the default shirt and trousers
+
+A garment is not geometry in Second Life either. It is a layer over the body's
+own texture: a clothing image, tinted by the wearable's colour parameters, and
+cut to size by alpha masks the viewer ships in `character/` beside the meshes —
+`shirt_sleeve_alpha.tga`, `shirt_bottom_alpha.tga`, `shirt_collar_alpha.tga`,
+`shirt_collar_back_alpha.tga`, `pants_waist_alpha.tga`, `pants_length_alpha.tga`,
+every one of them named by `avatar_lad.xml`.
+
+[`tools/dress.mjs`](../tools/dress.mjs) does that compositing once, offline,
+and writes the result beside the skin: the shirt over `avatar_upper.png` as
+`avatar_upper_dressed.png`, the trousers over `avatar_lower.png` as
+`avatar_lower_dressed.png`. Those two are what `slbody.js` loads, so the body on
+screen is drawn dressed in one texture per part, the same way it is drawn bare.
+A second texture layer would keep the skin underneath, but that needs a shader
+with two maps in it and there is no outfit to change into yet.
+
+| bake | garment | tint | cut by |
+| --- | --- | --- | --- |
+| `avatar_upper_dressed.png` | the library's shirt | `0.50 0.50 0.60` | Sleeve Length `.65`, Shirt Bottom `1`, Collar Front and Back `.78` |
+| `avatar_lower_dressed.png` | the library's trousers | `0.80 0.20 0.20` | Waist Height `1`, Pants Length `.9` |
+
+Both garments are OpenSim's own default ones, `assets/ClothingAssetSet/newshirt.dat`
+and `newpants.dat` — `LLWearable version 22`, the text file a viewer reads, and
+the one library item per garment that the region's default appearance wears. Both
+name the library's blank white texture (`5748decc-f629-461c-9a36-a35a221fe21f`),
+which is what the default shirt and trousers really are: a plain white sheet, so
+the colour comes from the tint parameters — the shirt's `shirt_red/green/blue`,
+the trousers' `pants_red/green/blue` — and the whole look is that colour on the
+body's own shape. The trousers are a dusty red, the shirt a grey-blue.
+
+A mask is a field over the body's layout and its parameter is a length along it,
+so a pixel is cloth while the field is on the garment's side of the setting. The
+mask files are drawn from different ends — the sleeve mask is brightest at the
+shoulder and darkens to the wrist, the hem and cuff masks are brightest where the
+garment always reaches and darken towards the end a longer setting uncovers — so
+the tool records which way each one is read, and one rule cuts all six over the
+`0.05` soft edge the definition asks for. The masks multiply, which is the
+viewer's `multiply_blend`: the cuff, the hem, the collar and the waistband each
+cut the garment in their own place.
+
+Two lengths are worn at another stop than the library lists. At the library's own
+Shirt Bottom `.82` and Pants Length `.8` the masks put the hem at the navel and
+the cuff at the calf — a band of bare waist and bare shins — so the shirt is
+worn at its own bottom stop and the trousers at `.9`, and the two meet over the
+hip with the cuff just above the ankle. Everything else, the tint included, is
+the wearable's own number.
+
+The tool prints what the bake came out covering, by body part and by height,
+which is how those cuts were placed rather than guessed: the torso, the collar
+and the shoulders at 100%, the elbows at 30% (the sleeve ends on the upper arm),
+the wrists at 0%, the hips at 100%, the legs at 100% from the hip to below the
+knee, and the feet at 0%.
+
+What the clothes do not have: shoes, socks, underwear or hair (the library's
+shirt and trousers are the outfit), the wrinkle normal map
+(`bump_shirt_wrinkles.tga`), and any shading of their own — the cloth is a flat
+tint and its form comes from the body's normals, which is how a blank-textured
+layer in a viewer looks too.
 
 ## skeleton.js — the rig drawn
 

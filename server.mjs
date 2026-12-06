@@ -196,6 +196,148 @@ async function writeScripts(map) {
   await fsp.rename(tmp, SCRIPT_FILE);
 }
 
+// ---------------------------------------------------------------------------
+// The login.
+//
+// The document is the viewer's own: `first`, `last` and `passwd` are the account,
+// `start` is where to appear, and the rest is what a login service asks a client
+// to say about itself. It is the document the app's bridge posts, field for
+// field, so a browser and a phone log in the same way and a grid cannot tell them
+// apart.
+// ---------------------------------------------------------------------------
+
+const LOGIN_TIMEOUT_MS = 25000;
+
+// The fields a viewer needs out of the reply. Everything else in it is inventory,
+// appearance and regions to the horizon, which this viewer has no use for.
+const LOGIN_FIELDS = [
+  'login',
+  'message',
+  'reason',
+  'agent_id',
+  'session_id',
+  'circuit_code',
+  'sim_ip',
+  'sim_port',
+  // A login reply names the region it is sending you to only as a position: the
+  // name arrives in the region's own handshake, once a circuit is open.
+  'region_x',
+  'region_y',
+  'region_size_x',
+  'region_size_y',
+  'start_location',
+  'first_name',
+  'last_name',
+];
+
+function xmlText(value) {
+  return String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+function loginDocument({ first, last, passwd }) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<llsd><map>
+  <key>method</key><string>login</string>
+  <key>first</key><string>${xmlText(first)}</string>
+  <key>last</key><string>${xmlText(last)}</string>
+  <key>passwd</key><string>${xmlText(passwd)}</string>
+  <key>start</key><string>last</string>
+  <key>channel</key><string>RegionViewer</string>
+  <key>version</key><string>1.0</string>
+  <key>agree_to_tos</key><boolean>1</boolean>
+  <key>read_critical</key><boolean>1</boolean>
+  <key>viewer_digest</key><string>00000000000000000000000000000000</string>
+</map></llsd>`;
+}
+
+// An address is either a host and port — what a region's own grid listens on — or
+// the login URI a grid publishes. Both end in a URL, and nothing but http or
+// https is posted to.
+function loginUrl({ login, host, port }) {
+  if (typeof login === 'string' && login.trim()) {
+    const url = new URL(login.trim());
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      throw new Error('a login address is http or https');
+    }
+    return url;
+  }
+  const name = String(host || '').trim();
+  if (!/^[A-Za-z0-9.-]+$/.test(name)) throw new Error('that does not look like a host');
+  const number = Number(port) || 9000;
+  if (!Number.isInteger(number) || number < 1 || number > 65535) throw new Error('that does not look like a port');
+  return new URL(`http://${name}:${number}/`);
+}
+
+// One value out of the reply's map: `<key>name</key><type>value</type>`, the same
+// read the bridge makes. The map's nested parts — inventory, appearance — are
+// skipped by never asking for them.
+function loginReply(xml) {
+  const values = {};
+  for (const name of LOGIN_FIELDS) {
+    const found = new RegExp(`<key>${name}</key>\\s*<[a-z_]+>([^<]*)</`, 'i').exec(xml);
+    if (found) {
+      values[name] = found[1]
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&');
+    }
+  }
+  return values;
+}
+
+async function login(form) {
+  const first = String(form.first || '').trim();
+  const last = String(form.last || '').trim();
+  const passwd = String(form.passwd || '');
+  if (!first || !last) return { ok: false, message: 'first and last name are needed' };
+
+  let url;
+  try {
+    url = loginUrl(form);
+  } catch (error) {
+    return { ok: false, message: error.message };
+  }
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/llsd+xml' },
+      body: loginDocument({ first, last, passwd }),
+      signal: AbortSignal.timeout(LOGIN_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const message = error.name === 'TimeoutError' ? `${url.host} did not answer` : `${url.host}: ${error.message}`;
+    return { ok: false, message };
+  }
+  if (!response.ok) return { ok: false, message: `${url.host} answered ${response.status}` };
+
+  const values = loginReply((await response.text()).slice(0, 512 * 1024));
+  if (values.login !== 'true') {
+    const message = values.message || values.reason || `${url.host} refused the login`;
+    return { ok: false, message, reason: values.reason || '' };
+  }
+
+  return {
+    ok: true,
+    message: values.message || '',
+    first: values.first_name || first,
+    last: values.last_name || last,
+    agentId: values.agent_id || '',
+    sessionId: values.session_id || '',
+    circuitCode: Number(values.circuit_code) || 0,
+    region: values.region_name || '',
+    regionX: Number(values.region_x) || 0,
+    regionY: Number(values.region_y) || 0,
+    regionSizeX: Number(values.region_size_x) || 0,
+    regionSizeY: Number(values.region_size_y) || 0,
+    simIp: values.sim_ip || '',
+    simPort: Number(values.sim_port) || 0,
+    startLocation: values.start_location || '',
+  };
+}
+
 await ensureRegion();
 log(`region ready at ${path.relative(ROOT, REGION_DIR)}`);
 
@@ -354,6 +496,34 @@ const server = http.createServer(async (req, res) => {
 
       res.writeHead(405, { 'Content-Type': 'text/plain' });
       res.end('method not allowed');
+      return;
+    }
+
+    // ---------------------------------------------------------------------
+    // Logging in.
+    //
+    // A viewer logs in with one LLSD document posted to the grid's login URI and
+    // gets one back: `login` true with a session, a circuit code and the region
+    // to appear in, or `login` false with the grid's own refusal. A page cannot
+    // post that itself — the reply carries no CORS header, and a grid on the
+    // internet is https — so it is posted here, as the same document the app's
+    // own bridge posts (`android/…/net/SimBridge.kt`), and the answer is handed
+    // back as the fields a viewer needs. The grid authenticates or it does not:
+    // nothing is answered from a table.
+    // ---------------------------------------------------------------------
+
+    if (pathname === '/api/login' && req.method === 'POST') {
+      let form;
+      try {
+        form = JSON.parse(await readBody(req, 64 * 1024));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('bad json');
+        return;
+      }
+      const result = await login(form || {});
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(result));
       return;
     }
 

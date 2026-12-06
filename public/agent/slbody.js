@@ -25,6 +25,13 @@ import { parseMesh, expandJoints, decodeWeight, rigName } from './llm.js';
 // files' own and land on those bakes unaltered, so nothing is remapped here: the
 // UVs are copied across exactly as they are read.
 //
+// Two of the three are drawn dressed. Second Life's clothes are a layer on that
+// same texture rather than geometry, so the default shirt and trousers are
+// composited into the upper and lower bakes — `*_dressed.png`, baked by
+// [`tools/dress.mjs`](../../tools/dress.mjs) out of the library's own wearables
+// and the viewer's garment masks, and read here exactly like a skin. The head has
+// no clothes on it and is the skin alone.
+//
 // The meshes arrive over the network (they are three files, ~3 MB, served from
 // `meshes/` beside this module), so the rig exists before the skin does: a body
 // that failed to load leaves the skeleton view, not a crash.
@@ -32,11 +39,11 @@ import { parseMesh, expandJoints, decodeWeight, rigName } from './llm.js';
 
 // The order the viewer's avatar appearance loads them in: the body first, the
 // head last, so a partial load is still a body. Each part carries the bake that
-// covers it: the lower body's legs and feet, the upper body's torso and arms,
-// and the head's face, ears and mouth.
+// covers it: the lower body's trousers, legs and bare feet, the upper body's
+// shirt over the torso and arms, and the head's face, ears and mouth.
 const FILES = [
-  { mesh: 'avatar_lower_body.llm', skin: 'avatar_lower.png' },
-  { mesh: 'avatar_upper_body.llm', skin: 'avatar_upper.png' },
+  { mesh: 'avatar_lower_body.llm', skin: 'avatar_lower_dressed.png' },
+  { mesh: 'avatar_upper_body.llm', skin: 'avatar_upper_dressed.png' },
   { mesh: 'avatar_head.llm', skin: 'avatar_head.png' },
 ];
 

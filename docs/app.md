@@ -25,13 +25,13 @@ main.js
   ├─ world/     loadRing, createStage, buildScenery, createQuality
   ├─ agent/     createSim, createAvatar, createAnimations, createCameraRig, createSaver, createCrossTest
   ├─ device/    contacts            (one reader for every mode)
-  ├─ controls/  createInput, createIntents, createModes, createToolbelt, createDock
+  ├─ controls/  createInput, createIntents, createModes, createToolbelt, createDock, createChip
   ├─ hud/       createHud, createMinimap, createChat
   ├─ inventory/ createInventoryTree, createInventoryPane
   ├─ build/     createBuild (handed the store in build/store.js)
   ├─ physics/   createPhysics (the prims as blocks, and the fall)
   ├─ script/    createScripting (rides on the builder)
-  └─ net/       createSimLink (the grid, when there is one to join)
+  └─ net/       createSimLink, createGrid, createLogin (the grid, when there is one to join)
 ```
 
 `main.js` is written as a list of what the app is made of: build the ring, the

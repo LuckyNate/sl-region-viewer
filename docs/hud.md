@@ -17,13 +17,15 @@ the region you walked into.
 
 The map is furniture: drag it anywhere over the world and, let go within a
 thumb's width of an edge or a corner, it docks there; anywhere else it stays
-where you put it. It is docked to the world's box rather than the window's, so
-the tool bar, the band above it and the pads are never under it — a map dropped
-low sits above the pads rather than over a thumb. A chat bar opening, which
-shortens the world, carries a docked map with the edge it sits on. The place is
-remembered on the device, so the map is where you left it next time. A tap still
-folds it to the chip and opens it again; a drag is told from a thumb that wobbles
-by how far it travelled.
+where you put it. That is the chip rule, and it is not the map's own —
+`controls/dock.js` owns it, and the grid's chip ([net](net.md)) obeys exactly the
+same one. Both dock to the world's box rather than the window's, so the tool bar,
+the band above them and the pads are never under them — a chip dropped low sits
+above the pads rather than over a thumb. A chat bar opening, which shortens the
+world, carries a docked chip with the edge it sits on, and the place is
+remembered on the device, so each chip is where it was left next time. A tap is
+the chip's own: the map folds to its tag and opens again, and a drag is told from
+a thumb that wobbles by how far it travelled.
 
 Folded, the chip is the same box as the map without the picture — same width,
 same padding, the readouts wrapped the same way — so opening the map paints the
@@ -98,6 +100,6 @@ hold and does nothing else with it, so the map's tap and drag are unchanged.
 These modules read the agent and the ring and draw; they never move anything in
 the world. The place rows record where you are, decide where the next launch
 begins, the landmark and offer rows ask for a jump, and the moving is
-`sim.teleport`'s. What they do own is their own furniture: the folded state of the map,
-the place it is docked, and the button that says which way it is folded — and
-that button belongs to the toolbelt ([controls](controls.md)).
+`sim.teleport`'s. What they do own is the folded state of the map; where the chip
+is docked is the chip rule's ([controls](controls.md)), and the button that says
+which way it is folded belongs to the toolbelt.

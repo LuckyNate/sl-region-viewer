@@ -92,7 +92,7 @@ The three sheets share the one band above the bar, so opening people, friends or
 inventory closes the other two, and the builder puts them all away as it opens:
 a lit button never stands for a panel you cannot see.
 
-## dock.js — the band
+## dock.js — the band and the chips
 
 Chat and the sheets dock above the tool bar in one band, the way build mode
 docks its rows: what is open in it is lifted 8px clear of the bar's rounded top
@@ -116,6 +116,18 @@ The script editor is docked by the same rule, with one difference: it is a
 workspace rather than a strip, so it takes the tool bar and the pads with it
 while it is open and the world is cut above the code. Opened from a prim, the
 builder's own docking measures it, so build mode cuts its world above it too.
+
+The other furniture is the chip, and this file owns that too. The map's chip
+([hud](hud.md)) and the grid's ([net](net.md)) are dragged anywhere over the
+world and, let go within a thumb's width of an edge or a corner, dock there;
+anywhere else they stay where they were put. The world's box is the box they
+dock to, never the window's, so the tool bar, the band above them and the pads
+are never underneath one, and a band opening that shortens the world carries a
+docked chip with the edge it sits on. The place is kept as edges rather than as
+a place, so a rotation keeps a docked chip on its edge, and it is remembered on
+the device under the chip's own key. A tap is the chip's own — the map folds, the
+grid opens its form — a drag moves it, and a hold that travels nowhere is the
+viewer's right click, which is how the map reaches its place settings.
 
 ## modes.js — the switches
 

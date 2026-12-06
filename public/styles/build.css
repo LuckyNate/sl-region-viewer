@@ -13,6 +13,7 @@
 --------------------------------------------------------------------------- */
 
 body.build-mode #mappanel,
+body.build-mode #gridpanel,
 body.build-mode #start,
 body.build-mode #invpanel,
 body.build-mode #peoplepanel {

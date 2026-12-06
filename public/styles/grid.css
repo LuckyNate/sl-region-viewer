@@ -1,47 +1,112 @@
-/* The grid panel: one small form, a sheet like the others rather than a screen
-   over the pads, so the same bottom band holds it and the world stays visible. */
+/* The grid chip.
 
-#gridpanel .invbody {
+   The address the viewer connects to is not a sheet over the bottom of the
+   screen: it is a chip in the world, the map's chip in another corner — same box,
+   same type, same two states. The readouts always, the form folded open over
+   them. The drag and the docking are the chip rule in controls/dock.js, so a hand
+   that has learned the map has learned this one too. */
+
+#gridpanel {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  top: calc(12px + var(--chrome-top, 0px) + env(safe-area-inset-top, 0px));
+  z-index: 3;
+  width: min(50vw, 190px);
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(8, 15, 19, 0.74);
+  border: 1px solid rgba(160, 200, 210, 0.2);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  /* A docked chip changing edge — a band opening, a snap, a rotation — slides to
+     its new place instead of jumping there. A drag turns this off inline. */
+  transition: top 160ms ease, left 160ms ease;
+}
+
+/* The form is the map's heightfield: folded away it closes up over 160ms and the
+   readouts rise with it, so the chip is one object in two sizes rather than two
+   panels stacked. */
+#gridform {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  overflow: hidden;
+  max-height: 240px;
+  transition: max-height 160ms ease, opacity 160ms ease;
+}
+
+#gridpanel.compact #gridform {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 #gridpanel label {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
 }
 
 #gridpanel label span {
-  min-width: 5.5em;
-  font-size: 0.8em;
-  letter-spacing: 0.06em;
+  font-size: 9px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.75;
 }
 
 #gridpanel input {
-  flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 5px 6px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(0, 0, 0, 0.25);
   color: inherit;
   font: inherit;
+  font-size: 11.5px;
+  cursor: text;
 }
 
 #gridpanel .gridrow {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 #gridpanel .gridrow button {
   flex: 1;
+  min-height: 27px;
+  padding: 0 6px;
+  border: 1px solid rgba(160, 200, 210, 0.2);
+  border-radius: 7px;
+  background: rgba(16, 26, 31, 0.72);
+  color: #9fb8c2;
+  font: 500 10px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-#grid-status {
-  font-size: 0.85em;
-  opacity: 0.8;
+/* The readouts under the form: the address, the account, and the state of the
+   connection. They are the chip in both states, so folding the form never
+   restyles the text. */
+#gridcaption {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+  white-space: normal;
+}
+
+#gridregion {
+  color: #cfe6ec;
+}
+
+#gridmeta,
+#gridfoot {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }

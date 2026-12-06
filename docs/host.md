@@ -12,11 +12,17 @@ Static host for `public/` and `regions/`, plus:
   document, with the regions it read named in an `X-Region-Cells` header.
 - `GET /api/objects?cell=gx-gy` — one region's document.
 - `PUT /api/objects?cell=gx-gy` — replace one region's document.
-- `POST /api/scripts/<assetId>` — store a script's source and answer with what
-  the stand-in compiler made of it.
+- `POST /api/login` — post the viewer's login document to a grid's login URI and
+  answer with what came back: `ok`, the grid's message, the agent and session,
+  the circuit code, the region's position and the simulator's address. The
+  document is the one the app's bridge posts, field for field, and the reply is
+  the grid's own — a refusal is refused ([net](net.md#the-login)). The password
+  goes no further than the grid and is never written to a log or to the region
+  folder.
 
 A bad cell name is a 400, never a path: names are checked against `gx-gy` before
-they become a file.
+they become a file. A login address is checked the same way — a host, a port in
+range, or an `http`/`https` URL — before anything is posted to it.
 
 ## tools/
 
@@ -30,6 +36,15 @@ they become a file.
   `assets/icon/regionview.png`; needs Python 3 with Pillow, and the Android
   workflow runs it on every build.
 - `vendor-three.mjs` — fetches three.js into `public/vendor/` on first start.
+- `dress.mjs` — bakes the default avatar's shirt and trousers into the body's
+textures, `public/agent/textures/avatar_{upper,lower}_dressed.png`
+([agent](agent.md#the-clothes--the-default-shirt-and-trousers)). It reads the
+two library wearables and the viewer's garment masks out of a local OpenSim
+install (`OMV_ASSETS` / `OMV_DATA` say where), and `--dump` writes the masks and
+the garment over the body's footprint to `/tmp` to be looked at. The bakes are
+checked in, so it runs only when the outfit changes.
+- `llm.mjs` — prints what the viewer's body meshes hold, for checking the files
+before anything is drawn from them ([agent](agent.md#the-body-meshes)).
 
 ## regions/
 

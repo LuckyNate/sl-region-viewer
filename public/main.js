@@ -29,6 +29,7 @@ import { createInventoryTree } from './inventory/store.js';
 import { createInventoryPane } from './inventory/pane.js';
 import { createSimLink } from './net/sim.js';
 import { createGrid, saveGrid } from './net/grid.js';
+import { createLogin } from './net/login.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -308,15 +309,24 @@ const modes = createModes({
 // read from the thing rather than remembered on the button, so a mode closed by
 // any other door — a tap on the world, a border crossing, the builder's own Done
 // — cannot leave a button glowing.
-// The grid panel, and the region the viewer walks back into: whatever it was last
-// told to join, by URL or by hand.
+// The grid chip, and the region the viewer walks back into: whatever it was last
+// told to join, by URL or by hand. It is furniture like the map's chip, so it
+// neither takes the band nor puts anything else away.
 const grid = createGrid({
   link,
   panel: $('gridpanel'),
-  hud,
-  closeSheets: () => modes.closeSheets(),
+  label: $('gridregion'),
+  meta: $('gridmeta'),
 });
 grid.resume();
+
+// The login is the first thing on screen: the grid, the name, the password, with
+// Second Life listed and greyed out. It writes the same record the chip reads, so
+// a sign-in from the sheet and one from the chip are one account. Leaving it
+// without signing in is a door too — the stand-in region works with no grid at
+// all, which is what this build is when there is nobody to log in to.
+const login = createLogin({ grid, hud });
+login.show();
 
 const toolbelt = createToolbelt({
   // The strip scrolls to hold as many switches as it is given, and the two
