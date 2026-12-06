@@ -40,11 +40,14 @@ export function createDock({ tools, pieces }) {
     const building = body.classList.contains('build-mode');
     const open = pieces.filter((p) => p.el && p.open());
 
-    // What is in the band, whether the builder is up, and how tall the screen is
-    // are the only things that can change the answer, and all of them are cheap
-    // to read — so the expensive measurement only happens when one of them does.
+    // What is in the band, how big it got, whether the builder is up, and how tall
+    // the screen is are the only things that can change the answer. How big it got
+    // is part of it because a sheet is not a fixed shape: the inventory grows a
+    // row every time something is filed, and a band measured when it had three
+    // rows would leave the pads standing in the fourth.
     const kb = document.documentElement.style.getPropertyValue('--kb');
-    const next = `${building ? 'b' : '-'}|${open.map((p) => p.el.id).join(',')}|${window.innerHeight}|${kb}`;
+    const shapes = open.map((p) => `${p.el.id}:${Math.round(p.el.getBoundingClientRect().height)}`);
+    const next = `${building ? 'b' : '-'}|${shapes.join(',')}|${window.innerHeight}|${kb}`;
     if (next === signature) return;
     signature = next;
 

@@ -36,6 +36,11 @@ uninstalled before a new build can be installed.
   so it needs no host and opens offline.
 - `MainActivity.kt` — fullscreen WebView, screen kept awake, back button walks
   history, and the update check (every five minutes, and on every launch).
+- `net/SimBridge.kt` — the simulator's login and its UDP socket, neither of which
+  a web view can do itself. It hands packets to the page as base64 through
+  `window.SLSim` and queues everything the socket receives for the page to poll;
+  the protocol is in `public/net/`, and [the net page](../docs/net.md) explains
+the split.
 - The update check asks GitHub for this repository's latest release, compares
   its tag with the build's version code, downloads `SLRegionViewer.apk` into the
   cache and hands it to the system installer.
@@ -46,5 +51,5 @@ uninstalled before a new build can be installed.
   the APK it is never written. Where you were is kept on the device by
   `public/agent/place.js` instead, so the viewer still opens where you left it,
   or at the home you set in the map chip.
-- No signing key exists in the repository until the first successful workflow
-  run; nothing has been compiled or installed from this folder yet.
+- The circuit has not been run on a device. It needs the APK from this workflow
+  and a region the phone can reach on its own network, over plain HTTP and UDP.

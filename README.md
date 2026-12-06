@@ -9,9 +9,10 @@ within 64 m of each other — and a save journal that keeps your position betwee
 visits. What you build goes into the region's own objects file, so it is still
 there the next time you open the viewer.
 
-It is a prototype of the client a full viewer would grow from: the sim connection
-is the one piece deliberately left out, and everything that would talk to it goes
-through stand-ins that behave the same way.
+It is a prototype of the client a full viewer would grow from: inside the Android
+app it can log in to a grid and open the circuit that stands an avatar in a real
+OpenSim region, and what is not wired to a simulator yet still runs on the
+viewer's own simulation.
 
 ## Run it
 
@@ -29,6 +30,26 @@ release always carries icons made from that one picture.
 
 `npm run regen` throws the region away and draws a new one. `npm run gen` only
 creates it if missing.
+
+## The grid
+
+Inside the Android app the viewer speaks the grid's own protocol: one HTTP login,
+then the UDP circuit — `UseCircuitCode`, `RegionHandshake`, `AgentSetAppearance`,
+`CompleteAgentMovement`, `AgentUpdate`, `PacketAck` — and an avatar stands in a real
+region, described to it with the region's default body. A page has no
+UDP socket, so the socket and the login are native and everything about the bytes
+is in `public/net/`, where it runs in node as well as in the WebView. Given a
+region to join:
+
+```
+index.html?sim=192.168.1.20:9000&first=Test&last=Resident&pass=testpass
+```
+
+On a phone there is no URL to type: **grid** in the tool bar takes the region and
+the account, and either way it is remembered, so the next launch walks back into
+the same place. [docs/net.md](docs/net.md) says how the two halves talk and what
+is still left on the wire. In a browser, where there is no bridge, it says so and
+the offline region carries on as before.
 
 ## Controls
 
@@ -48,6 +69,7 @@ one; the keyboard is there for the desktop tests.
 | descend (while flying) | ↓ | C |
 | fly | fly in the tool bar | F |
 | chat | chat in the tool bar | Enter |
+| skeleton or skin | skeleton in the tool bar | — |
 | region bounds | — | B |
 
 Running is queued, not held: tap the left stick and its ring lights up and reads
@@ -63,7 +85,10 @@ looks, and the body turns to face the way it is going. Its height follows the
 crouch, and it lifts off the ground and out of the water instead of clipping
 through. The body in front of it is a mesh skinned to Second Life's own rig: shorts, a
 shirt with short sleeves, arms and legs that bend at the joints they bend at, and
-eyes that point the way you face. It moves, too: the default animations — stand,
+eyes that point the way you face. It opens on the skeleton rather than the skin:
+the same joints drawn as rods and balls, which is the one part of a body that is
+really Second Life's, and **skeleton** in the tool bar swaps the two. It moves,
+too: the default animations — stand,
 walk, run, crouch and fly — are worked out on the bones, so the skin follows them,
 the walk keeps pace with the ground you cover, and stopping straightens out of the
 step.
@@ -77,7 +102,7 @@ there by zooming in too, and a phone has no scroll wheel, so the two-finger
 spread is the same gesture.
 
 The tool bar along the bottom holds **build**, **chat**, **people**,
-**friends**, **inventory** and **map**, and every one of them follows the same
+**friends**, **inventory**, **map**, **skeleton** and **grid**, and every one of them follows the same
 rule: a press turns its thing on and lights the button, the next press turns both
 off. The light is read from the thing rather than remembered, so a panel closed by
 any other door — a tap on the world, a border crossing, **Done** in the builder —
@@ -156,6 +181,7 @@ in [`docs/`](docs/README.md) that says what it owns and what it hands out:
 | [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the building rules, the objects files |
 | [physics](docs/physics.md) | `public/physics/` | what is solid, what falls: prims as blocks, gravity |
 | [script](docs/script.md) | `public/script/` | the script editor and its stand-in compiler |
+| [net](docs/net.md) | `public/net/`, `android/…/net/` | the grid: login, the UDP circuit, the bridge into the app |
 | [host](docs/host.md) | `server.mjs`, `tools/`, `regions/` | the node host, the generators, the region data |
 
 `main.js` builds them and runs one loop; everything else is asked a question or
@@ -181,9 +207,14 @@ change to how the systems fit together updates `docs/app.md` and this file.
   and back as ordinary movement, but the far edge of the ring is where you stop:
   nothing streams in beyond it. The stand-ins carry no textures of their own, and
   each region draws only its own prims; building works in any of the nine.
-- Crossing is local. It moves you and the map into the next region, but nothing
-  tells a sim — `onExitTile` / `onEnterTile` are the seam to hang that on.
-- Chat shows only your own lines, because nothing is listening to a sim.
+- The avatar goes to the region with the 218 slider weights of Second Life's
+  default shape — the proportions the viewer's own rig is built to — and five
+  empty baked-texture slots. The region knows a whole body is there and validates
+  it, but nothing moves those sliders yet and nothing dresses it: a body of your
+  own needs an appearance editor, wearables and baked texture upload. Prim
+  textures, meshes and other avatars' movement are still unread on the wire.
+- Chat is not carried over the circuit yet: it shows only your own lines, and
+  nothing from the region is drawn.
 - Saving assumes one client. Two clients on one region share a journal with no
   ownership.
 - A teleport offer never leaves the phone: there is one viewer here and no other

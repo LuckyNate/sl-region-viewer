@@ -11,10 +11,19 @@ import { EYE_HEIGHT } from './avatar.js';
 // present.
 // ---------------------------------------------------------------------------
 
+// Second Life's own movement rates, in metres per second: walk 3.2, run 5.13,
+// crouch walk 2.0, fly 16.0, and 22.87 straight down. These are quoted from the
+// simulator's published numbers rather than tuned until they felt right, because
+// a viewer that walks at a different pace from the grid is drawing a different
+// avatar — and every stride, and every animation's feet, is measured against
+// these.
 export const WALK_SPEED = 3.2;
-export const RUN_SPEED = 6.0;
-export const CROUCH_SPEED = 1.6;
-export const FLY_SPEED = 10.0;
+export const RUN_SPEED = 5.13;
+export const CROUCH_SPEED = 2.0;
+export const FLY_SPEED = 16.0;
+export const FLY_DOWN_SPEED = 22.87;
+// Gravity is the simulator's 9.8. The jump impulse below is still a guess: it has
+// not been checked against the height an avatar actually clears in world.
 export const GRAVITY = 9.8;
 export const JUMP_SPEED = 4.9;
 
@@ -227,7 +236,9 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds, sup
 
     if (agent.fly) {
       const up = (upHeld ? 1 : 0) - (downHeld ? 1 : 0);
-      const next = agent.pos.z + up * speed * dt;
+      // Descending is its own rate in Second Life, and faster than climbing.
+      const climb = up < 0 ? FLY_DOWN_SPEED : FLY_SPEED;
+      const next = agent.pos.z + up * climb * dt;
       if (up < 0 && next <= floor) {
         agent.pos.z = floor;
         agent.fly = false;

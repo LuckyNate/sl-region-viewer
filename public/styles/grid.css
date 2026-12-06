@@ -1,0 +1,47 @@
+/* The grid panel: one small form, a sheet like the others rather than a screen
+   over the pads, so the same bottom band holds it and the world stays visible. */
+
+#gridpanel .invbody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#gridpanel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#gridpanel label span {
+  min-width: 5.5em;
+  font-size: 0.8em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+#gridpanel input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font: inherit;
+}
+
+#gridpanel .gridrow {
+  display: flex;
+  gap: 8px;
+}
+
+#gridpanel .gridrow button {
+  flex: 1;
+}
+
+#grid-status {
+  font-size: 0.85em;
+  opacity: 0.8;
+}

@@ -9,9 +9,9 @@ build is written to the region's own `objects.llsd.xml`, so it outlives the
 browser — and it is solid: you walk into it, stand on it, and a prim marked
 **Physical** falls.
 
-It is a prototype of the client a full viewer would grow from: the sim connection
-is the one piece deliberately left out, and everything that would talk to it goes
-through stand-ins that behave the same way.
+It is a prototype of the client a full viewer would grow from: the app can log
+in to a grid and open the circuit that stands an avatar in a region, and what has
+not been wired to a simulator yet still runs on the viewer's own simulation.
 
 ## How it is assembled
 
@@ -30,7 +30,8 @@ main.js
   ├─ inventory/ createInventoryTree, createInventoryPane
   ├─ build/     createBuild (handed the store in build/store.js)
   ├─ physics/   createPhysics (the prims as blocks, and the fall)
-  └─ script/    createScripting (rides on the builder)
+  ├─ script/    createScripting (rides on the builder)
+  └─ net/       createSimLink (the grid, when there is one to join)
 ```
 
 `main.js` is written as a list of what the app is made of: build the ring, the
@@ -44,7 +45,10 @@ presses into intents, let the camera or the build camera take the turn the hand
 asked for, step the physics, step the simulation, follow the agent across a
 border (map and prims), ease the eye height, draw, and update the readouts. The
 physics goes first so the body walks against this frame's prims — the boxes are
-fresh, anything physical has fallen, and then the feet are moved. The tool bar is
+fresh, anything physical has fallen, and then the feet are moved. The circuit,
+when the viewer has joined a region, takes its turn before the body is drawn: it
+pushes the agent's position out to the simulator and collects whatever arrived
+since the last frame. The tool bar is
 lit at the end of the frame from what is actually on, so a button can never
 outlive its panel. The band above the tool bar is measured there too, so an open
 chat or sheet takes its space out of the world instead of covering it. The build
@@ -61,8 +65,12 @@ and nothing turns its own.
 
 ## What is a stand-in
 
-- The sim connection: absent. Tile changes are local; `onExitTile` /
-  `onEnterTile` are the seam to hang a real one on.
+- The sim connection: the circuit itself is real — login, handshake, the body
+  described with `AgentSetAppearance`, the avatar standing in an OpenSim region,
+  pings answered, a clean logout (`net.md`) — but nothing past the head of an
+  `ObjectUpdate` is read, and the body described is the region's default rather
+  than one the viewer made. Textures, meshes and other avatars' movement are
+  still on the wire, unread.
 - The script compiler: `script/check.js` reports syntax, never behaviour.
 - Running a script: a flag on the record, journalled like any other change.
 - The avatar: a mesh generated at startup and skinned to Second Life's rig, with

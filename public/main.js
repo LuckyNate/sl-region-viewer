@@ -27,6 +27,8 @@ import { createObjectStore } from './build/store.js';
 import { createScripting } from './script/index.js';
 import { createInventoryTree } from './inventory/store.js';
 import { createInventoryPane } from './inventory/pane.js';
+import { createSimLink } from './net/sim.js';
+import { createGrid, saveGrid } from './net/grid.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -102,6 +104,35 @@ const avatar = createAvatar({ world: stage.world });
 // clip per thing the simulation can be up to, blended rather than cut between.
 const animations = createAnimations({ joints: avatar.joints, pelvisZ: avatar.pelvisZ });
 const input = createInput({ canvas, startEl: $('start') });
+
+// The simulator, when there is one to join.
+//
+// A circuit needs a UDP socket, which only the Android side has, so this is the
+// page's half of that conversation: the app opens the socket and logs in, and
+// `public/net/` speaks the protocol over it. Opened with `?sim=host:port` it
+// joins; opened any other way — a browser, the offline region — it says so once
+// and the viewer carries on as it always did.
+const link = createSimLink();
+const wanted = new URLSearchParams(location.search);
+// A region handed in by URL is remembered rather than used once: the next launch
+// from the home screen has no query string to put it in, so this is also how the
+// app learns where to go the first time.
+if (wanted.get('sim')) {
+  const [host, port] = wanted.get('sim').split(':');
+  saveGrid({
+    host,
+    port: Number(port) || 9000,
+    first: wanted.get('first') || 'Test',
+    last: wanted.get('last') || 'Resident',
+    passwd: wanted.get('pass') || '',
+  });
+}
+link.on((event) => {
+  if (event.type === 'handshake') hud.toast(`region: ${event.name}`);
+  if (event.type === 'object' && event.self) {
+    console.log('[net] avatar is in the region at', event.position);
+  }
+});
 
 const rig = createCameraRig({
   camera: stage.camera,
@@ -277,6 +308,16 @@ const modes = createModes({
 // read from the thing rather than remembered on the button, so a mode closed by
 // any other door — a tap on the world, a border crossing, the builder's own Done
 // — cannot leave a button glowing.
+// The grid panel, and the region the viewer walks back into: whatever it was last
+// told to join, by URL or by hand.
+const grid = createGrid({
+  link,
+  panel: $('gridpanel'),
+  hud,
+  closeSheets: () => modes.closeSheets(),
+});
+grid.resume();
+
 const toolbelt = createToolbelt({
   // The strip scrolls to hold as many switches as it is given, and the two
   // arrows at its ends step it one button at a time.
@@ -290,6 +331,8 @@ const toolbelt = createToolbelt({
     { el: $('tool-friends'), on: () => modes.friendsOpen, flip: () => modes.toggleFriends() },
     { el: $('tool-inv'), on: () => modes.inventoryOpen, flip: () => modes.toggleInventory() },
     { el: $('tool-map'), on: () => minimap.open, flip: () => minimap.setOpen(!minimap.open) },
+    { el: $('tool-body'), on: () => avatar.showingSkeleton(), flip: () => avatar.setSkeleton(!avatar.showingSkeleton()) },
+    { el: $('tool-grid'), on: () => grid.isOpen(), flip: () => grid.toggle() },
   ],
 });
 
@@ -422,6 +465,11 @@ function frame() {
     modes.setFly(false);
   }
 
+  // The circuit's turn: tell the simulator where the body is, and collect
+  // whatever it has sent since the last frame.
+  link.circuit.setAgent({ ...sim.agent.pos, heading: sim.agent.yaw });
+  link.update();
+
   const eyeTarget = sim.agent.crouch && !sim.agent.fly ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
   eye += (eyeTarget - eye) * Math.min(1, dt * 12);
   avatar.update(sim.agent);
@@ -493,6 +541,7 @@ window.__dbg = {
   toggleCrouch: modes.toggleCrouch,
   build,
   physics,
+  link,
   inventory,
   scripting,
   toolbelt,

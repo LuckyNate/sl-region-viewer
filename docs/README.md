@@ -16,6 +16,7 @@ have the same name.
 | [physics](physics.md) | what is solid, what falls: prims as blocks, gravity | `public/physics/` |
 | [inventory](inventory.md) | the folder tree, and what is filed in it | `public/inventory/` |
 | [script](script.md) | the script editor and its stand-in compiler | `public/script/` |
+| [net](net.md) | the grid: login, the UDP circuit, the bridge into the app | `public/net/`, `android/…/net/` |
 | [host](host.md) | the node host, the generators, the region data | `server.mjs`, `tools/`, `regions/` |
 
 ## The rule

@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
 import { createBody } from './body.js';
+import { createSkeleton } from './skeleton.js';
 
 // ---------------------------------------------------------------------------
 // The body on screen.
@@ -15,7 +16,8 @@ import { createBody } from './body.js';
 // This file is the rig: where each joint is, who hangs off whom, and where the
 // body stands and faces. The surface over it — how thick a thigh is, what is a
 // shirt and what is skin, which bones move which vertex — is body.js, which
-// takes this rig and builds one mesh weighted to it.
+// takes this rig and builds one mesh weighted to it. The plainer surface, the
+// rig drawn as rods and joints, is skeleton.js.
 //
 // It is built in the world frame, so it is drawn in Second Life axes: z up, +y
 // the way the body faces, and a yaw is a turn around z. Nothing here converts
@@ -135,6 +137,21 @@ export function createAvatar({ world }) {
   group.updateWorldMatrix(true, true);
   mesh.bind(skeleton);
 
+  // The rig drawn: rods down the bones and balls at the joints, hung on the
+  // bones themselves, so it needs no animation of its own. The viewer opens on
+  // it — the skin is a generated stand-in for an avatar asset the region never
+  // sends, while the skeleton under it is Second Life's own rig.
+  const skeletonView = createSkeleton({ bones });
+  let skeletonOn = true;
+
+  function setSkeleton(on) {
+    skeletonOn = !!on;
+    skeletonView.show(skeletonOn);
+    mesh.visible = !skeletonOn;
+  }
+
+  setSkeleton(true);
+
   // The body stands where the agent is and faces the way it is facing. What it is
   // doing — standing, walking, flying — is the animations' business, one joint
   // rotation at a time, and the skin follows the joints.
@@ -149,6 +166,8 @@ export function createAvatar({ world }) {
     joints,
     bones,
     mesh,
+    setSkeleton,
+    showingSkeleton: () => skeletonOn,
     // Where the pelvis sits with nothing playing, so a pose that drops the body
     // can put it back.
     pelvisZ: JOINTS.pelvis[2],

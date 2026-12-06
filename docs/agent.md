@@ -9,6 +9,11 @@ gravity, jumps, the ring's edge, and the tile change that follows you across a
 border. No DOM and no camera, so movement can be reasoned about — and fixed —
 without either of them present.
 
+The rates are the simulator's published ones — 3.2 m/s walking, 5.13 running,
+2.0 crouch walking, 16.0 flying and 22.87 descending — quoted rather than tuned,
+so a stride matches the ground the grid actually covers. The jump impulse is the
+one number in it not yet checked against a real jump height.
+
 It reports `tile` (`{ gx, gy }`, the region you are in), `tileChanged` for one
 frame, `edgeHit`, `tookOff` and `landed`; `main.js` turns those into a map
 repaint and a mode change.
@@ -35,8 +40,8 @@ the way the same bone in the simulator does. The group's origin is the ground
 under the feet; it carries where the body stands and faces, and the two eye
 heights (standing, crouching) the camera eases between.
 
-Nothing is drawn here. What a vertex can be weighed against is this file; the
-surface over it is `body.js`.
+Nothing is drawn here. What a vertex can be weighed against is this file; the two
+surfaces over it are `skeleton.js` (the rig as rods) and `body.js` (the skin).
 
 ## body.js — the skin
 
@@ -56,6 +61,24 @@ shirt, shorts and shoes together.
 
 three.js deforms it on the GPU from those weights. Nothing is written back to the
 geometry while it runs: the animations turn joints, and the skin follows.
+
+## skeleton.js — the rig drawn
+
+The bones are empty nodes, so something has to give them thickness. The plain
+surface is this one: a rod from each joint back to the one above it, and a ball
+where they meet — what a viewer's skeleton display looks like.
+
+Each rod and ball hangs on the bone it belongs to rather than on the root, so the
+drawing is never animated separately: turn a hip and the thigh's rod comes round
+with it, because the bone it is parented to did. A rod is a unit cylinder scaled
+to the length of the bone and turned to point back at the joint above, so those
+lengths stay in the rig where they were written.
+
+The viewer opens on the skeleton. The region sends no avatar model — a viewer
+builds a body from the sliders and the baked textures, and the skin here is a
+generated stand-in for the asset it does not have — while the rig underneath is
+Second Life's own. **skeleton** in the tool bar swaps the skeleton and the skin,
+and the button's light is read from whichever is showing.
 
 ## animations.js — what the bones are doing
 

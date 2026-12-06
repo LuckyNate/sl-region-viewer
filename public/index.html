@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/styles/build.css" />
     <link rel="stylesheet" href="/styles/script.css" />
     <link rel="stylesheet" href="/styles/inventory.css" />
+    <link rel="stylesheet" href="/styles/grid.css" />
   </head>
   <body>
     <canvas id="view"></canvas>
@@ -72,6 +73,21 @@
       <div class="invbody">no friends yet &mdash; this is the list a teleport request goes to</div>
     </div>
 
+    <div id="gridpanel" hidden>
+      <div class="invhead">grid</div>
+      <form class="invbody" id="gridform" autocomplete="off">
+        <label><span>region</span><input id="grid-server" inputmode="url" placeholder="192.168.1.20:9000" /></label>
+        <label><span>first</span><input id="grid-first" /></label>
+        <label><span>last</span><input id="grid-last" /></label>
+        <label><span>password</span><input id="grid-pass" type="password" /></label>
+        <div class="gridrow">
+          <button type="submit" id="grid-connect">connect</button>
+          <button type="button" id="grid-leave">leave</button>
+        </div>
+        <div id="grid-status">not connected</div>
+      </form>
+    </div>
+
     <div id="build" hidden></div>
     <div id="build-marquee" hidden></div>
 
@@ -84,6 +100,8 @@
         <button type="button" id="tool-friends">friends</button>
         <button type="button" id="tool-inv">inventory</button>
         <button type="button" id="tool-map">map</button>
+        <button type="button" id="tool-body">skeleton</button>
+        <button type="button" id="tool-grid">grid</button>
       </div>
       <button type="button" id="tools-next" class="toolstep off" aria-label="later tools">&gt;</button>
     </nav>
