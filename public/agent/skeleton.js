@@ -4,11 +4,10 @@ import * as THREE from '/vendor/three.module.js';
 // The rig, drawn.
 //
 // The bones in avatar.js are empty nodes; something has to give them thickness.
-// body.js is one answer — a skinned surface, a stand-in for an avatar asset the
-// region never sends. This is the other, and the plain one: a rod from each
-// joint back to the one above it, and a ball where they meet. It is how a
-// viewer's skeleton display looks, and it is the honest thing to look at while
-// the skin is generated.
+// slbody.js is one answer — the viewer's own body meshes, skinned. This is the
+// other, and the plain one: a rod from each joint back to the one above it, and
+// a ball where they meet. It is how a viewer's skeleton display looks, and it is
+// what is on screen while three megabytes of mesh are still loading.
 //
 // Each rod and ball hangs on the bone it belongs to rather than on the root, so
 // nothing here is animated separately: turn a hip and the thigh's rod comes round

@@ -41,23 +41,30 @@ under the feet; it carries where the body stands and faces, and the two eye
 heights (standing, crouching) the camera eases between.
 
 Nothing is drawn here. What a vertex can be weighed against is this file; the two
-surfaces over it are `skeleton.js` (the rig as rods) and `body.js` (the skin).
+surfaces over it are `slbody.js` (the skin, out of the viewer's own body meshes)
+and `skeleton.js` (the rig as rods).
 
-## body.js — the skin
+## The body — the viewer's own meshes
 
-The mesh the rig is skinned to, generated rather than downloaded: there is no
-avatar asset, so the body is built once, at startup, in the rest pose the joints
-are made in.
+The default avatar is neither downloaded nor generated. The region sends the 218
+slider weights and the baked textures; the shape they deform ships with the
+viewer, as `indra/newview/character/avatar_{head,upper_body,lower_body}.llm`,
+named by `avatar_lad.xml`. Those three files are in `meshes/` beside this page's
+modules, so the body on screen is the avatar asset a viewer already carries.
 
-Limbs are tubes down a chain of cross-sections — shorts over the hips, a waist,
-a chest wider than it is deep, shoulders held out to where the arms hang, a sleeve
-that ends on the upper arm, a hem on the thigh — and the head, the hands and the
-feet are an ellipsoid, two ellipsoids and a box. A cross-section can sit between
-two joints as well as on one, which is where a hem lands. Every vertex carries up
-to four bones and how much of each moves it; the skin at a knee is part thigh and
-part shin, handing over over the part of the bone nearest the joint, so a bend is
-a bend rather than a crease. Colour is per vertex, so one material draws skin,
-shirt, shorts and shoes together.
+`llm.js` reads the format — the header, the arrays, the fixed-width names, the
+morphs, and the one compressed float per vertex that holds a joint index and the
+weight it blends with the next joint. `slbody.js` turns the three files into
+skinned surfaces: two influences per vertex, a quarter turn out of avatar space
+(x forward, y left) into the view's (x left, y forward), and every joint the rig
+does not carry — a spine bone, a finger — folded into the nearest one it does, so
+every vertex is weighted to something that moves.
+
+The bones in `avatar.js` are at the skeleton file's own joint positions, turned
+the same way, so the skin binds in the rest pose the files were written in: the
+default avatar stands with its arms out, 1.873 m at the crown and 0.006 m at the
+sole, until an animation poses it. The skin is one flat colour until the region's
+bakes are decoded; the shape is already the real one.
 
 three.js deforms it on the GPU from those weights. Nothing is written back to the
 geometry while it runs: the animations turn joints, and the skin follows.
@@ -74,11 +81,10 @@ with it, because the bone it is parented to did. A rod is a unit cylinder scaled
 to the length of the bone and turned to point back at the joint above, so those
 lengths stay in the rig where they were written.
 
-The viewer opens on the skeleton. The region sends no avatar model — a viewer
-builds a body from the sliders and the baked textures, and the skin here is a
-generated stand-in for the asset it does not have — while the rig underneath is
-Second Life's own. **skeleton** in the tool bar swaps the skeleton and the skin,
-and the button's light is read from whichever is showing.
+The viewer opens on the skeleton and swaps to the skin the moment the body files
+have landed — three megabytes is not a first frame — unless the rig was asked
+for first. **skeleton** in the tool bar swaps the two, and the button's light is
+read from whichever is showing.
 
 ## animations.js — what the bones are doing
 
@@ -166,3 +172,32 @@ moves you; `main.js` hands the point to `sim.teleport` when the offer is accepte
 Building has its own camera with its own focus point, in `build/camera.js`. The
 two never run in the same frame, so swapping between them cannot drag one's
 numbers into the other.
+
+## The body meshes
+
+The default avatar is neither downloaded nor generated: Second Life draws it from
+the meshes shipped beside the viewer, `indra/newview/character/*.llm`, named by
+`avatar_lad.xml`. They are the shape the region's avatar actually has, so they
+are what the body is drawn from — and they are read in the viewer by
+[`public/agent/llm.js`](../public/agent/llm.js), and in a terminal by
+[`tools/llm.mjs`](../tools/llm.mjs), which prints what is in them:
+
+```
+node tools/llm.mjs path/to/avatar_upper_body.llm
+```
+
+| mesh | vertices | faces | skin joints | morphs |
+| --- | --- | --- | --- | --- |
+| `avatar_head.llm` | 1132 | 1844 | 2 | 95 |
+| `avatar_upper_body.llm` | 2211 | 3688 | 12 | 30 |
+| `avatar_lower_body.llm` | 977 | 1654 | 7 | 24 |
+
+The layout is the "Linden Binary Mesh 1.0" one described on the Second Life wiki
+under *Avatar Appearance*, and implemented in libopenmetaverse as
+`OpenMetaverse/Rendering/LindenMesh.cs`; the tool follows both and refuses to
+print a number it could not read. All three files are consumed to their last
+byte with no face pointing past the last vertex, and their bounds land between
+the feet at −0.006 m and the crown at 1.873 m — the proportions the rig in
+[`avatar.js`](../public/agent/avatar.js) already uses. The joint names in the
+files (`mPelvis`, `mChest`, `mWristLeft` …) are the rig's own, so the mesh is
+already skinned to the bones the viewer moves.

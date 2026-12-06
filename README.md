@@ -225,11 +225,12 @@ change to how the systems fit together updates `docs/app.md` and this file.
 - Inventory is a tree with folders, but the only things that go in it are scripts
   and landmarks: there are no notecards or objects to file yet, because nothing
   in the viewer makes one.
-- The avatar is a generated mesh over Second Life's rig: a body with a shirt, shorts
-  and shoes on it and nothing else. There is no avatar asset, so no attachments,
-  no cloth, no hair and no face beyond two eyes, and the default animations are
-  arithmetic on the joints — stand, walk, run, crouch, fly — so there are no sits,
-  gestures or uploaded animations.
+- The avatar is the viewer's own default body: the three `.llm` meshes Second
+  Life ships, weighted to the rig and standing in the skeleton file's rest pose.
+  It is one flat colour — the region's baked textures are not decoded, so no skin,
+  clothes, hair or face — and there are no attachments. The animations are
+  arithmetic on the joints — stand, walk, run, crouch, fly — so no sits, gestures
+  or uploaded animations.
 - Physics is boxes and gravity: a rotated prim is met as its world box, an avatar
   cannot push a prim, and there is no physics shape choice, friction or bounce.
   A prim marked **Physical** falls, rests on the ground or on another prim, and

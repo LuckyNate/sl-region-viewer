@@ -1,6 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
-import { createBody } from './body.js';
 import { createSkeleton } from './skeleton.js';
+import { loadBody } from './slbody.js';
 
 // ---------------------------------------------------------------------------
 // The body on screen.
@@ -14,10 +14,9 @@ import { createSkeleton } from './skeleton.js';
 // what keeps the front of a symmetric figure readable from behind.
 //
 // This file is the rig: where each joint is, who hangs off whom, and where the
-// body stands and faces. The surface over it — how thick a thigh is, what is a
-// shirt and what is skin, which bones move which vertex — is body.js, which
-// takes this rig and builds one mesh weighted to it. The plainer surface, the
-// rig drawn as rods and joints, is skeleton.js.
+// body stands and faces. The surface over it is the viewer's own avatar mesh —
+// `slbody.js` reads the body files and weights them to these bones. The plainer
+// surface, the rig drawn as rods and joints, is skeleton.js.
 //
 // It is built in the world frame, so it is drawn in Second Life axes: z up, +y
 // the way the body faces, and a yaw is a turn around z. Nothing here converts
@@ -36,35 +35,38 @@ export const EYE_HEIGHT = 1.72;
 export const CROUCH_EYE_HEIGHT = 1.15;
 
 // Every joint, in metres above the ground and metres to the avatar's left. These
-// are the proportions of the default Second Life avatar: 1.72 m to the eyes, a
-// shoulder at 0.18 m out, and knees halfway to the feet.
+// are the numbers of the viewer's own avatar_skeleton.xml — the rest pose the
+// body meshes in `meshes/` are skinned in — turned into this frame: the skeleton
+// has x forward and y to the avatar's left, and the view has x to the left and y
+// forward, so (x, y) becomes (−y, x). The arms are out to the sides, which is how
+// the default avatar stands before an animation poses it.
 const JOINTS = {
-  pelvis: [0, 0, 0.95],
-  torso: [0, 0.01, 1.05],
-  chest: [0, 0, 1.3],
-  neck: [0, 0, 1.48],
-  head: [0, 0, 1.62],
-  skull: [0, 0.01, 1.72],
-  collarLeft: [-0.05, 0, 1.43],
-  collarRight: [0.05, 0, 1.43],
-  shoulderLeft: [-0.18, 0, 1.42],
-  shoulderRight: [0.18, 0, 1.42],
-  elbowLeft: [-0.23, 0.03, 1.17],
-  elbowRight: [0.23, 0.03, 1.17],
-  wristLeft: [-0.25, 0.05, 0.93],
-  wristRight: [0.25, 0.05, 0.93],
-  handLeft: [-0.26, 0.06, 0.84],
-  handRight: [0.26, 0.06, 0.84],
-  hipLeft: [-0.1, 0, 0.92],
-  hipRight: [0.1, 0, 0.92],
-  kneeLeft: [-0.11, 0.02, 0.5],
-  kneeRight: [0.11, 0.02, 0.5],
-  ankleLeft: [-0.11, 0, 0.09],
-  ankleRight: [0.11, 0, 0.09],
-  footLeft: [-0.11, 0.16, 0.04],
-  footRight: [0.11, 0.16, 0.04],
-  eyeLeft: [-0.045, 0.12, 1.66],
-  eyeRight: [0.045, 0.12, 1.66],
+  pelvis: [0, 0, 1.067],
+  torso: [0, 0, 1.151],
+  chest: [0, -0.015, 1.356],
+  neck: [0, -0.025, 1.607],
+  head: [0, -0.025, 1.683],
+  skull: [0, -0.025, 1.762],
+  collarLeft: [-0.085, -0.036, 1.521],
+  collarRight: [0.085, -0.036, 1.521],
+  shoulderLeft: [-0.164, -0.036, 1.521],
+  shoulderRight: [0.164, -0.036, 1.521],
+  elbowLeft: [-0.412, -0.036, 1.521],
+  elbowRight: [0.412, -0.036, 1.521],
+  wristLeft: [-0.617, -0.036, 1.521],
+  wristRight: [0.617, -0.036, 1.521],
+  handLeft: [-0.718, -0.023, 1.536],
+  handRight: [0.718, -0.023, 1.536],
+  hipLeft: [-0.127, 0.034, 1.026],
+  hipRight: [0.127, 0.034, 1.026],
+  kneeLeft: [-0.081, 0.033, 0.535],
+  kneeRight: [0.081, 0.033, 0.535],
+  ankleLeft: [-0.082, 0.004, 0.067],
+  ankleRight: [0.082, 0.004, 0.067],
+  footLeft: [-0.082, 0.116, 0.006],
+  footRight: [0.082, 0.116, 0.006],
+  eyeLeft: [-0.036, 0.073, 1.762],
+  eyeRight: [0.036, 0.073, 1.762],
 };
 
 // Who hangs off whom. The order below is parents-first, which is the order the
@@ -128,29 +130,51 @@ export function createAvatar({ world }) {
     bones.push(bone);
   }
 
-  // The surface over them, generated in the pose above and weighted to these
-  // bones, then bound: binding takes the rest pose as the shape the weights are
-  // measured from, so it has to happen with everything already where it stands.
-  const { mesh, skeleton } = createBody({ bones });
-  group.add(mesh);
-  world.add(group);
+  // The surface over them, read from the viewer's own body meshes and weighted
+  // to these bones. Binding takes the rest pose as the shape the weights are
+  // measured from, so it happens here, with everything already where it stands.
   group.updateWorldMatrix(true, true);
-  mesh.bind(skeleton);
+  const skeleton = new THREE.Skeleton(bones);
 
   // The rig drawn: rods down the bones and balls at the joints, hung on the
   // bones themselves, so it needs no animation of its own. The viewer opens on
-  // it — the skin is a generated stand-in for an avatar asset the region never
-  // sends, while the skeleton under it is Second Life's own rig.
+  // it while the body files are on their way — three megabytes of mesh — and
+  // switches to the skin the moment they land, unless the rig was asked for.
   const skeletonView = createSkeleton({ bones });
   let skeletonOn = true;
+  let chosen = false;
+  const surfaces = [];
 
-  function setSkeleton(on) {
-    skeletonOn = !!on;
+  function paint() {
     skeletonView.show(skeletonOn);
-    mesh.visible = !skeletonOn;
+    for (const surface of surfaces) surface.visible = !skeletonOn;
   }
 
-  setSkeleton(true);
+  function setSkeleton(on) {
+    chosen = true;
+    skeletonOn = !!on;
+    paint();
+  }
+
+  paint();
+  world.add(group);
+
+  loadBody({ bones })
+    .then((loaded) => {
+      // Bound against an identity matrix: the vertices and the bones are both in
+      // the group's own frame, so whatever the group is doing in the world must
+      // not be baked into the bind.
+      for (const surface of loaded) {
+        surface.bind(skeleton, new THREE.Matrix4());
+        group.add(surface);
+        surfaces.push(surface);
+      }
+      if (!chosen) skeletonOn = false;
+      paint();
+    })
+    .catch((error) => {
+      console.warn('[agent] the body meshes did not load', error);
+    });
 
   // The body stands where the agent is and faces the way it is facing. What it is
   // doing — standing, walking, flying — is the animations' business, one joint
@@ -165,7 +189,8 @@ export function createAvatar({ world }) {
     group,
     joints,
     bones,
-    mesh,
+    skeleton,
+    surfaces,
     setSkeleton,
     showingSkeleton: () => skeletonOn,
     // Where the pelvis sits with nothing playing, so a pose that drops the body
