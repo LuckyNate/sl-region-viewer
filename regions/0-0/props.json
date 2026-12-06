@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "props": [
+    { "model": "crate.glb", "x": 124, "y": 121, "heading": 15 },
+    { "model": "crate.glb", "x": 132, "y": 124, "heading": 40, "scale": 1.4 },
+    { "model": "crate.glb", "x": 128, "y": 116, "heading": 0, "scale": 0.7 }
+  ]
+}
