@@ -30,6 +30,58 @@ import { loadGrid, saveGrid } from './grid.js';
 // reached by. One field, because a viewer's login field is one field.
 const URL_LIKE = /^https?:\/\//i;
 
+// Where an account comes from.
+//
+// A viewer cannot make one. Every grid's accounts are made by the grid, on its
+// own website, by a form a person fills in and an email they confirm — there is
+// no login-service call that creates an avatar, in OpenSim or anywhere else. So
+// the sheet carries the two things somebody with no account needs: a grid that
+// will take them today, and the page that takes them. Both addresses are the
+// grids' own published login URIs as `host:port`, which is the form both of this
+// build's transports post to; the app's bridge only speaks host and port.
+const GRIDS = [
+  {
+    id: 'neverworld',
+    name: 'Neverworld',
+    host: 'hg.neverworldgrid.com',
+    port: 8002,
+    signup: 'https://neverworldgrid.com/how-to-register/',
+  },
+  {
+    id: 'zetaworlds',
+    name: 'ZetaWorlds',
+    host: 'login.zetaworlds.com',
+    port: 80,
+    signup: 'https://zetaworlds.com/register',
+  },
+];
+
+const addressOfGrid = (grid) => `${grid.host}:${grid.port}`;
+
+// Which of the two a typed address is, so the link under it is the page for the
+// grid the person is actually joining. A grid nobody here knows is not an error:
+// it just has no link, because its sign-up page is not ours to guess at.
+function gridFor(address) {
+  const text = String(address || '').trim().toLowerCase();
+  if (!text) return null;
+  let host = text;
+  let port = 0;
+  if (URL_LIKE.test(text)) {
+    try {
+      const url = new URL(text);
+      host = url.hostname;
+      port = Number(url.port) || (url.protocol === 'https:' ? 443 : 80);
+    } catch {
+      return null;
+    }
+  } else {
+    const [name, value] = text.split(':');
+    host = name;
+    port = Number(value) || 0;
+  }
+  return GRIDS.find((grid) => grid.host === host && (!port || port === grid.port)) || null;
+}
+
 function addressOf(grid) {
   if (!grid) return '';
   if (grid.login) {
@@ -72,12 +124,30 @@ export function createLogin({ grid, hud }) {
   const note = document.getElementById('login-note');
   const offline = document.getElementById('login-offline');
   const sl = document.getElementById('login-grid-secondlife');
+  const signup = document.getElementById('login-signup');
+  const presets = document.getElementById('login-presets');
 
   const status = (text) => {
     statusEl.textContent = text;
   };
 
   let busy = false;
+
+  // The link under the address, for whichever grid is in it. Hidden rather than
+  // wrong when the address is a grid this build has no page for — a link to the
+  // wrong grid's sign-up is worse than no link.
+  function writeAccount() {
+    const grid = gridFor(server.value);
+    if (!grid) {
+      signup.hidden = true;
+      signup.removeAttribute('href');
+      signup.textContent = '';
+      return;
+    }
+    signup.hidden = false;
+    signup.href = grid.signup;
+    signup.textContent = `make one on ${grid.name}`;
+  }
 
   function show() {
     const saved = loadGrid();
@@ -88,6 +158,7 @@ export function createLogin({ grid, hud }) {
       last.value = values.last;
       pass.value = values.passwd;
     }
+    writeAccount();
     sheet.hidden = false;
     // A phone that has just been opened wants the password field only if the
     // rest is already there; otherwise the first thing to type is the address.
@@ -150,6 +221,21 @@ export function createLogin({ grid, hud }) {
     event.preventDefault();
     signIn();
   });
+
+  // Filling one in is the whole point of the presets: a phone should not have to
+  // type a login URI, and a wrong one is a sign-up spent on the wrong grid.
+  for (const button of presets.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      const grid = GRIDS.find((entry) => entry.id === button.dataset.preset);
+      if (!grid) return;
+      server.value = addressOfGrid(grid);
+      writeAccount();
+      status(`${grid.name} — make an account there, then type the name and password you chose`);
+      first.focus({ preventScroll: true });
+    });
+  }
+
+  server.addEventListener('input', writeAccount);
 
   offline.addEventListener('click', () => {
     hide();

@@ -63,6 +63,14 @@ region origin at a corner. One frame carries the quarter turn into three's Y-up
 space (`world/coords.js`), so terrain, prims and cameras all speak those numbers
 and nothing turns its own.
 
+## One screen, and where it ends
+
+The app is one WebView on the viewer's own files, so everything the viewer does
+happens inside it. The one thing that leaves is the sign-up page of a grid —
+where an account is made, since a viewer cannot make one ([net](net.md)) — and
+that is handed to the phone's browser rather than loaded here: a grid's website
+inside the viewer would be a second app wearing the first one's window.
+
 ## What is a stand-in
 
 - The sim connection: the circuit itself is real — login, handshake, the body

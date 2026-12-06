@@ -15,6 +15,28 @@ terms and its own TLS, and nothing here has been pointed at it yet. The sheet is
 over a world that is already built, so leaving it unsigned-in is a door too: the
 stand-in region needs no grid.
 
+### Where an account comes from
+
+A viewer cannot make one. Every grid's accounts are made by the grid, on its own
+website, by a form somebody fills in and an email they confirm — there is no
+login-service call that creates an avatar, in OpenSim or anywhere else. So the
+sheet carries the two things a person with no account needs: a grid that will
+take them today, and the page that takes them. **Neverworld**
+(`hg.neverworldgrid.com:8002`) and **ZetaWorlds** (`login.zetaworlds.com:80`) are
+one tap each to fill in, and the line under the address becomes the link to
+their sign-up page for whichever of the two is in it. A grid this build has no
+page for gets no link: a link to the wrong grid's sign-up is worse than none.
+
+That link is the only thing on the sheet that leaves the viewer. In the app,
+`shouldOverrideUrlLoading` in `MainActivity` hands anything outside `appassets`
+to the phone's browser, where a half-filled sign-up survives the viewer being
+backgrounded; in a page it is an ordinary new tab. Nothing here writes an
+account and nothing keeps the password: it goes to the grid.
+
+OSgrid is deliberately absent. Its registration has been closed since October
+and the grid shuts down at the end of 2026, so pointing anybody at it would be
+pointing them at a door that is already shut.
+
 The address is a host and port — what a region's own grid listens on — or the
 login URI a grid publishes, because that is what a grid on the internet is
 reached by. Either way the login is the grid's own: the viewer's LLSD document,

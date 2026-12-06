@@ -118,7 +118,16 @@
           <button type="button" id="login-grid-secondlife" disabled aria-pressed="false">Second Life</button>
         </div>
         <p id="login-note">OpenSim: your own grid, or any login service that speaks a viewer's login.</p>
-        <label><span>address</span><input id="login-server" inputmode="url" placeholder="192.168.1.20:9000" /></label>
+        <label><span>address</span><input id="login-server" inputmode="url" placeholder="hg.neverworldgrid.com:8002" /></label>
+        <p id="login-account">
+          <span>no account? a grid makes one on its site, not in a viewer &mdash;</span>
+          <a id="login-signup" hidden target="_blank" rel="noopener"></a>
+        </p>
+        <p id="login-presets">
+          <span>fill</span>
+          <button type="button" data-preset="neverworld">Neverworld</button>
+          <button type="button" data-preset="zetaworlds">ZetaWorlds</button>
+        </p>
         <div class="row">
           <label><span>first</span><input id="login-first" autocapitalize="words" /></label>
           <label><span>last</span><input id="login-last" autocapitalize="words" /></label>

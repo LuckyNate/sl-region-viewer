@@ -66,9 +66,23 @@ class MainActivity : Activity() {
         // buttons: inside the app the viewer owns the whole screen.
         web.settings.userAgentString =
             "${web.settings.userAgentString} SLRegionViewer/${BuildConfig.VERSION_CODE}"
+        // The viewer's own files never leave the view; anything else is somebody
+        // else's page. There is exactly one such link — a grid's sign-up, on the
+        // login sheet, because a viewer cannot make an account — and it is opened
+        // by the phone's browser, where a half-filled form survives the viewer
+        // being backgrounded.
+        web.settings.setSupportMultipleWindows(false)
+        web.settings.javaScriptCanOpenWindowsAutomatically = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?) =
                 request?.url?.let { assetLoader.shouldInterceptRequest(it) }
+
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url ?: return false
+                if (url.host == "appassets.androidplatform.net") return false
+                openExternally(url)
+                return true
+            }
         }
 
         // The page and the keyboard.
@@ -161,6 +175,16 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    /** A page that is not this app's: hand it to whatever opens links on the phone. */
+    private fun openExternally(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            // No browser to hand it to. The sheet is still there, and the address
+            // it needs is still the one on screen.
+        }
     }
 
     // -------------------------------------------------------------------------
