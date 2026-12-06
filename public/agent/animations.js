@@ -1,3 +1,4 @@
+import * as THREE from '/vendor/three.module.js';
 import { clamp } from '../world/coords.js';
 import { WALK_SPEED, RUN_SPEED, CROUCH_SPEED } from './sim.js';
 
@@ -16,6 +17,13 @@ import { WALK_SPEED, RUN_SPEED, CROUCH_SPEED } from './sim.js';
 // spreads out with +y on the left and -y on the right, and leaning forward is a
 // negative x on the pelvis. The numbers below are degrees in disguise: a walk
 // swings a thigh by about 24 degrees, a run by 40.
+//
+// The legs hang, so their angles are put straight on the bone. The arms do not:
+// the rig stands in the skeleton's own rest pose, straight out to the sides, and
+// these clips are written for an arm by the body. Turning the shoulder by the
+// clip's own angle would spin the arm about its length instead of swinging it —
+// a windmill rather than a walk — so the arms go through `poseArms`, which drops
+// them first and then turns the drop's result about the world's own axes.
 //
 // The clips never cut from one to another. Each carries a weight that is eased
 // towards what the simulation is doing — standing, walking, running, crouched,
@@ -156,6 +164,14 @@ function fly(t) {
   };
 }
 
+// Straight out to hanging by the body's side, in radians: about 75 degrees.
+const ARM_DROP = 1.31;
+
+// The world's left-right axis, which a hanging arm swings about, and the axis the
+// arm is dropped about — the way the body faces.
+const LATERAL = new THREE.Vector3(1, 0, 0);
+const FORWARD = new THREE.Vector3(0, 1, 0);
+
 export function createAnimations({ joints, pelvisZ }) {
   const weights = { stand: 1, walk: 0, run: 0, crouch: 0, fly: 0 };
   const target = { stand: 0, walk: 0, run: 0, crouch: 0, fly: 0 };
@@ -237,7 +253,46 @@ export function createAnimations({ joints, pelvisZ }) {
 
     for (const name of Object.keys(joints)) joints[name].rotation.set(0, 0, 0);
     for (const [name, [x, y, z]] of pose) joints[name].rotation.set(x, y, z);
+    poseArms();
     joints.pelvis.position.z = pelvisZ + pelvisDz;
+  }
+
+  // The arms, out of the clips' hanging-arm angles. The shoulder is turned down
+  // by ARM_DROP about the forward axis — less so when a clip asks for the arm to
+  // be held out — and then swung about the world's left-right axis, which is
+  // applied in front of that drop so a swing stays a swing however far the arm
+  // has come down. The elbow and the wrist bend about the same world axis,
+  // carried back into their own frames through the shoulder above them, so the
+  // forearm folds forward instead of twisting.
+  const dropTurn = new THREE.Quaternion();
+  const swingTurn = new THREE.Quaternion();
+  const carried = new THREE.Quaternion();
+  const axis = new THREE.Vector3();
+
+  function poseArms() {
+    for (const side of ['Left', 'Right']) {
+      const sign = side === 'Left' ? -1 : 1;
+      const shoulder = joints[`shoulder${side}`];
+      const elbow = joints[`elbow${side}`];
+      const wrist = joints[`wrist${side}`];
+      if (!shoulder || !elbow || !wrist) continue;
+
+      const shoulderAngle = pose.get(`shoulder${side}`) || [0, 0, 0];
+      const swing = shoulderAngle[0] || 0;
+      const spread = Math.abs(shoulderAngle[1] || 0);
+      const bend = (pose.get(`elbow${side}`) || [0])[0] || 0;
+      const curl = (pose.get(`wrist${side}`) || [0])[0] || 0;
+
+      dropTurn.setFromAxisAngle(FORWARD, sign * (ARM_DROP - spread));
+      swingTurn.setFromAxisAngle(LATERAL, swing);
+      shoulder.quaternion.copy(dropTurn).premultiply(swingTurn);
+
+      carried.copy(shoulder.quaternion).invert();
+      elbow.quaternion.setFromAxisAngle(axis.copy(LATERAL).applyQuaternion(carried), bend);
+
+      carried.multiply(elbow.quaternion).invert();
+      wrist.quaternion.setFromAxisAngle(axis.copy(LATERAL).applyQuaternion(carried), curl);
+    }
   }
 
   return { update, weights };
