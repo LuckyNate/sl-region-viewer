@@ -1,6 +1,8 @@
 import * as THREE from '/vendor/three.module.js';
-import { loadRing, buildScenery } from './world/world.js';
+import { loadWorld } from './world/world.js';
+import { createChunks } from './world/chunks.js';
 import { loadProps } from './world/props.js';
+import { createScatter } from './world/scatter.js';
 import { createStage } from './world/stage.js';
 import { createAvatar, EYE_HEIGHT, CROUCH_EYE_HEIGHT } from './agent/avatar.js';
 import { createAnimations } from './agent/animations.js';
@@ -28,11 +30,10 @@ import { createBuildCamera } from './build/camera.js';
 import { createPhysics } from './physics/physics.js';
 import { createObjectStore } from './build/store.js';
 import { createScripting } from './script/index.js';
+import { createScriptHost } from './script/host.js';
 import { createInventoryTree } from './inventory/store.js';
 import { createInventoryPane } from './inventory/pane.js';
-import { createSimLink } from './net/sim.js';
-import { createGrid, saveGrid } from './net/grid.js';
-import { createLogin } from './net/login.js';
+import { loadMaterials } from './materials/materials.js';
 
 // ---------------------------------------------------------------------------
 // The viewer, assembled.
@@ -56,17 +57,41 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('[sw] not registered', err));
 }
 
-// The ring first: the parent's metadata tells the stage what the light should
-// be, and the stand-ins around it give the world somewhere to continue to.
-const ring = await loadRing({ root: REGIONS_ROOT });
+// The world first: the region's own file tells the stage what the light should
+// be and where you arrive. The ground is not in any file — it is the seeded
+// heightfield, built in cells around you as you walk.
+const ring = await loadWorld({ root: REGIONS_ROOT });
 const region = ring.parent;
 
 const stage = createStage({ canvas, meta: region.meta });
-const scenery = buildScenery({ world: stage.world, ring });
+const chunks = createChunks({
+  world: stage.world,
+  heightAt: ring.heightAt,
+  waterHeight: ring.waterHeight,
+  size: ring.size,
+});
+// The ground under where you arrive, before the first frame: the rest of the
+// ring around it builds over the next few frames, behind the start screen.
+chunks.update(region.meta.spawn.x, region.meta.spawn.y);
+// The viewer's own material library, before anything that can be made of one:
+// the spec is read, its maps decoded, and every prim and prop that names a
+// material asks this for a surface.
+const materials = await loadMaterials();
+
 // Authored models, after the ground they stand on: a prop with no height of its
 // own asks the ring where the terrain is, so the terrain has to be built first.
 // A missing prop is a warning, never a reason not to open the region.
-const props = await loadProps({ world: stage.world, ring });
+const props = await loadProps({ world: stage.world, ring, materials });
+
+// The seeded half of what stands on the ground: sticks and stones, placed from
+// the biome table and the seed in cells around you, so they cost no file, no
+// load and no memory where you are not. Authored props are the other half and
+// stay as they are.
+const scatter = createScatter({
+  world: stage.world,
+  heightAt: ring.heightAt,
+  waterHeight: region.meta.waterHeight,
+});
 
 // The prims are built after the body that walks among them, so the sim is handed
 // two questions rather than the boxes themselves: what holds the feet up here,
@@ -75,9 +100,6 @@ const props = await loadProps({ world: stage.world, ring });
 let physics = null;
 const sim = createSim({
   meta: region.meta,
-  T: region.T,
-  heights: region.heights,
-  rawToMetres: region.rawToMetres,
   heightAt: ring.heightAt,
   bounds: ring.bounds,
   supportAt: (x, y, feet) => (physics ? physics.floorAt(x, y, feet) : -Infinity),
@@ -112,35 +134,6 @@ const avatar = createAvatar({ world: stage.world });
 // clip per thing the simulation can be up to, blended rather than cut between.
 const animations = createAnimations({ joints: avatar.joints, pelvisZ: avatar.pelvisZ });
 const input = createInput({ canvas, startEl: $('start') });
-
-// The simulator, when there is one to join.
-//
-// A circuit needs a UDP socket, which only the Android side has, so this is the
-// page's half of that conversation: the app opens the socket and logs in, and
-// `public/net/` speaks the protocol over it. Opened with `?sim=host:port` it
-// joins; opened any other way — a browser, the offline region — it says so once
-// and the viewer carries on as it always did.
-const link = createSimLink();
-const wanted = new URLSearchParams(location.search);
-// A region handed in by URL is remembered rather than used once: the next launch
-// from the home screen has no query string to put it in, so this is also how the
-// app learns where to go the first time.
-if (wanted.get('sim')) {
-  const [host, port] = wanted.get('sim').split(':');
-  saveGrid({
-    host,
-    port: Number(port) || 9000,
-    first: wanted.get('first') || 'Test',
-    last: wanted.get('last') || 'Resident',
-    passwd: wanted.get('pass') || '',
-  });
-}
-link.on((event) => {
-  if (event.type === 'handshake') hud.toast(`region: ${event.name}`);
-  if (event.type === 'object' && event.self) {
-    console.log('[net] avatar is in the region at', event.position);
-  }
-});
 
 const rig = createCameraRig({
   camera: stage.camera,
@@ -190,11 +183,12 @@ const build = createBuild({
   camera: stage.camera,
   scene: stage.scene,
   world: stage.world,
-  terrain: scenery.terrain,
+  terrain: chunks.group,
   hud,
   agent: sim.agent,
   heightAt: ring.heightAt,
   waterHeight: region.meta.waterHeight,
+  materials,
 });
 // The prims are solid once they are here: the boxes, the floors and the fall of
 // anything marked physical all belong to physics.js.
@@ -216,8 +210,28 @@ objects.watch(() => build.model.serialize());
 addEventListener('pagehide', () => objects.save(build.model.serialize(), { keepalive: true }));
 
 // Scripting rides on the builder: it reads the selected prim's contents, writes
-// them back through the same model, and owns its own editor and lists.
-const scripting = createScripting({ build, hud, saver });
+// them back through the same model, and owns its own editor and lists. Starting
+// one is no longer only a flag: the record says what was asked, and the host
+// below compiles the source and actually runs it.
+let scriptHost = null;
+const scripting = createScripting({
+  build,
+  hud,
+  saver,
+  onRun: ({ objectId, itemId, running }) => scriptHost?.setRunning(objectId, itemId, running),
+});
+
+// What a running script may touch: the region's prims and the props standing in
+// it, under the ids a script addresses them by, with chat as the way it speaks.
+// Chat is late-bound because scripts start with the world and the panel comes
+// after it.
+scriptHost = createScriptHost({
+  model: build.model,
+  props: props.placed,
+  assets: scripting.assets,
+  hud,
+  say: (name, text) => chat.addLine(name, text),
+});
 
 // The script editor is a workspace rather than a strip, but it is docked by the
 // same rule: whatever sits at the bottom of the screen is taken out of the
@@ -233,6 +247,10 @@ const chat = createChat({
   // Chat takes the band above the tool bar; a sheet that was in it goes away.
   onOpen: () => modes.closeSheets(),
 });
+
+// Whatever the region says is running, runs now that there is something for it to
+// talk to. A prim with its script left on keeps doing what it was doing.
+scriptHost.runAll();
 
 // The chip's settings ride on its own long press, the viewer's right click, so
 // the map stays a map and the menu is where the choices are. The map is made
@@ -330,25 +348,6 @@ const modes = createModes({
 // read from the thing rather than remembered on the button, so a mode closed by
 // any other door — a tap on the world, a border crossing, the builder's own Done
 // — cannot leave a button glowing.
-// The grid chip, and the region the viewer walks back into: whatever it was last
-// told to join, by URL or by hand. It is furniture like the map's chip, so it
-// neither takes the band nor puts anything else away.
-const grid = createGrid({
-  link,
-  panel: $('gridpanel'),
-  label: $('gridregion'),
-  meta: $('gridmeta'),
-});
-grid.resume();
-
-// The login is the first thing on screen: the grid, the name, the password, with
-// Second Life listed and greyed out. It writes the same record the chip reads, so
-// a sign-in from the sheet and one from the chip are one account. Leaving it
-// without signing in is a door too — the stand-in region works with no grid at
-// all, which is what this build is when there is nobody to log in to.
-const login = createLogin({ grid, hud });
-login.show();
-
 const toolbelt = createToolbelt({
   // The strip scrolls to hold as many switches as it is given, and the two
   // arrows at its ends step it one button at a time.
@@ -379,7 +378,6 @@ const toolbelt = createToolbelt({
     { el: $('tool-inv'), on: () => modes.inventoryOpen, flip: () => modes.toggleInventory() },
     { el: $('tool-map'), on: () => minimap.open, flip: () => minimap.setOpen(!minimap.open) },
     { el: $('tool-body'), on: () => avatar.showingSkeleton(), flip: () => avatar.setSkeleton(!avatar.showingSkeleton()) },
-    { el: $('tool-grid'), on: () => grid.isOpen(), flip: () => grid.toggle() },
   ],
 });
 
@@ -401,7 +399,7 @@ const dock = createDock({
 // camera is pointing, and the switches it has to leave the way it found them.
 const crossTest = createCrossTest({ sim, ring, modes, rig, hud });
 
-const intents = createIntents({ modes, sim, scenery, chat, hud, rig });
+const intents = createIntents({ modes, sim, scenery: chunks, chat, hud, rig });
 const quality = createQuality({ renderer: stage.renderer, scene: stage.scene });
 
 // ---------------------------------------------------------------------------
@@ -478,6 +476,9 @@ function frame() {
   // Solid before the walk: the boxes are measured and anything physical falls,
   // so this frame's body meets this frame's picture.
   physics.step(dt);
+  // Scripts get the frame's time before anything asks what they did with it, so
+  // a timer that moves a prim is one frame old at most.
+  scriptHost.tick(dt * 1000);
 
   // While the border test runs, its walk is the input: the sticks are ignored so
   // what it measures is the crossing and nothing else.
@@ -495,6 +496,12 @@ function frame() {
             heading: rig.state.yaw,
           })
   );
+
+  // The ground follows you: the cell you stand in and the ring around it are
+  // built from the seed, and the ones you have walked away from are dropped.
+  chunks.update(sim.agent.pos.x, sim.agent.pos.y);
+  // And the sticks and stones follow the biome under you, a cell at a time.
+  scatter.update(sim.agent.pos.x, sim.agent.pos.y);
 
   if (sim.state.edgeHit) {
     hud.edge();
@@ -521,11 +528,6 @@ function frame() {
     sim.state.landed = false;
     modes.setFly(false);
   }
-
-  // The circuit's turn: tell the simulator where the body is, and collect
-  // whatever it has sent since the last frame.
-  link.circuit.setAgent({ ...sim.agent.pos, heading: sim.agent.yaw });
-  link.update();
 
   const eyeTarget = sim.agent.crouch && !sim.agent.fly ? CROUCH_EYE_HEIGHT : EYE_HEIGHT;
   eye += (eyeTarget - eye) * Math.min(1, dt * 12);
@@ -592,6 +594,9 @@ window.__dbg = {
   input,
   heightAt: ring.heightAt,
   ring,
+  chunks,
+  scatter,
+  materials,
   meta: region.meta,
   movePad: input.move,
   lookPad: input.look,
@@ -602,9 +607,9 @@ window.__dbg = {
   toggleCrouch: modes.toggleCrouch,
   build,
   physics,
-  link,
   inventory,
   scripting,
+  scripts: scriptHost,
   toolbelt,
   place,
   placeControls,

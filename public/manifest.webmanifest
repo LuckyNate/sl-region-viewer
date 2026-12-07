@@ -1,7 +1,7 @@
 {
-  "name": "Region 0-0 — prototype viewer",
-  "short_name": "region 0-0",
-  "description": "A walkable Second Life region prototype: terrain, water, sky and local chat.",
+  "name": "Region Viewer",
+  "short_name": "Region Viewer",
+  "description": "A world of terrain, water and sky you can walk, build on and script.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

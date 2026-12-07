@@ -1,18 +1,18 @@
 # sl-region-viewer
 
-A walkable Second Life region prototype that runs in a phone browser, Android
-first, with no bundler and no dependencies. A region of terrain and water with the
-stand-ins around it you can walk across, an avatar you can walk, crouch, run or
-fly, local chat, a region map, a build mode that places solid prims inside a
-region's own limits — 0.01 m to 64 m a side, 256 prims a linkset, all centres
-within 64 m of each other — and a save journal that keeps your position between
-visits. What you build goes into the region's own objects file, so it is still
-there the next time you open the viewer.
+A walkable world prototype that runs in a phone browser, Android first, with no
+bundler and no dependencies. Terrain and water streamed in cells around you from a
+seed — no edge to walk into — an avatar you can walk, crouch, run or fly, local
+chat, a region map, a build mode that places solid prims inside a region's own
+limits — 0.01 m to 64 m a side, 256 prims a linkset, all centres within 64 m of
+each other — textures and PBR materials, and a save journal that keeps your
+position between visits. What you build goes into the objects file of the cell it
+stands in, so it is still there the next time you open the viewer.
 
-It is a prototype of the client a full viewer would grow from: inside the Android
-app it can log in to a grid and open the circuit that stands an avatar in a real
-OpenSim region, and what is not wired to a simulator yet still runs on the
-viewer's own simulation.
+It is a world of its own now: no account, no login, no grid — a startup screen and
+the world behind it. What you build can carry a real surface: textures (PNG, JPEG
+or TIFF) and PBR numbers from the viewer's own material document
+([docs/materials.md](docs/materials.md)).
 
 ## Run it
 
@@ -21,35 +21,19 @@ npm start
 ```
 
 Then open <http://localhost:3000>. The first start downloads three.js into
-`public/vendor/` and generates the parent region and the eight stand-ins around it
-from a seed, so a fresh clone needs nothing but Node 18 or newer.
+`public/vendor/` and writes the region folder — the light, the spawn and the
+authored props — from the same seed the ground is generated from, so a fresh
+clone needs nothing but Node 18 or newer.
 
 The app icons are cut from `assets/icon/regionview.png` by `npm run icons`, which
 needs Python 3 with Pillow; the Android workflow runs it on every build, so a
 release always carries icons made from that one picture.
 
 `npm run regen` throws the region away and draws a new one. `npm run gen` only
-creates it if missing.
-
-## The grid
-
-Inside the Android app the viewer speaks the grid's own protocol: one HTTP login,
-then the UDP circuit — `UseCircuitCode`, `RegionHandshake`, `AgentSetAppearance`,
-`CompleteAgentMovement`, `AgentUpdate`, `PacketAck` — and an avatar stands in a real
-region, described to it with the region's default body. A page has no
-UDP socket, so the socket and the login are native and everything about the bytes
-is in `public/net/`, where it runs in node as well as in the WebView. Given a
-region to join:
-
-```
-index.html?sim=192.168.1.20:9000&first=Test&last=Resident&pass=testpass
-```
-
-On a phone there is no URL to type: **grid** in the tool bar takes the region and
-the account, and either way it is remembered, so the next launch walks back into
-the same place. [docs/net.md](docs/net.md) says how the two halves talk and what
-is still left on the wire. In a browser, where there is no bridge, it says so and
-the offline region carries on as before.
+creates it if missing. `npm run textures` regenerates the starter material maps.
+The viewer does not read `regions/*/terrain.raw` — the ground is the seed, built
+in chunks as you walk ([docs/world.md](docs/world.md)) — the files are the host's
+copy of each cell.
 
 ## Controls
 
@@ -102,7 +86,7 @@ there by zooming in too, and a phone has no scroll wheel, so the two-finger
 spread is the same gesture.
 
 The tool bar along the bottom holds **build**, **chat**, **people**,
-**friends**, **inventory**, **map**, **skeleton** and **grid**, and every one of them follows the same
+**friends**, **inventory**, **map** and **skeleton**, and every one of them follows the same
 rule: a press turns its thing on and lights the button, the next press turns both
 off. The light is read from the thing rather than remembered, so a panel closed by
 any other door — a tap on the world, a border crossing, **Done** in the builder —
@@ -181,7 +165,7 @@ in [`docs/`](docs/README.md) that says what it owns and what it hands out:
 | [build](docs/build.md) | `public/build/` | build mode: the editor, the handles, the building rules, the objects files |
 | [physics](docs/physics.md) | `public/physics/` | what is solid, what falls: prims as blocks, gravity |
 | [script](docs/script.md) | `public/script/` | the script editor and its stand-in compiler |
-| [net](docs/net.md) | `public/net/`, `android/…/net/` | the grid: login, the UDP circuit, the bridge into the app |
+| [materials](docs/materials.md) | `public/materials/` | textures and PBR: the material spec, the library, TIFF |
 | [host](docs/host.md) | `server.mjs`, `tools/`, `regions/` | the node host, the generators, the region data |
 
 `main.js` builds them and runs one loop; everything else is asked a question or

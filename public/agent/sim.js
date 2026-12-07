@@ -14,7 +14,7 @@ import { EYE_HEIGHT } from './avatar.js';
 // Second Life's own movement rates, in metres per second: walk 3.2, run 5.13,
 // crouch walk 2.0, fly 16.0, and 22.87 straight down. These are quoted from the
 // simulator's published numbers rather than tuned until they felt right, because
-// a viewer that walks at a different pace from the grid is drawing a different
+// a viewer that walks at a different pace from the region is drawing a different
 // avatar — and every stride, and every animation's feet, is measured against
 // these.
 export const WALK_SPEED = 3.2;
@@ -30,7 +30,7 @@ export const JUMP_SPEED = 4.9;
 // How long the up control has to be held, in the air, before it becomes flight.
 const TAKEOFF_MS = 400;
 
-export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds, supportAt, blockedAt }) {
+export function createSim({ meta, heightAt, bounds, supportAt, blockedAt }) {
   // The sim runs across the whole ring, not one region: you are stopped at the
   // far side of the stand-ins, so walking over a region border is ordinary
   // movement and the seam is nothing to the simulation.
@@ -110,18 +110,25 @@ export function createSim({ meta, T, heights, rawToMetres, heightAt, bounds, sup
     return true;
   }
 
-  // Fresh arrival: face the lowest ground, which is where the water is.
+  // Fresh arrival: face the lowest ground, which is where the water is. The
+  // ground is the seed, so this asks it rather than a file's samples — the whole
+  // cell is sampled, however far the world now goes.
   function faceLowGround() {
-    let lowX = 0;
-    let lowY = 0;
+    const size = meta.size;
+    const gx = Math.floor(agent.pos.x / size);
+    const gy = Math.floor(agent.pos.y / size);
+    let lowX = agent.pos.x;
+    let lowY = agent.pos.y;
     let lowH = Infinity;
-    for (let j = 0; j < T.height; j += 4) {
-      for (let i = 0; i < T.width; i += 4) {
-        const h = rawToMetres(heights[j * T.width + i]);
+    for (let j = 0; j <= 64; j++) {
+      for (let i = 0; i <= 64; i++) {
+        const x = gx * size + (i / 64) * size;
+        const y = gy * size + (j / 64) * size;
+        const h = heightAt(x, y);
         if (h < lowH) {
           lowH = h;
-          lowX = i * T.sampleSpacing;
-          lowY = j * T.sampleSpacing;
+          lowX = x;
+          lowY = y;
         }
       }
     }

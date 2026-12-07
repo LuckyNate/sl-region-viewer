@@ -54,8 +54,8 @@ const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 
-export function createBuild({ canvas, camera, scene, world, terrain, hud, agent, heightAt, waterHeight }) {
-  const model = createModel({ frame: world || scene, heightAt, waterHeight });
+export function createBuild({ canvas, camera, scene, world, terrain, hud, agent, heightAt, waterHeight, materials = null }) {
+  const model = createModel({ frame: world || scene, heightAt, waterHeight, materials });
   model.load();
 
   const cam = createBuildCamera({ camera, heightAt, waterHeight });
@@ -392,7 +392,9 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     let at = null;
 
     if (terrain) {
-      const hits = raycaster.intersectObject(terrain, false);
+      // The ground is a group of chunks with more arriving as you walk, so the
+      // ray goes through the group rather than at one mesh.
+      const hits = raycaster.intersectObject(terrain, true);
       if (hits.length) {
         const p = toSl(hits[0].point, new THREE.Vector3());
         at = { x: p.x, y: p.y, z: p.z };
@@ -747,6 +749,9 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
       else if (key === 'type') model.patch(o, { type: String(value) });
       else if (key === 'color') model.patch(o, { color: String(value) });
       else if (key === 'alpha') model.patch(o, { alpha: Number(value) });
+      else if (key === 'material') model.patch(o, { material: value || null });
+      else if (key === 'roughness') model.patch(o, { roughness: Number(value) });
+      else if (key === 'metalness') model.patch(o, { metalness: Number(value) });
       else if (key === 'physical') model.patch(o, { physical: !!value });
       else if (key === 'shape') model.patch(o, { shape: { [axis]: Number(value) } });
       else if (key === 'pos') model.patch(o, { pos: { [axis]: Number(value) } });
@@ -757,7 +762,7 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
     refreshGizmo();
     // A slider being dragged reports live: the picture follows the thumb, and the
     // panel is left alone so the control is not rebuilt under the finger.
-    if (key === 'color' || key === 'alpha' || live) commitSoon();
+    if (key === 'color' || key === 'alpha' || key === 'roughness' || key === 'metalness' || live) commitSoon();
     else commit();
     if (!live) ui.showProps(selection);
   }
@@ -766,7 +771,25 @@ export function createBuild({ canvas, camera, scene, world, terrain, hud, agent,
   // Furniture callbacks.
   // -------------------------------------------------------------------------
 
+  // An image picked on the phone becomes a material of the viewer's own and the
+  // selection is made of it. The library's list is what the panel draws, so the
+  // new material appears there without another plumbing step.
+  async function onTexture(file) {
+    if (!materials?.fromFile) return;
+    try {
+      const name = await materials.fromFile(file);
+      for (const o of selection) model.patch(o, { material: name });
+      commit();
+      ui.showProps(selection);
+      hud?.toast?.(`material from ${file.name}`);
+    } catch (err) {
+      hud?.toast?.(err.message || 'could not read that image');
+    }
+  }
+
   const ui = createBuildUI({
+    materials,
+    onTexture,
     onTool: setTool,
     onModifier: toggleModifier,
     onSpace: cycleSpace,

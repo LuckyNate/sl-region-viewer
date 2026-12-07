@@ -35,12 +35,12 @@ uninstalled before a new build can be installed.
   region generated at build time. It runs from `appassets.androidplatform.net`,
   so it needs no host and opens offline.
 - `MainActivity.kt` — fullscreen WebView, screen kept awake, back button walks
-  history, and the update check (every five minutes, and on every launch).
-- `net/SimBridge.kt` — the simulator's login and its UDP socket, neither of which
-  a web view can do itself. It hands packets to the page as base64 through
-  `window.SLSim` and queues everything the socket receives for the page to poll;
-  the protocol is in `public/net/`, and [the net page](../docs/net.md) explains
-the split.
+  history, and the update check (every five minutes, and on every launch). Every
+  request is answered from the app's own assets: the world has no server to
+  reach and nothing to log in to.
+- The material library travels in `public/materials/`, textures included, so
+  PNG, JPEG and TIFF maps work with no host to convert anything
+  ([materials](../docs/materials.md)).
 - The update check asks GitHub for this repository's latest release, compares
   its tag with the build's version code, downloads `SLRegionViewer.apk` into the
   cache and hands it to the system installer.

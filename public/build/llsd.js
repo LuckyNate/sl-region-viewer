@@ -52,9 +52,16 @@ export function toLlsd(records) {
       shape: o.shape,
       color: o.color,
       alpha: o.alpha,
+      // What the prim is made of and how it falls: a material, its PBR numbers,
+      // and the flag physics reads. They are only written when they say
+      // something, so a plain prim's document stays the size it was.
+      physical: !!o.physical,
       // Contents belong to the object, the way they do in Second Life.
       contents: o.contents || [],
     };
+    if (o.material) linkset.material = o.material;
+    if (Number.isFinite(o.roughness)) linkset.roughness = o.roughness;
+    if (Number.isFinite(o.metalness)) linkset.metalness = o.metalness;
     return `<llsd>${value(linkset)}</llsd>`;
   });
   return `${HEADER}${docs.length ? docs.join('\n') + '\n' : ''}`;
@@ -131,6 +138,10 @@ function recordOf(map) {
     shape: map.shape && typeof map.shape === 'object' ? map.shape : {},
     color: typeof map.color === 'string' ? map.color : '#c9d6da',
     alpha: Number.isFinite(map.alpha) ? map.alpha : 1,
+    material: typeof map.material === 'string' ? map.material : null,
+    roughness: Number.isFinite(map.roughness) ? map.roughness : null,
+    metalness: Number.isFinite(map.metalness) ? map.metalness : null,
+    physical: map.physical === true,
     contents: Array.isArray(map.contents) ? map.contents.map((item) => ({ ...item })) : [],
   };
 }

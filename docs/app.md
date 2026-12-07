@@ -1,17 +1,18 @@
 # The app
 
-A walkable Second Life region prototype that runs in a phone browser, Android
-first, with no bundler and no dependencies. Nine regions of terrain and water —
-the parent and the eight stand-ins that touch it — an avatar you can walk,
-crouch, run or fly, local chat, a region map, a build mode with its own handles,
-a script editor, and a journal that keeps your position between visits. What you
-build is written to the region's own `objects.llsd.xml`, so it outlives the
-browser — and it is solid: you walk into it, stand on it, and a prim marked
+A walkable world prototype that runs in a phone browser, Android first, with no
+bundler and no dependencies. Terrain and water streamed in cells around you from
+a seed — no edge to walk into — an avatar you can walk, crouch, run or fly, local
+chat, a region map, a build mode with its own handles, a script editor, textures
+and PBR materials, and a journal that keeps your position between visits. What
+you build is written to the objects file of the cell it stands in, so it outlives
+the browser — and it is solid: you walk into it, stand on it, and a prim marked
 **Physical** falls.
 
-It is a prototype of the client a full viewer would grow from: the app can log
-in to a grid and open the circuit that stands an avatar in a region, and what has
-not been wired to a simulator yet still runs on the viewer's own simulation.
+It is a world of its own: nothing to log in to, no server to reach, no account.
+The startup screen is the whole of the opening — press start and you are in it —
+and a material gives what you build a texture and a PBR surface
+([materials](materials.md)).
 
 ## How it is assembled
 
@@ -22,7 +23,7 @@ viewer.
 
 ```
 main.js
-  ├─ world/     loadRing, createStage, buildScenery, createQuality
+  ├─ world/     loadWorld, createChunks, createStage, createQuality
   ├─ agent/     createSim, createAvatar, createAnimations, createCameraRig, createSaver, createCrossTest
   ├─ device/    contacts            (one reader for every mode)
   ├─ controls/  createInput, createIntents, createModes, createToolbelt, createDock, createChip
@@ -31,24 +32,23 @@ main.js
   ├─ build/     createBuild (handed the store in build/store.js)
   ├─ physics/   createPhysics (the prims as blocks, and the fall)
   ├─ script/    createScripting (rides on the builder)
-  └─ net/       createSimLink, createGrid, createLogin (the grid, when there is one to join)
+  └─ materials/ loadMaterials (textures and PBR for prims and props)
 ```
 
-`main.js` is written as a list of what the app is made of: build the ring, the
-stage, the simulation, the body, the camera; load the region's contents and seed
-the builder with them; then loop.
+`main.js` is written as a list of what the app is made of: read the world's
+metadata, build the stage, put the first ground under the spawn, create the
+simulation, the body and the camera; load the region's contents and seed the
+builder with them; then loop.
 
 ## The loop
 
 Each frame: read the contacts the device reader has already classified, turn
 presses into intents, let the camera or the build camera take the turn the hand
-asked for, step the physics, step the simulation, follow the agent across a
-border (map and prims), ease the eye height, draw, and update the readouts. The
+asked for, step the physics, step the simulation, build the ground around where
+the agent now stands (map and prims follow across a border), ease the eye height,
+draw, and update the readouts. The
 physics goes first so the body walks against this frame's prims — the boxes are
-fresh, anything physical has fallen, and then the feet are moved. The circuit,
-when the viewer has joined a region, takes its turn before the body is drawn: it
-pushes the agent's position out to the simulator and collects whatever arrived
-since the last frame. The tool bar is
+fresh, anything physical has fallen, and then the feet are moved. The tool bar is
 lit at the end of the frame from what is actually on, so a button can never
 outlive its panel. The band above the tool bar is measured there too, so an open
 chat or sheet takes its space out of the world instead of covering it. The build
@@ -63,22 +63,20 @@ region origin at a corner. One frame carries the quarter turn into three's Y-up
 space (`world/coords.js`), so terrain, prims and cameras all speak those numbers
 and nothing turns its own.
 
-## One screen, and where it ends
+## One screen
 
-The app is one WebView on the viewer's own files, so everything the viewer does
-happens inside it. The one thing that leaves is the sign-up page of a grid —
-where an account is made, since a viewer cannot make one ([net](net.md)) — and
-that is handed to the phone's browser rather than loaded here: a grid's website
-inside the viewer would be a second app wearing the first one's window.
+The app is one WebView on the viewer's own files, and it opens on a startup
+screen: the name, one line about what this is, the controls, and **start**. It is
+a screen and not a card because it is the only thing between the app opening and
+the world, so it says what the world is and then gets out of the way — a press
+anywhere on it starts, in the page and in the APK alike. Nothing leaves the
+viewer: there is no login to post, no grid to reach and no second window.
 
 ## What is a stand-in
 
-- The sim connection: the circuit itself is real — login, handshake, the body
-  described with `AgentSetAppearance`, the avatar standing in an OpenSim region,
-  pings answered, a clean logout (`net.md`) — but nothing past the head of an
-  `ObjectUpdate` is read, and the body described is the region's default rather
-  than one the viewer made. Textures, meshes and other avatars' movement are
-  still on the wire, unread.
+- The material library's maps: the starter set is generated from noise rather
+  than authored, so it reads as concrete, steel, rust and neon without being a
+  photograph of any of them ([materials](materials.md)).
 - The script compiler: `script/check.js` reports syntax, never behaviour.
 - Running a script: a flag on the record, journalled like any other change.
 - The avatar: a mesh generated at startup and skinned to Second Life's rig, with

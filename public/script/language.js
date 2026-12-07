@@ -151,7 +151,7 @@ export const FUNCTION_DOCS = {
   llEmail: { returns: '', params: 'string address, string subject, string message', summary: 'Sends an email from the object.' },
   llHTTPRequest: { returns: 'key', params: 'string url, list parameters, string body', summary: 'Starts an HTTP request; the answer arrives in http_response.' },
   llLoadURL: { returns: '', params: 'key avatar, string message, string url', summary: 'Asks the avatar whether to open a web page.' },
-  llRequestAgentData: { returns: 'key', params: 'key id, integer data', summary: 'Asks the grid for avatar data; answered in dataserver.' },
+  llRequestAgentData: { returns: 'key', params: 'key id, integer data', summary: 'Asks the simulator for avatar data; answered in dataserver.' },
   llRequestInventoryData: { returns: 'key', params: 'string name', summary: 'Asks for the location stored with an inventory item.' },
   llGetObjectDetails: { returns: 'list', params: 'key id, list params', summary: 'Reads parameters of another object.' },
   llGetAgentSize: { returns: 'vector', params: 'key id', summary: 'Bounding box size of an avatar.' },

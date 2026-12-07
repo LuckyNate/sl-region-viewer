@@ -82,9 +82,13 @@ travel means the same thing on a small prim and a large one.
 
 The tool row, the modifier row, the coordinate and snapping switches, the
 primitive palette, the property sheet and the long-press menu. The sheet's
-**General** tab carries **Physical**, the switch that lets a prim fall; it
-reports that like any other field and the editor writes it onto the record. It
-reports presses and prints state; it never edits a prim. It also docks
+**General** tab carries **Physical**, the switch that lets a prim fall; its
+**Material** tab carries the colour, the transparency, the viewer's materials
+([materials](materials.md)), roughness and metalness sliders over the material's
+own numbers, and an image picked from the device — so a prim can be made of
+concrete or rusted plate, made duller or shinier, or made of a photograph. It reports that like any other field and the
+editor writes it onto the record. It reports presses and prints state; it never
+edits a prim. It also docks
 everything: the world's box is cut short by the bands the tools sit in, so a
 sheet opening pushes the bottom of the picture up rather than covering it. The
 viewer's own band above the tool bar works the same way, from
@@ -93,10 +97,12 @@ viewer's own band above the tool bar works the same way, from
 ## prims.js, volume.js — the shapes
 
 The primitive list and its default dimensions; the geometry each primitive's
-shape parameters (cut, hollow, twist, taper, dimple…) actually build.
+shape parameters (cut, hollow, twist, taper, dimple…) actually build, and the UVs
+that geometry carries so a material's maps have somewhere to go: one tile across
+each face, measured along the two axes the face's normal is least aligned with.
 
 Hollow is the share of the profile taken out of the middle, measured from the
-centre line outwards, so it runs the way the grid's slider does: 0 is a solid
+centre line outwards, so it runs the way the viewer's slider does: 0 is a solid
 prim, 0.05 is a pinhole bored through a nearly solid one, and 0.95 is a shell
 whose wall is 2.5% of the prim's width at each side. The inside wall is the same
 contour scaled about its own centre, joined to the outside by the rim at each
@@ -143,7 +149,9 @@ camera in the open world opens on the view it took over instead of on a default
 ## llsd.js, store.js — where the objects live
 
 `llsd.js` reads and writes the region's own backup format, one LLSD document per
-linkset. `store.js` decides which file a prim belongs to: the host answers a
+linkset — shape, colour and transparency, the material and its PBR overrides, the
+**Physical** flag and the scripts inside it, so every field the panel can set
+survives the file. `store.js` decides which file a prim belongs to: the host answers a
 `GET` with every region's documents and names them in `X-Region-Cells`, and takes
 a `PUT ?cell=gx-gy` for one region at a time. Installed on a phone with no host,
 the device copy is the record, and which of the two answered is reported rather

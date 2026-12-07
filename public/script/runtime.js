@@ -9,7 +9,7 @@
 // Nothing in here pretends to know what a script does once it is running.
 // ---------------------------------------------------------------------------
 
-export function createRuntime({ task, assets, onOp }) {
+export function createRuntime({ task, assets, onOp, onRun }) {
   function getRunningState(objectId, itemId) {
     const entry = task.item(objectId, itemId);
     if (!entry) return 'unavailable';
@@ -20,6 +20,9 @@ export function createRuntime({ task, assets, onOp }) {
     const entry = task.markRunning(objectId, itemId, running);
     if (!entry) throw new Error('no such script');
     onOp?.({ type: 'script.running', objectId, itemId, running: entry.running });
+    // The flag is the record's; running the source is the interpreter's. The
+    // runtime says what was asked, and whoever is listening does it.
+    onRun?.({ objectId, itemId, running: entry.running });
     return entry.running ? 'running' : 'stopped';
   }
 

@@ -20,7 +20,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
-import com.luckynate.slregionviewer.net.SimBridge
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -31,14 +30,12 @@ import java.net.URL
  *
  * The web app in `public/` is copied into `assets/` at build time and served from
  * the appassets origin, so the viewer opens offline and never depends on a host
- * that might move. Network use is the update check against this repository's
- * latest release, and — when the viewer is asked to join one — the simulator's
- * login and circuit, which live in `net/SimBridge.kt`.
+ * that might move. The world is the app's own: the only network use is the
+ * update check against this repository's latest release.
  */
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
-    private lateinit var sim: SimBridge
 
     private val updateHandler = Handler(Looper.getMainLooper())
     private var checkingUpdates = false
@@ -66,23 +63,13 @@ class MainActivity : Activity() {
         // buttons: inside the app the viewer owns the whole screen.
         web.settings.userAgentString =
             "${web.settings.userAgentString} SLRegionViewer/${BuildConfig.VERSION_CODE}"
-        // The viewer's own files never leave the view; anything else is somebody
-        // else's page. There is exactly one such link — a grid's sign-up, on the
-        // login sheet, because a viewer cannot make an account — and it is opened
-        // by the phone's browser, where a half-filled form survives the viewer
-        // being backgrounded.
+        // The viewer's own files never leave the view: every request is answered
+        // from the app's assets, and no second window is ever opened.
         web.settings.setSupportMultipleWindows(false)
         web.settings.javaScriptCanOpenWindowsAutomatically = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?) =
                 request?.url?.let { assetLoader.shouldInterceptRequest(it) }
-
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                val url = request?.url ?: return false
-                if (url.host == "appassets.androidplatform.net") return false
-                openExternally(url)
-                return true
-            }
         }
 
         // The page and the keyboard.
@@ -117,12 +104,6 @@ class MainActivity : Activity() {
             },
             "SLViewer",
         )
-
-        // The simulator's socket and its login, which a web view cannot do for
-        // itself. Everything about what the bytes mean lives in the page, in
-        // `public/net/`, so this is only transport: open, poll, send, close.
-        sim = SimBridge()
-        web.addJavascriptInterface(sim, "SLSim")
 
         setContentView(web)
         // The WebView is the only thing on screen and the only thing that can take
@@ -175,16 +156,6 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
-    }
-
-    /** A page that is not this app's: hand it to whatever opens links on the phone. */
-    private fun openExternally(uri: Uri) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: Exception) {
-            // No browser to hand it to. The sheet is still there, and the address
-            // it needs is still the one on screen.
-        }
     }
 
     // -------------------------------------------------------------------------
@@ -276,9 +247,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        // The socket goes with the view: a circuit nobody is listening to is a
-        // body standing still in a region forever.
-        sim.close()
         web.destroy()
         super.onDestroy()
     }

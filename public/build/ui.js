@@ -63,6 +63,9 @@ function row(id) {
 }
 
 export function createBuildUI(cb) {
+  // The material library the viewer loaded, if any: the Material tab lists what
+  // it holds and nothing else. A build with no library keeps the colour fields.
+  const materials = cb.materials || null;
   const root = document.getElementById('build');
   root.innerHTML = '';
 
@@ -222,7 +225,7 @@ export function createBuildUI(cb) {
   window.visualViewport?.addEventListener('resize', reband);
 
   // A sheet that grows or shrinks — a tab with more fields in it, a rotation
-  // reflowing its grid, a selection arriving through a door that never called
+  // reflowing its layout, a selection arriving through a door that never called
   // sync — has to carry the world's edge with it, or the tools end up over the
   // picture again. The observer watches the sheets themselves, so no caller can
   // forget.
@@ -386,6 +389,18 @@ export function createBuildUI(cb) {
         propsBody.append(line, wrap);
       }
     } else if (currentTab === 'material') {
+      const list = materials?.list?.() || [];
+      if (list.length) {
+        const select = document.createElement('select');
+        select.append(new Option('colour only', ''));
+        for (const item of list) select.append(new Option(item.label, item.name));
+        select.value = o.material || '';
+        select.addEventListener('change', () =>
+          cb.onField({ tab: 'material', key: 'material', value: select.value || null })
+        );
+        field('Material', select);
+      }
+
       const color = document.createElement('input');
       color.type = 'color';
       color.value = o.color;
@@ -400,6 +415,44 @@ export function createBuildUI(cb) {
       alpha.value = String(o.alpha);
       alpha.addEventListener('input', () => cb.onField({ tab: 'material', key: 'alpha', value: Number(alpha.value) }));
       field('Transparent', alpha);
+
+      // The PBR numbers, over the material's own: a roughness or metalness of
+      // its own is what makes one prim stand out from the wall it came from.
+      const roughness = document.createElement('input');
+      roughness.type = 'range';
+      roughness.min = '0';
+      roughness.max = '1';
+      roughness.step = '0.01';
+      roughness.value = String(Number.isFinite(o.roughness) ? o.roughness : 0.7);
+      roughness.addEventListener('input', () =>
+        cb.onField({ tab: 'material', key: 'roughness', value: Number(roughness.value), live: true })
+      );
+      field('Roughness', roughness);
+
+      const metalness = document.createElement('input');
+      metalness.type = 'range';
+      metalness.min = '0';
+      metalness.max = '1';
+      metalness.step = '0.01';
+      metalness.value = String(Number.isFinite(o.metalness) ? o.metalness : 0.1);
+      metalness.addEventListener('input', () =>
+        cb.onField({ tab: 'material', key: 'metalness', value: Number(metalness.value), live: true })
+      );
+      field('Metalness', metalness);
+
+      // An image from the phone, as a material of its own: PNG, JPEG or TIFF,
+      // read here and kept on the device ([materials](materials.md)).
+      if (cb.onTexture) {
+        const image = document.createElement('input');
+        image.type = 'file';
+        image.accept = 'image/png,image/jpeg,image/webp,image/tiff,image/*';
+        image.addEventListener('change', () => {
+          const file = image.files && image.files[0];
+          if (file) cb.onTexture(file);
+          image.value = '';
+        });
+        field('Image', image);
+      }
     } else {
       field('Position', ...triple(o.pos, (axis, v) => cb.onField({ tab: 'transform', key: 'pos', axis, value: v }), '0.01'));
       field('Rotation', ...triple(o.rot, (axis, v) => cb.onField({ tab: 'transform', key: 'rot', axis, value: v }), '1'));

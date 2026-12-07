@@ -4,22 +4,24 @@
 // y north, and the region origin at a CORNER (not the centre). A region is
 // 256 x 256 m, terrain is a 1 m heightfield of 16-bit samples.
 //
-// The noise is sampled in GLOBAL grid space and the whole ring is normalised
-// against one set of bounds, so neighbouring regions meet on the shared edge
-// with no seam and the same water level. The eight around the parent are
-// stand-ins: real terrain, so the world does not end at the region border and a
-// crossing has somewhere to go, but nothing else in them.
+// The noise is sampled in GLOBAL grid space. There is no normalisation pass: the
+// whole world is one height function (public/world/heightfield.js) answering in
+// absolute metres, and a cell is a window on it, so neighbouring regions meet on
+// the shared edge because both sides ask for the same coordinates. The eight
+// around the parent are stand-ins: real terrain, so the world does not end at the
+// region border and a crossing has somewhere to go, but nothing else in them.
 
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CEIL, FLOOR, SEA_LEVEL, heightAt, spawnHeight } from '../public/world/heightfield.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const GRID = { x: 0, y: 0 };
 export const REGION_SIZE = 256;
-export const WATER_HEIGHT = 20;
-export const SPAWN_HEIGHT = 22.6;
+export const WATER_HEIGHT = SEA_LEVEL;
+export const SPAWN_HEIGHT = spawnHeight();
 
 export const REGIONS_ROOT = path.join(ROOT, 'regions');
 
@@ -42,58 +44,8 @@ export const RING = [
   [1, 1],
 ];
 
-const RING_MIN = -1;
-const RING_MAX = 1;
 const SAMPLES = REGION_SIZE + 1; // 257 x 257 samples, 1 m apart
 const SPACING = 1;
-// The whole ring sampled as one field, so the edges are the same numbers.
-const BIG = (RING_MAX - RING_MIN + 1) * REGION_SIZE + 1;
-const NOISE_SEED = 0x9e3779b1;
-
-// Height band the region is normalised into. Water sits at 20, so roughly the
-// lowest quarter of the ring ends up submerged.
-const BAND_MIN = 12;
-const BAND_MAX = 40;
-
-function hash2(ix, iy, seed) {
-  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967295;
-}
-
-const smooth = (t) => t * t * (3 - 2 * t);
-
-function valueNoise(x, y, seed) {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = smooth(x - ix);
-  const fy = smooth(y - iy);
-  const a = hash2(ix, iy, seed);
-  const b = hash2(ix + 1, iy, seed);
-  const c = hash2(ix, iy + 1, seed);
-  const d = hash2(ix + 1, iy + 1, seed);
-  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
-}
-
-function fbm(x, y, octaves = 4) {
-  let sum = 0;
-  let amp = 0.5;
-  let freq = 1;
-  for (let o = 0; o < octaves; o++) {
-    sum += amp * valueNoise(x * freq, y * freq, NOISE_SEED + o * 131);
-    freq *= 2;
-    amp *= 0.5;
-  }
-  return sum;
-}
-
-// Raw (unnormalised) terrain shape at a global grid position, in metres.
-function rawHeight(gx, gy) {
-  const hills = fbm(gx / 110, gy / 110);
-  const detail = fbm(gx / 34 + 100, gy / 34 - 40);
-  return hills * 0.78 + detail * 0.22;
-}
 
 async function writeIfMissing(file, data) {
   try {
@@ -107,7 +59,7 @@ function regionDir(gx, gy) {
   return path.join(REGIONS_ROOT, `${gx}-${gy}`);
 }
 
-function regionMeta(gx, gy, min, max) {
+function regionMeta(gx, gy) {
   const parent = gx === GRID.x && gy === GRID.y;
   return {
     format: 1,
@@ -129,8 +81,8 @@ function regionMeta(gx, gy, min, max) {
       height: SAMPLES,
       sampleSpacing: SPACING,
       encoding: 'uint16le',
-      minHeight: min,
-      maxHeight: max,
+      minHeight: FLOOR,
+      maxHeight: CEIL,
     },
   };
 }
@@ -143,70 +95,24 @@ export async function ensureRing({ force = false } = {}) {
     .catch(() => false);
   if (exists && !force) return REGIONS_ROOT;
 
-  // 1. Sample the whole ring once, in global grid space.
-  const field = new Float64Array(BIG * BIG);
-  let rawMin = Infinity;
-  let rawMax = -Infinity;
-  for (let j = 0; j < BIG; j++) {
-    for (let i = 0; i < BIG; i++) {
-      const gx = RING_MIN * REGION_SIZE + i * SPACING;
-      const gy = RING_MIN * REGION_SIZE + j * SPACING;
-      const v = rawHeight(gx, gy);
-      field[j * BIG + i] = v;
-      if (v < rawMin) rawMin = v;
-      if (v > rawMax) rawMax = v;
-    }
-  }
-
-  // 2. Normalise into the height band. The parent keeps a flat spawn shelf in
-  //    its middle; the stand-ins are left as they come out of the noise.
-  const span = Math.max(1e-6, rawMax - rawMin);
-  const parentFrom = (GRID.x - RING_MIN) * REGION_SIZE;
-  const parentTo = parentFrom + REGION_SIZE;
-  const parentCentre = parentFrom + REGION_SIZE / 2;
-  const heightsM = new Float64Array(field.length);
-  let min = Infinity;
-  let max = -Infinity;
-  for (let j = 0; j < BIG; j++) {
-    for (let i = 0; i < BIG; i++) {
-      const k = j * BIG + i;
-      let h = BAND_MIN + ((field[k] - rawMin) / span) * (BAND_MAX - BAND_MIN);
-      const insideParent = i >= parentFrom && i <= parentTo && j >= parentFrom && j <= parentTo;
-      if (insideParent) {
-        const d = Math.hypot(i - parentCentre, j - parentCentre);
-        const shelf = 1 - smooth(Math.min(1, d / 26));
-        h = h * (1 - shelf) + SPAWN_HEIGHT * shelf;
-      }
-      heightsM[k] = h;
-      if (h < min) min = h;
-      if (h > max) max = h;
-    }
-  }
-
-  // 3. One set of encode bounds for the ring, so the shared edges agree.
-  min = Math.floor(min * 10) / 10;
-  max = Math.ceil(max * 10) / 10;
-  const outSpan = Math.max(0.1, max - min);
-
   for (const [gx, gy] of RING) {
     const dir = regionDir(gx, gy);
     await fsp.mkdir(dir, { recursive: true });
 
-    // The region's own corner of the ring, corner to corner inclusive, so the
-    // last column of one is the first column of the next.
-    const fromX = (gx - RING_MIN) * REGION_SIZE;
-    const fromY = (gy - RING_MIN) * REGION_SIZE;
+    // A region is a window on the world's one height function: corner to corner
+    // inclusive, sampled at absolute metres, so the last column of one cell is
+    // the first column of the next because both ask heightAt for the same point.
     const raw = new Uint16Array(SAMPLES * SAMPLES);
     for (let j = 0; j < SAMPLES; j++) {
       for (let i = 0; i < SAMPLES; i++) {
-        const h = heightsM[(fromY + j) * BIG + (fromX + i)];
-        const v = Math.round(((h - min) / outSpan) * 65535);
+        const h = heightAt(gx * REGION_SIZE + i * SPACING, gy * REGION_SIZE + j * SPACING);
+        const v = Math.round(((h - FLOOR) / (CEIL - FLOOR)) * 65535);
         raw[j * SAMPLES + i] = Math.max(0, Math.min(65535, v));
       }
     }
     await fsp.writeFile(path.join(dir, 'terrain.raw'), Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength));
 
-    const meta = regionMeta(gx, gy, min, max);
+    const meta = regionMeta(gx, gy);
     await fsp.writeFile(path.join(dir, 'region.json'), JSON.stringify(meta, null, 2) + '\n');
 
     // Every region keeps its own contents: a prim belongs to the region it

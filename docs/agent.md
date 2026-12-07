@@ -5,13 +5,13 @@
 ## sim.js — the simulation
 
 Agent state and the rules of movement: walk, run and crouch speeds, flying,
-gravity, jumps, the ring's edge, and the tile change that follows you across a
+gravity, jumps, the world's edge, and the tile change that follows you across a
 border. No DOM and no camera, so movement can be reasoned about — and fixed —
 without either of them present.
 
 The rates are the simulator's published ones — 3.2 m/s walking, 5.13 running,
 2.0 crouch walking, 16.0 flying and 22.87 descending — quoted rather than tuned,
-so a stride matches the ground the grid actually covers. The jump impulse is the
+so a stride matches the ground the region actually covers. The jump impulse is the
 one number in it not yet checked against a real jump height.
 
 It reports `tile` (`{ gx, gy }`, the region you are in), `tileChanged` for one
@@ -253,7 +253,7 @@ note of where it is handed afterwards.
 A landmark is a spot you go back to: made from the map and kept on the device
 afterwards, the same way your home and the place you were last are, so it
 survives a reload. It is named for the region and the spot — the region is
-handed in by `main.js`, because the ring is not this module's to read — so two
+handed in by `main.js`, because the ground is not this module's to read — so two
 landmarks in one region are still told apart, and a second one at the same spot
 is the same landmark rather than a duplicate.
 

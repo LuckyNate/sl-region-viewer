@@ -2,13 +2,14 @@
   "name": "sl-region-viewer",
   "private": true,
   "type": "module",
-  "description": "Offline single-region Second Life viewer prototype: local server, region files on disk, walkable scene.",
+  "description": "Offline world viewer: generated terrain, solid prims, scripting, PNG/JPEG/TIFF textures and PBR materials.",
   "scripts": {
     "vendor": "node tools/vendor-three.mjs",
     "icons": "python3 tools/make-icons.py",
     "prestart": "node tools/vendor-three.mjs",
     "start": "node server.mjs",
     "gen": "node tools/gen-region.mjs",
-    "regen": "node tools/gen-region.mjs --force"
+    "regen": "node tools/gen-region.mjs --force",
+    "textures": "node tools/gen-textures.mjs"
   }
 }

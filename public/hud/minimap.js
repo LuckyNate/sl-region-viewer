@@ -11,7 +11,7 @@ import { createChip } from '../controls/dock.js';
 //
 // The chip is furniture, not a fixed corner, and that part is not this file's:
 // dragging it, docking it against an edge and remembering where it went are the
-// chip rule in controls/dock.js, which the grid's chip obeys too. What this file
+// chip rule in controls/dock.js. What this file
 // adds is what the chip is for: a tap folds the metadata to the heightfield and
 // back, and a hold — the viewer's right click — opens the place settings.
 // ---------------------------------------------------------------------------
@@ -22,14 +22,14 @@ export function createMinimap({ canvas, panel, label, ring, agent, onLongPress, 
   const ctx = canvas.getContext('2d');
   const size = ring.size;
 
-  let tile = ring.parent;
+  let cell = { gx: ring.parent.cell.gx, gy: ring.parent.cell.gy };
   let base = null;
   let open = false;
   let drawnAt = 0;
 
   function writeLabel() {
     if (!label) return;
-    label.textContent = `${tile.name} · ${size} m`;
+    label.textContent = `${ring.tileAt(cell.gx, cell.gy).name} · ${size} m`;
   }
   writeLabel();
 
@@ -44,24 +44,24 @@ export function createMinimap({ canvas, panel, label, ring, agent, onLongPress, 
   // --- drawing -------------------------------------------------------------
 
   function paintBase() {
-    const N = canvas.width;
-    const heights = tile.heights;
-    const T = tile.T;
-    const rawToMetres = tile.rawToMetres;
+    // Sampled from the seed, not from a file: every cell has a map, including
+    // one nobody has walked into yet. 96 samples a side is plenty at this size
+    // and keeps the repaint under a frame.
+    const N = 96;
     const off = document.createElement('canvas');
     off.width = N;
     off.height = N;
     const bctx = off.getContext('2d');
     const img = bctx.createImageData(N, N);
-    const water = tile.meta.waterHeight;
-    const land = Math.max(1, T.maxHeight - water);
+    const water = ring.waterHeight;
+    const land = 60;
 
     for (let py = 0; py < N; py++) {
       for (let px = 0; px < N; px++) {
-        const sx = Math.min(T.width - 1, Math.round((px / (N - 1)) * (T.width - 1)));
+        const x = cell.gx * size + (px / (N - 1)) * size;
         // Canvas y runs down, north runs up.
-        const sy = Math.min(T.height - 1, Math.round(((N - 1 - py) / (N - 1)) * (T.height - 1)));
-        const h = rawToMetres(heights[sy * T.width + sx]);
+        const y = cell.gy * size + ((N - 1 - py) / (N - 1)) * size;
+        const h = ring.heightAt(x, y);
         const i = (py * N + px) * 4;
 
         let r;
@@ -96,11 +96,11 @@ export function createMinimap({ canvas, panel, label, ring, agent, onLongPress, 
   function draw() {
     if (!base) paintBase();
     const N = canvas.width;
-    ctx.drawImage(base, 0, 0);
-    // Region coordinates are the ring's, so the map takes the dot's offset
-    // inside the region being drawn rather than its position in the ring.
-    const ox = agent.pos.x - tile.cell.gx * size;
-    const oy = agent.pos.y - tile.cell.gy * size;
+    ctx.drawImage(base, 0, 0, N, N);
+    // The map shows the cell you are in, so the dot is placed by its offset
+    // inside that cell rather than by where it is in the world.
+    const ox = agent.pos.x - cell.gx * size;
+    const oy = agent.pos.y - cell.gy * size;
     const x = (ox / size) * N;
     const y = (1 - oy / size) * N;
     ctx.fillStyle = '#eaf2f5';
@@ -116,13 +116,12 @@ export function createMinimap({ canvas, panel, label, ring, agent, onLongPress, 
     ctx.stroke();
   }
 
-  // The region you are in changed: draw the new one. Stand-ins have terrain of
-  // their own, so there is always a map to show.
-  function setCell(cell) {
-    const next = ring.tileAt(cell.gx, cell.gy);
+  // The cell you are in changed: draw the new one. Every cell has terrain — it
+  // is the same seed — so there is always a map to show, near or far.
+  function setCell(next) {
     if (!next) return;
-    if (next.cell.gx === tile.cell.gx && next.cell.gy === tile.cell.gy) return;
-    tile = next;
+    if (next.gx === cell.gx && next.gy === cell.gy) return;
+    cell = { gx: next.gx, gy: next.gy };
     base = null;
     writeLabel();
     if (open) draw();
@@ -159,7 +158,7 @@ export function createMinimap({ canvas, panel, label, ring, agent, onLongPress, 
       return open;
     },
     get cell() {
-      return tile.cell;
+      return { ...cell };
     },
   };
 }

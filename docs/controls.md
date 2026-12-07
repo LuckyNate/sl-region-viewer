@@ -135,16 +135,15 @@ while it is open and the world is cut above the code. Opened from a prim, the
 builder's own docking measures it, so build mode cuts its world above it too.
 
 The other furniture is the chip, and this file owns that too. The map's chip
-([hud](hud.md)) and the grid's ([net](net.md)) are dragged anywhere over the
-world and, let go within a thumb's width of an edge or a corner, dock there;
-anywhere else they stay where they were put. The world's box is the box they
-dock to, never the window's, so the tool bar, the band above them and the pads
-are never underneath one, and a band opening that shortens the world carries a
-docked chip with the edge it sits on. The place is kept as edges rather than as
-a place, so a rotation keeps a docked chip on its edge, and it is remembered on
-the device under the chip's own key. A tap is the chip's own — the map folds, the
-grid opens its form — a drag moves it, and a hold that travels nowhere is the
-viewer's right click, which is how the map reaches its place settings.
+([hud](hud.md)) is dragged anywhere over the world and, let go within a thumb's
+width of an edge or a corner, docks there; anywhere else it stays where it was
+put. The world's box is the box it docks to, never the window's, so the tool bar,
+the band above it and the pads are never underneath it, and a band opening that
+shortens the world carries a docked chip with the edge it sits on. The place is
+kept as edges rather than as a place, so a rotation keeps a docked chip on its
+edge, and it is remembered on the device under the chip's own key. A tap is the
+chip's own — the map folds — a drag moves it, and a hold that travels nowhere is
+the viewer's right click, which is how the map reaches its place settings.
 
 ## modes.js — the switches
 

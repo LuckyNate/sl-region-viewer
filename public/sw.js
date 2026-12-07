@@ -8,7 +8,7 @@
 // The journal API is never cached: agent state has to be the host's, or the
 // "always saved" promise means nothing.
 
-const CACHE = 'region-shell-v35';
+const CACHE = 'region-shell-v39';
 
 // Only the viewer's own files may enter the cache. Anything else — an error page
 // from a tunnel, a proxy notice, an API reply — must never be served back later
@@ -21,8 +21,10 @@ const SHELL = new Set([
   '/styles/build.css',
   '/styles/script.css',
   '/styles/inventory.css',
-  '/styles/grid.css',
-  '/styles/login.css',
+  '/materials/materials.json',
+  '/materials/materials.js',
+  '/materials/tiff.js',
+  '/materials/assets.js',
   '/script/index.js',
   '/script/documents.js',
   '/script/assets.js',
@@ -34,6 +36,9 @@ const SHELL = new Set([
   '/script/agentinventory.js',
   '/script/runtime.js',
   '/script/diagnostics.js',
+  '/script/objects.js',
+  '/script/interpreter.js',
+  '/script/host.js',
   '/manifest.webmanifest',
   '/main.js',
   '/device/contacts.js',
@@ -45,6 +50,11 @@ const SHELL = new Set([
   '/world/coords.js',
   '/world/world.js',
   '/world/props.js',
+  '/world/heightfield.js',
+  '/world/chunks.js',
+  '/world/rng.js',
+  '/world/biomes.js',
+  '/world/scatter.js',
   '/world/stage.js',
   '/world/quality.js',
   '/agent/avatar.js',
@@ -72,8 +82,6 @@ const SHELL = new Set([
   '/inventory/store.js',
   '/inventory/pane.js',
   '/hud/chat.js',
-  '/net/grid.js',
-  '/net/login.js',
 ]);
 
 function cacheable(pathname) {
@@ -83,6 +91,7 @@ function cacheable(pathname) {
     pathname.startsWith('/vendor/') ||
     pathname.startsWith('/icons/') ||
     pathname.startsWith('/models/') ||
+    pathname.startsWith('/materials/') ||
     pathname.startsWith('/regions/')
   );
 }

@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "textures": "textures",
+  "materials": {
+    "concrete": {
+      "label": "Concrete",
+      "baseColor": "#d9d5ca",
+      "baseColorTexture": "concrete.png",
+      "normalTexture": "concrete-normal.png",
+      "normalScale": 0.9,
+      "roughness": 0.92,
+      "metalness": 0.0,
+      "tiling": [2, 2]
+    },
+    "steel": {
+      "label": "Brushed steel",
+      "baseColor": "#ffffff",
+      "baseColorTexture": "steel.png",
+      "roughnessTexture": "steel-rough.png",
+      "roughness": 0.55,
+      "metalness": 0.9,
+      "tiling": [1, 1]
+    },
+    "rust": {
+      "label": "Rusted plate",
+      "baseColor": "#ffffff",
+      "baseColorTexture": "rust.png",
+      "normalTexture": "rust-normal.png",
+      "normalScale": 1.1,
+      "roughness": 0.86,
+      "metalness": 0.15,
+      "tiling": [1, 1]
+    },
+    "neon": {
+      "label": "Neon panel",
+      "baseColor": "#cfe9ef",
+      "baseColorTexture": "neon.png",
+      "emissive": "#59e8ff",
+      "emissiveTexture": "neon-emissive.png",
+      "emissiveIntensity": 1.6,
+      "roughness": 0.35,
+      "metalness": 0.25,
+      "tiling": [1, 1]
+    }
+  }
+}

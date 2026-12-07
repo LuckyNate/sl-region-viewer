@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.js';
 // A prim is not a box or a sphere: it is a profile (a 2D contour) swept along a
 // path (a line or a circle), with a set of parameters that bend both. That is
 // what makes a hollow twisted cylinder possible at all, and it is why the
-// parameters below are the ones the grid actually sends in its shape block
+// parameters below are the ones a region sends in its shape block
 // rather than invented ones.
 //
 //   box       square profile, line path
@@ -23,7 +23,7 @@ import * as THREE from '../vendor/three.module.js';
 // lies flat, for a circular path its x runs outward from the axis and its y runs
 // up, which is what turns a profile into a ring suspended round the origin.
 //
-// Faces are numbered the way the grid numbers them, because face numbers are how
+// Faces are numbered the way a region numbers them, because face numbers are how
 // textures and scripted llSetLinkPrimitiveParams calls name a surface: sides
 // first in contour order, then the two caps, then the inside of a hollow. A box
 // therefore has six, a cylinder three plus its hollow. The texture work that
@@ -50,7 +50,7 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const num = (v, fallback) => (Number.isFinite(v) ? v : fallback);
 
 // The parameters every prim carries, with the values a fresh one starts on.
-// The names are the grid's: the shape block of an ObjectUpdate fills these
+// The names are the region's: the shape block of an ObjectUpdate fills these
 // fields, so the protocol work has nothing to rename on the way in.
 export function defaultShape(type) {
   const ring = SHAPE_OF[type]?.path === 'circle' && type !== 'sphere';
@@ -605,6 +605,43 @@ export function volumeGeometry(type, shape) {
   normals.needsUpdate = true;
 
   geometry.computeBoundingBox();
+
+  // Texture coordinates, one tile across each face. Prims are generated rather
+  // than authored, so their geometry carries no UVs; each vertex is measured
+  // along the two axes its normal is least aligned with, which gives a box four
+  // whole faces and wraps a cylinder round its own width. The material's
+  // `tiling` is what repeats a map inside that face.
+  const box = geometry.boundingBox;
+  const span = {
+    x: Math.max(1e-6, box.max.x - box.min.x),
+    y: Math.max(1e-6, box.max.y - box.min.y),
+    z: Math.max(1e-6, box.max.z - box.min.z),
+  };
+  const uvs = new Float32Array(normals.count * 2);
+  for (let i = 0; i < normals.count; i++) {
+    const ax = Math.abs(normals.getX(i));
+    const ay = Math.abs(normals.getY(i));
+    const az = Math.abs(normals.getZ(i));
+    const px = position[i * 3];
+    const py = position[i * 3 + 1];
+    const pz = position[i * 3 + 2];
+    let u;
+    let v;
+    if (az >= ax && az >= ay) {
+      u = (px - box.min.x) / span.x;
+      v = (py - box.min.y) / span.y;
+    } else if (ax >= ay) {
+      u = (py - box.min.y) / span.y;
+      v = (pz - box.min.z) / span.z;
+    } else {
+      u = (px - box.min.x) / span.x;
+      v = (pz - box.min.z) / span.z;
+    }
+    uvs[i * 2] = u;
+    uvs[i * 2 + 1] = v;
+  }
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+
   geometry.computeBoundingSphere();
   return geometry;
 }

@@ -83,10 +83,10 @@ export function primLabel(type) {
   return PRIMS.find((p) => p.id === type)?.label || type;
 }
 
-// One object's mesh. Each gets its own material, because colour and transparency
-// are properties of the object, not of its shape.
-export function createPrimMesh({ type, color = '#c9d6da', shape }) {
-  const material = new THREE.MeshStandardMaterial({
+// The surface a prim gets when no material from the library is on it: colour
+// only, slightly rough, a little metallic so it catches the sun.
+export function createPrimMaterial({ color = '#c9d6da' } = {}) {
+  return new THREE.MeshStandardMaterial({
     color,
     roughness: 0.62,
     metalness: 0.06,
@@ -94,6 +94,12 @@ export function createPrimMesh({ type, color = '#c9d6da', shape }) {
     opacity: 1,
     side: THREE.DoubleSide,
   });
+}
+
+// One object's mesh. Each gets its own material, because colour and transparency
+// are properties of the object, not of its shape.
+export function createPrimMesh({ type, color = '#c9d6da', shape }) {
+  const material = createPrimMaterial({ color });
   const mesh = new THREE.Mesh(primGeometry(type, shape), material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;

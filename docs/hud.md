@@ -5,25 +5,24 @@
 ## hud.js — the readouts
 
 The map chip's text (position, bearing, frame rate, save state), the toast, and
-the note that appears when you walk into the edge of the ring. Nothing is
+the note that appears when you walk into the edge of the world. Nothing is
 duplicated in a corner label: everything the viewer says about where you are is
 printed here.
 
 ## minimap.js — the map
 
-One region's heightfield painted once, with your dot and compass bearing on top.
+One cell's ground painted once from the seed, with your dot and compass bearing on top.
 It folds between a metadata chip and the map; crossing a border repaints it with
 the region you walked into.
 
 The map is furniture: drag it anywhere over the world and, let go within a
 thumb's width of an edge or a corner, it docks there; anywhere else it stays
-where you put it. That is the chip rule, and it is not the map's own —
-`controls/dock.js` owns it, and the grid's chip ([net](net.md)) obeys exactly the
-same one. Both dock to the world's box rather than the window's, so the tool bar,
-the band above them and the pads are never under them — a chip dropped low sits
-above the pads rather than over a thumb. A chat bar opening, which shortens the
-world, carries a docked chip with the edge it sits on, and the place is
-remembered on the device, so each chip is where it was left next time. A tap is
+where you put it. That is the chip rule and it lives in `controls/dock.js`; the
+chip docks to the world's box rather than the window's, so the tool bar, the band
+above it and the pads are never under it — a chip dropped low sits above the pads
+rather than over a thumb. A chat bar opening, which shortens the world, carries a
+docked chip with the edge it sits on, and the place is remembered on the device,
+so the chip is where it was left next time. A tap is
 the chip's own: the map folds to its tag and opens again, and a drag is told from
 a thumb that wobbles by how far it travelled.
 
@@ -97,7 +96,7 @@ hold and does nothing else with it, so the map's tap and drag are unchanged.
 
 ## The boundary
 
-These modules read the agent and the ring and draw; they never move anything in
+These modules read the agent and the world and draw; they never move anything in
 the world. The place rows record where you are, decide where the next launch
 begins, the landmark and offer rows ask for a jump, and the moving is
 `sim.teleport`'s. What they do own is the folded state of the map; where the chip

@@ -1,7 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { clampDimensions, clampSize } from './limits.js';
 import { toSl } from '../world/coords.js';
-import { createPrimMesh, defaultSize, primGeometry, primLabel } from './prims.js';
+import { createPrimMaterial, createPrimMesh, defaultSize, primGeometry, primLabel } from './prims.js';
 import { defaultShape } from './volume.js';
 
 // ---------------------------------------------------------------------------
@@ -14,7 +14,7 @@ import { defaultShape } from './volume.js';
 //
 // Object space is Second Life's: metres, Z up, x east, y north — and so is the
 // space the meshes are drawn in, because they hang off the world frame. A record
-// is therefore the same numbers the grid uses, straight across.
+// is therefore the same numbers the region uses, straight across.
 // ---------------------------------------------------------------------------
 
 // Only for reading scenes saved before the world frame existed, when meshes were
@@ -54,7 +54,14 @@ export function rotFromQuat(quat) {
   };
 }
 
-export function createModel({ frame, heightAt, waterHeight, size = 256, storageKey = 'slviewer.build.objects.v1' }) {
+export function createModel({
+  frame,
+  heightAt,
+  waterHeight,
+  size = 256,
+  storageKey = 'slviewer.build.objects.v1',
+  materials = null,
+}) {
   const group = new THREE.Group();
   group.name = 'prims';
   // Inside the world frame, so a prim's position is its region position and its
@@ -99,6 +106,19 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
   const objects = [];
   let nextName = 1;
 
+  // A prim's surface: the library's material when the record names one, and the
+  // plain colour-only surface otherwise. The maps and the PBR numbers come from
+  // the spec; the object's own colour is the tint over them and its alpha the
+  // transparency, so a prim still behaves like a prim.
+  function applySurface(o, name) {
+    const built = name && materials?.has?.(name) ? materials.build(name, { color: o.color, alpha: o.alpha }) : null;
+    const next = built || createPrimMaterial({ color: o.color });
+    const old = o.mesh.material;
+    o.mesh.material = next;
+    if (old && old !== next) old.dispose();
+    o.mesh.userData.materialName = built ? name : null;
+  }
+
   function sync(o) {
     o.mesh.position.set(o.pos.x, o.pos.y, o.pos.z);
     o.mesh.quaternion.copy(o.quat);
@@ -106,9 +126,12 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
     // The record is clamped when it is written, so this only repeats the rule in
     // case something older or odder than this file wrote a size first.
     o.mesh.scale.set(clampSize(o.size.x), clampSize(o.size.y), clampSize(o.size.z));
+    if ((o.material || null) !== o.mesh.userData.materialName) applySurface(o, o.material);
     o.mesh.material.color.set(o.color);
     o.mesh.material.opacity = o.alpha;
-    o.mesh.material.transparent = o.alpha < 1;
+    o.mesh.material.transparent = o.alpha < 1 || o.mesh.material.userData.alphaBlend === true;
+    if (Number.isFinite(o.roughness)) o.mesh.material.roughness = o.roughness;
+    if (Number.isFinite(o.metalness)) o.mesh.material.metalness = o.metalness;
     o.mesh.userData.record = o;
     o.rot = rotFromQuat(o.quat);
     // Moving a prim can move it into another region, which changes which group
@@ -143,10 +166,16 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
       quat,
       rot: { x: 0, y: 0, z: 0 },
       // The shape block: hollow, cuts, twist, taper and the rest. It rides on the
-      // record the way the grid sends it, so editing a shape is editing a number.
+      // record the way a region sends it, so editing a shape is editing a number.
       shape: { ...defaultShape(type), ...(init.shape || {}) },
       color: init.color || '#c9d6da',
       alpha: Number.isFinite(init.alpha) ? init.alpha : 1,
+      // A named material from the library, or null for colour only.
+      material: init.material || null,
+      // PBR overrides on top of the material: null means the material's own
+      // number, which is what a new prim has and what the panel shows.
+      roughness: Number.isFinite(init.roughness) ? init.roughness : null,
+      metalness: Number.isFinite(init.metalness) ? init.metalness : null,
       // Physics on means the prim falls: physics.js moves it, everything else
       // stands where it was put.
       physical: !!init.physical,
@@ -201,6 +230,13 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
     if (props.quat) o.quat = props.quat.clone();
     if (props.color) o.color = props.color;
     if (Number.isFinite(props.alpha)) o.alpha = THREE.MathUtils.clamp(props.alpha, 0.05, 1);
+    if (props.material !== undefined) o.material = props.material || null;
+    if (props.roughness !== undefined) {
+      o.roughness = Number.isFinite(props.roughness) ? THREE.MathUtils.clamp(props.roughness, 0, 1) : null;
+    }
+    if (props.metalness !== undefined) {
+      o.metalness = Number.isFinite(props.metalness) ? THREE.MathUtils.clamp(props.metalness, 0, 1) : null;
+    }
     if (props.physical !== undefined) o.physical = !!props.physical;
     sync(o);
   }
@@ -246,6 +282,9 @@ export function createModel({ frame, heightAt, waterHeight, size = 256, storageK
       shape: { ...o.shape },
       color: o.color,
       alpha: o.alpha,
+      material: o.material || null,
+      roughness: o.roughness ?? null,
+      metalness: o.metalness ?? null,
       physical: !!o.physical,
       // A prim's contents are part of the object, the way they are in Second
       // Life: the scripts inside a prim travel with its record.

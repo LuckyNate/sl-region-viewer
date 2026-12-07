@@ -24,13 +24,13 @@ import { createContentSheet } from './panels.js';
 
 const SAVE_FAILED = 'save failed — the source is still here';
 
-export function createScripting({ build, hud, saver }) {
+export function createScripting({ build, hud, saver, onRun }) {
   const documents = createDocuments();
   const assets = createAssets();
   const task = createTaskInventory({ model: build.model, assets });
   const agentInventory = createAgentInventory({ assets });
   const diagnostics = createDiagnostics();
-  const runtime = createRuntime({ task, assets, onOp: (op) => saver?.save(op) });
+  const runtime = createRuntime({ task, assets, onOp: (op) => saver?.save(op), onRun });
 
   const editor = createScriptEditor({
     documents,

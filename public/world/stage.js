@@ -99,6 +99,26 @@ export function createStage({ canvas, meta }) {
   sky.frustumCulled = false;
   scene.add(sky);
 
+  // A sky to reflect. Metalness with nothing to reflect reads as flat grey, so
+  // the same gradient the dome draws is handed over as an equirectangular map —
+  // three prefilters it into the environment the standard material samples, and
+  // a metal surface now reflects the sky above it and the ground below.
+  const envCanvas = document.createElement('canvas');
+  envCanvas.width = 64;
+  envCanvas.height = 32;
+  const envCtx = envCanvas.getContext('2d');
+  const envGrad = envCtx.createLinearGradient(0, 0, 0, 32);
+  envGrad.addColorStop(0, env.skyTop);
+  envGrad.addColorStop(0.55, env.skyHorizon);
+  envGrad.addColorStop(0.56, '#6b6354');
+  envGrad.addColorStop(1, '#2b2a26');
+  envCtx.fillStyle = envGrad;
+  envCtx.fillRect(0, 0, 64, 32);
+  const environment = new THREE.CanvasTexture(envCanvas);
+  environment.mapping = THREE.EquirectangularReflectionMapping;
+  environment.colorSpace = THREE.SRGBColorSpace;
+  scene.environment = environment;
+
   scene.add(new THREE.HemisphereLight(new THREE.Color(env.skyHorizon), new THREE.Color('#4a4433'), 1.0));
 
   // Keeps shadowed slopes readable instead of crushing to black.

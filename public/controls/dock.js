@@ -19,8 +19,8 @@ import { contacts } from '../device/contacts.js';
 // Build mode is not touched: the builder docks its own furniture in its own two
 // bands, and writing these variables while it is open would fight it.
 //
-// The other kind of furniture is the chip: the map and the grid are small
-// readouts parked in the world rather than in a band, and they obey one rule
+// The other kind of furniture is the chip: the map is a small readout parked in
+// the world rather than in a band, and it obeys one rule
 // (createChip below) so that a hand that has learned one has learned both.
 // ---------------------------------------------------------------------------
 

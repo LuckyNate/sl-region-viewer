@@ -12,26 +12,23 @@ Static host for `public/` and `regions/`, plus:
   document, with the regions it read named in an `X-Region-Cells` header.
 - `GET /api/objects?cell=gx-gy` — one region's document.
 - `PUT /api/objects?cell=gx-gy` — replace one region's document.
-- `POST /api/login` — post the viewer's login document to a grid's login URI and
-  answer with what came back: `ok`, the grid's message, the agent and session,
-  the circuit code, the region's position and the simulator's address. The
-  document is the one the app's bridge posts, field for field, and the reply is
-  the grid's own — a refusal is refused ([net](net.md#the-login)). The password
-  goes no further than the grid and is never written to a log or to the region
-  folder.
 
 A bad cell name is a 400, never a path: names are checked against `gx-gy` before
-they become a file. A login address is checked the same way — a host, a port in
-range, or an `http`/`https` URL — before anything is posted to it.
+they become a file.
 
 ## tools/
 
+- `gen-textures.mjs` — writes the starter texture maps in
+  `public/materials/textures/`, procedurally and from a seed ([materials](materials.md)).
 - `gen-region.mjs` — writes `regions/`: the parent `0-0` and the eight stand-ins
   that touch it, each a 257×257 heightfield and a region description, plus an
-  empty `objects.llsd.xml` and an empty `props.json` of its own. The whole ring is sampled and normalised
-  together, so neighbours meet on the shared edge with no seam and the same water
-  level. `npm run gen` creates what is missing; `npm run regen` throws it away and
-  draws a new one.
+    empty `objects.llsd.xml` and an empty `props.json` of its own. Terrain comes
+  from `public/world/heightfield.js` — one seeded function in absolute metres,
+  no normalisation pass — so a cell is a window on the world and two neighbours
+  meet on the shared edge because both ask for the same coordinates. Every cell
+  is encoded in the same band, so a height means the same thing in any of them.
+  `npm run gen` creates what is missing; `npm run regen` throws it away and draws
+  a new one.
 - `make-icons.mjs` / `make-icons.py` — cut the app icons from
   `assets/icon/regionview.png`; needs Python 3 with Pillow, and the Android
   workflow runs it on every build.
@@ -54,11 +51,16 @@ before anything is drawn from them ([agent](agent.md#the-body-meshes)).
 One directory per cell, `regions/<gx>-<gy>/`:
 
 ```
-region.json          metadata: name, grid position, water height, spawn
-terrain.raw          257×257 heightfield
+region.json          metadata: name, cell position, water height, spawn, light
+terrain.raw          257×257 heightfield — the host's copy; the viewer draws the seed
 objects.llsd.xml     that region's prims, one LLSD document per linkset
 props.json           the .glb models it places, if it places any
 ```
+
+The viewer's ground is generated, so `terrain.raw` is not fetched by it at all:
+the file is kept so a cell has a heightfield on disk for anything else that wants
+one (a host tool, an export, a comparison against the seed), and so the region
+folder is a complete description of a cell rather than half of one.
 
 `props.json` names models that live in `public/models/`, which the host serves at
 `/models/` and the APK carries with the rest of `public/`. A prop is placed in
